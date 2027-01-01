@@ -1,11 +1,16 @@
 import { printWithQz } from '@ury/core';
 import {
   getInvoicePrintHtml,
+  getThermalKot,
+  getThermalReceipt,
   networkPrint,
   selectNetworkPrinter,
   updatePrintStatus
 } from './invoice-api';
 import { PosProfileCombined } from './pos-profile-api';
+import { canUseBluetoothPrint, isBluetoothPrintAvailable, writeBluetooth } from './bluetooth-print';
+import { encodeKot, encodeReceipt } from './escpos';
+import { paperSettingFromProfile } from './paper';
 
 interface PrintOrderParams {
   orderId: string;
@@ -13,9 +18,28 @@ interface PrintOrderParams {
   printFormat?: string | null;
 }
 
-export async function printOrder({ orderId, posProfile, printFormat }: PrintOrderParams): Promise<'qz' | 'network' | 'socket'> {
+async function printBluetoothReceipt(orderId: string, posProfile: PosProfileCombined) {
+  const receipt = await getThermalReceipt(orderId);
+  await writeBluetooth(encodeReceipt(receipt, paperSettingFromProfile(posProfile)));
+}
+
+export async function printKotBluetooth(orderId: string, posProfile?: PosProfileCombined | null) {
+  if (!canUseBluetoothPrint()) {
+    throw new Error('Pilih printer Bluetooth di Pengaturan.');
+  }
+  const ticket = await getThermalKot(orderId);
+  await writeBluetooth(encodeKot(ticket, paperSettingFromProfile(posProfile)));
+}
+
+export async function printOrder({ orderId, posProfile, printFormat }: PrintOrderParams): Promise<'qz' | 'network' | 'socket' | 'bluetooth'> {
   const { print_type, qz_host, print_format, printer, name, cashier, multiple_cashier } = posProfile;
   const format = printFormat || print_format;
+
+  if (isBluetoothPrintAvailable()) {
+    await printBluetoothReceipt(orderId, posProfile);
+    await updatePrintStatus(orderId);
+    return 'bluetooth';
+  }
 
   if (print_type === 'qz') {
     if (!qz_host) {

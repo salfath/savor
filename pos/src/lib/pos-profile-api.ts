@@ -14,6 +14,10 @@ export interface PosProfileLimited {
   qz_host: string | null;
   printer: string | null;
   print_type: string;
+  paperWidth?: string;
+  printFontSize?: string;
+  printTableWidth?: number;
+  printTotalLine?: number;
   tableAttention: number;
   paid_limit: number;
   disable_rounded_total: number;
@@ -78,6 +82,10 @@ export interface PosProfileCombined extends PosProfileFull {
   qz_host: string | null;
   printer: string | null;
   print_type: string;
+  paperWidth?: string;
+  printFontSize?: string;
+  printTableWidth?: number;
+  printTotalLine?: number;
   tableAttention: number;
   paid_limit: number;
   disable_rounded_total: number;
@@ -131,6 +139,10 @@ export async function getCombinedPosProfile(): Promise<PosProfileCombined> {
     qz_host: limitedProfile.qz_host,
     printer: limitedProfile.printer,
     print_type: limitedProfile.print_type,
+    paperWidth: limitedProfile.paperWidth,
+    printFontSize: limitedProfile.printFontSize,
+    printTableWidth: limitedProfile.printTableWidth,
+    printTotalLine: limitedProfile.printTotalLine,
     tableAttention: limitedProfile.tableAttention,
     paid_limit: limitedProfile.paid_limit,
     disable_rounded_total: limitedProfile.disable_rounded_total,

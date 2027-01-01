@@ -12,7 +12,7 @@ Fase ini membungkus layar Kapten, Kasir, dan Dapur URY agar bisa dipakai di pons
 
 ## Di luar lingkup
 
-Cetak Bluetooth ESC/POS, polesan QR/gudang, dan Midtrans. Itu Fase 4 sampai 6.
+Polesan QR/gudang dan Midtrans. Cetak Bluetooth ada di Fase 4.
 
 ## Pasang di ponsel
 

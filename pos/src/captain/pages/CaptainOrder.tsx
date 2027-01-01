@@ -12,7 +12,8 @@ import {
   SyncOrderRequest,
   tableTransfer,
 } from '../../lib/order-api';
-import { printOrder } from '../../lib/print';
+import { printKotBluetooth, printOrder } from '../../lib/print';
+import { canUseBluetoothPrint } from '../../lib/bluetooth-print';
 import { resolvePrintFormat } from '../../lib/invoice-api';
 import { getVacantTablesForBranch, Table } from '../../lib/table-api';
 import { DINE_IN } from '../../data/order-types';
@@ -281,7 +282,11 @@ export default function CaptainOrder() {
     }
     setIsReprintingKot(true);
     try {
-      await reprintKot(invoiceId);
+      if (canUseBluetoothPrint()) {
+        await printKotBluetooth(invoiceId, posProfile);
+      } else {
+        await reprintKot(invoiceId);
+      }
       showToast.success('Pesanan dapur dicetak ulang.');
     } catch (error) {
       showToast.error(error instanceof Error ? error.message : 'Pesanan dapur gagal dicetak ulang.');

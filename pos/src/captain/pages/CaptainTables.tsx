@@ -271,9 +271,14 @@ export default function CaptainTables() {
       <div className="sticky top-0 z-10 border-b border-gray-200 bg-white p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-bold text-gray-900">Meja</h1>
-          <Button variant="ghost" size="sm" onClick={refresh}>
-            Muat ulang
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/order/printer')}>
+              Printer
+            </Button>
+            <Button variant="ghost" size="sm" onClick={refresh}>
+              Muat ulang
+            </Button>
+          </div>
         </div>
 
         {branchRooms.length > 0 && (

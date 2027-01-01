@@ -26,7 +26,7 @@ Produk live: URY/Savor di `https://savor.gcg.web.id`. App live: `/home/salus/fra
 | Template struk dan KOT | `restaurant-management/src/views/Cashier/PrintInvoice.vue`, `PrintCooking.vue`, `savorv2/api/print.py` | Format cetak URY dan lapisan print POS v2 | Fase 2 / 4 |
 | Status dapur per item: Received, Cooked, Served, Cancelled | `Restaurant Kitchen` | Mosaic / URY KOT | Fase 2 |
 | Cek stok menu sebelum order | `menu_no_stock`, `savorv2/api/menu_stock.py` | Stok ERPNext dan `URY Menu` | Fase 2 |
-| Bluetooth ESC/POS | `PairedDeviceBluetooth.vue`, `BluetoothSerial` di layar cetak Ionic | Adapter print POS v2 / shell mobile | Fase 3 / 4 |
+| Bluetooth ESC/POS | `PairedDeviceBluetooth.vue`, `BluetoothSerial` di layar cetak Ionic | Adapter print POS v2 / shell mobile | Fase 4 |
 | QR pesan, status pesanan, request bill | Guest SPA `restaurant-management/src/views/Guest/` | Self-order URY `/order` | Fase 5 |
 | Gudang, stok habis/sedikit, pembelian langsung | `material_stock.py`, layar stok dapur | Item / Bin / Purchase Order ERPNext di app manajer | Fase 5 |
 | Pembayaran lokal | README Midtrans; tidak ada di kode operasional Savor | Payment Request URY / Midtrans | Fase 6 |

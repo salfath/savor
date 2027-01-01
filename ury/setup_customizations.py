@@ -378,6 +378,38 @@ def get_custom_fields():
 				"default": "Pay Later",
 				"insert_after": "qz_host",
 				"translatable": 0,
+			},
+			{
+				"fieldname": "custom_paper_width",
+				"fieldtype": "Select",
+				"label": "Paper Width",
+				"options": "58\n80",
+				"default": "58",
+				"insert_after": "custom_bill_mode",
+				"translatable": 0,
+			},
+			{
+				"fieldname": "custom_print_font_size",
+				"fieldtype": "Select",
+				"label": "Print Font Size",
+				"options": "small\nnormal",
+				"default": "small",
+				"insert_after": "custom_paper_width",
+				"translatable": 0,
+			},
+			{
+				"fieldname": "custom_print_table_width",
+				"fieldtype": "Int",
+				"label": "Print Table Width",
+				"default": "20",
+				"insert_after": "custom_print_font_size",
+			},
+			{
+				"fieldname": "custom_print_total_line",
+				"fieldtype": "Int",
+				"label": "Print Total Line",
+				"default": "32",
+				"insert_after": "custom_print_table_width",
 			}
 		],
   

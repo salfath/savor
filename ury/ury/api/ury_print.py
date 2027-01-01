@@ -8,6 +8,7 @@ from pypdf import PdfWriter
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from ury.ury.doctype.ury_order.ury_order import release_merge_cluster_tables
+from ury.ury_pos.api import getBranch
 
 no_cache = 1
 
@@ -258,3 +259,104 @@ def signature_promise(toSign=None):
     )
 
     return base64.b64encode(signature).decode("ascii")
+
+
+def _assert_invoice_print_access(invoice):
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	doc = frappe.get_doc("POS Invoice", invoice)
+	if not frappe.has_permission("POS Invoice", "read", doc=doc):
+		frappe.throw(_("Not permitted to print this invoice"), frappe.PermissionError)
+
+	try:
+		user_branch = getBranch()
+	except frappe.ValidationError:
+		if frappe.session.user == "Administrator" or "System Manager" in frappe.get_roles():
+			user_branch = None
+		else:
+			raise
+
+	if user_branch and doc.branch and doc.branch != user_branch:
+		frappe.throw(_("Not permitted to print orders outside your active branch"), frappe.PermissionError)
+	return doc
+
+
+def _restaurant_header(doc):
+	name = doc.company or "Savor"
+	address = ""
+	restaurant = None
+	if doc.pos_profile:
+		restaurant = frappe.db.get_value("POS Profile", doc.pos_profile, "restaurant")
+	if restaurant:
+		name = restaurant
+		address_name = frappe.db.get_value("URY Restaurant", restaurant, "address")
+		if address_name:
+			address = (
+				frappe.db.get_value("Address", address_name, "address_line1")
+				or frappe.db.get_value("Address", address_name, "city")
+				or ""
+			)
+	return name, address
+
+
+def _merged_items(doc):
+	merged = []
+	index = {}
+	for item in doc.items:
+		key = (item.item_code, item.rate, item.item_name)
+		if key in index:
+			row = merged[index[key]]
+			row["qty"] += item.qty
+			row["amount"] += item.amount
+			if item.get("comment"):
+				row["comment"] = " ".join(part for part in (row.get("comment"), item.comment) if part)
+			continue
+		index[key] = len(merged)
+		merged.append(
+			{
+				"item_name": item.item_name,
+				"qty": item.qty,
+				"rate": item.rate,
+				"amount": item.amount,
+				"comment": item.get("comment") or item.get("custom_comment") or "",
+			}
+		)
+	return merged
+
+
+@frappe.whitelist()
+def get_thermal_receipt(invoice):
+	"""Return receipt fields for the Bluetooth ESC/POS encoder."""
+	doc = _assert_invoice_print_access(invoice)
+	restaurant_name, restaurant_address = _restaurant_header(doc)
+	cashier = doc.get("cashier") or doc.owner
+	paid_amount = sum(payment.amount for payment in (doc.payments or []))
+	return {
+		"restaurant_name": restaurant_name,
+		"restaurant_address": restaurant_address,
+		"posting_date": str(doc.posting_date or ""),
+		"posting_time": str(doc.posting_time or "").split(".")[0],
+		"invoice_id": doc.name,
+		"customer_name": doc.customer_name or doc.customer or "",
+		"cashier_name": frappe.utils.get_fullname(cashier) if cashier else "",
+		"table": doc.restaurant_table or "",
+		"items": _merged_items(doc),
+		"grand_total": doc.rounded_total or doc.grand_total or 0,
+		"paid_amount": paid_amount or doc.paid_amount or 0,
+		"change_amount": doc.change_amount or 0,
+	}
+
+
+@frappe.whitelist()
+def get_thermal_kot(invoice):
+	"""Return kitchen ticket fields for the Bluetooth ESC/POS encoder."""
+	doc = _assert_invoice_print_access(invoice)
+	return {
+		"table": doc.restaurant_table or "",
+		"order_type": doc.order_type or "",
+		"posting_date": str(doc.posting_date or ""),
+		"posting_time": str(doc.posting_time or "").split(".")[0],
+		"invoice_id": doc.name,
+		"items": _merged_items(doc),
+	}

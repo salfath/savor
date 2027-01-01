@@ -50,8 +50,8 @@ const Footer = () => {
       ? [{ icon: BookLock, label: t('footer.reservations') || 'Reservasi', path: '/reservations' }]
       : []),
     { icon: ClipboardList, label: t('footer.orders'), path: '/orders' },
-    { icon: Settings, label: t('footer.settings'), path: '/settings', hidden: true },
-  ].filter((item) => !item.hidden);
+    { icon: Settings, label: t('footer.settings'), path: '/settings' },
+  ];
 
   return (
     <div className="bg-white border-t border-gray-200 py-1 lg:py-2 relative">
