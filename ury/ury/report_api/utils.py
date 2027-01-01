@@ -3,11 +3,11 @@ import frappe
 
 def require_manager():
 	"""Raise frappe.PermissionError unless the current user is a URY Manager,
-	System Manager, or Administrator. Every report_api endpoint must call this
+	URY Admin, System Manager, or Administrator. Every report_api endpoint must call this
 	first — the frontend's AuthGuard hides the nav item but is not a security
 	boundary on its own.
 	"""
-	allowed_roles = {"URY Manager", "System Manager"}
+	allowed_roles = {"URY Manager", "URY Admin", "System Manager"}
 	user_roles = set(frappe.get_roles())
 	if frappe.session.user == "Administrator":
 		return
@@ -16,6 +16,14 @@ def require_manager():
 			"You do not have permission to access this report.",
 			frappe.PermissionError,
 		)
+
+
+def scoped_branch(branch, required=False):
+	"""Authorize the requested report branch after the manager role check."""
+	require_manager()
+	from ury.ury.api.access import authorize_manager_branch
+
+	return authorize_manager_branch(branch, required=required)
 
 
 def get_business_day_condition(date_expr="curdate()", prefix="b"):

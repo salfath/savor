@@ -10,6 +10,15 @@ from ury.ury.api.dashboard import (
 
 
 class TestManagerDashboard(FrappeTestCase):
+	def setUp(self):
+		super().setUp()
+		self.branch_patch = patch("ury.ury.api.access.user_branches", return_value=["Cabang A"])
+		self.central_patch = patch("ury.ury.api.access.is_central_user", return_value=False)
+		self.branch_patch.start()
+		self.central_patch.start()
+		self.addCleanup(self.branch_patch.stop)
+		self.addCleanup(self.central_patch.stop)
+
 	def _staff(self, mock_session, mock_roles, user="manager@savor.test", roles=None):
 		mock_session.user = user
 		mock_roles.return_value = roles or ["URY Manager"]
@@ -106,7 +115,11 @@ class TestManagerDashboard(FrappeTestCase):
 		mock_cashiers,
 		mock_menu,
 	):
-		self._staff(mock_session, mock_roles)
+		self._staff(mock_session, mock_roles, user="Administrator", roles=["System Manager"])
+		self.central_patch.stop()
+		central = patch("ury.ury.api.access.is_central_user", return_value=True)
+		central.start()
+		self.addCleanup(central.stop)
 
 		for branch in (None, "all"):
 			mock_sales.reset_mock()
@@ -155,7 +168,11 @@ class TestManagerDashboard(FrappeTestCase):
 	def test_recent_transactions_all_branch_omits_branch_filter(
 		self, mock_session, mock_roles, mock_exists, mock_get_all
 	):
-		self._staff(mock_session, mock_roles)
+		self._staff(mock_session, mock_roles, user="Administrator", roles=["System Manager"])
+		self.central_patch.stop()
+		central = patch("ury.ury.api.access.is_central_user", return_value=True)
+		central.start()
+		self.addCleanup(central.stop)
 		mock_get_all.return_value = []
 
 		get_recent_transactions(branch="all", limit=10)

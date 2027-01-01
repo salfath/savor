@@ -680,7 +680,7 @@ def add_customer_items(session, items):
             for code in past_qty_by_item
         ]
 
-        assert_menu_stock_available(clean_items, profile.pos_profile)
+        assert_menu_stock_available(clean_items, profile.pos_profile, invoice=invoice.name)
         invoice.custom_bill_mode = get_bill_mode(profile.pos_profile)
 
         menu = frappe.db.get_value("URY Menu", {"branch": invoice.branch}, "name")

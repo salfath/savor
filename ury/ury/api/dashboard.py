@@ -20,9 +20,9 @@ def _require_staff():
 
 
 def _normalize_branch(branch):
-	if not branch or branch == "all":
-		return None
-	return branch
+	from ury.ury.api.access import resolve_branch
+
+	return resolve_branch(branch, allow_all=True)
 
 
 def _sales_summary(branch):
@@ -151,6 +151,7 @@ def get_dashboard_summary(branch=None):
 @frappe.whitelist()
 def get_dashboard_charts(branch=None):
 	_require_staff()
+	_normalize_branch(branch)
 	return {
 		"sales_trend": [],
 		"hourly_sales": [],
@@ -211,11 +212,15 @@ def get_recent_transactions(branch=None, limit=10):
 
 @frappe.whitelist()
 def get_module_records(doctype, branch=None):
+	from ury.ury.api.access import MANAGER_ROLES, require_roles
+
+	require_roles(MANAGER_ROLES)
+	branch = _normalize_branch(branch)
 	if not frappe.db.exists("DocType", doctype):
 		return []
 
 	filters = {}
-	if branch and branch != "all":
+	if branch:
 		meta = frappe.get_meta(doctype)
 		if meta.has_field("branch"):
 			filters["branch"] = branch

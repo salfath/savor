@@ -188,8 +188,9 @@ def charge_breakdown(doc):
 
 @frappe.whitelist()
 def get_bill_preview(invoice, additional_discount=None):
-	if frappe.session.user == "Guest":
-		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	from ury.ury.api.access import assert_invoice_access
+
+	assert_invoice_access(invoice)
 
 	doc = frappe.get_doc("POS Invoice", invoice)
 	if additional_discount not in (None, ""):

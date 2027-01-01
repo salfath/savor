@@ -34,6 +34,7 @@ yarn workspace pos typecheck
 yarn workspace frontend typecheck
 yarn workspace @ury/core typecheck
 yarn workspace @ury/ui typecheck
+yarn workspace self-order typecheck
 ```
 
 POS dan frontend memakai `noUnusedLocals` dan `noUnusedParameters`. Perbaiki error typecheck sebelum menyatakan tugas selesai.
@@ -42,10 +43,10 @@ POS dan frontend memakai `noUnusedLocals` dan `noUnusedParameters`. Perbaiki err
 
 **URY** is a complete restaurant order management system built as a Frappe/ERPNext custom app.
 
-- **Publisher:** Tridz Technologies Pvt. Ltd
+- **Publisher:** Savor
 - **Requires:** ERPNext (must be installed in the Frappe bench)
-- **Version:** 0.2.1
-- **License:** MIT
+- **Version:** 3.0.0-beta.1
+- **License:** AGPL-3.0
 
 The system covers the full restaurant workflow: menu management, table management, order taking (POS), kitchen display (KOT), payments (integrated with ERPNext POS), P&L reporting, and multi-branch support.
 
@@ -207,7 +208,7 @@ ury/
 
 ### Frontend Apps
 - **`/pos`** — React POS v2 (see `pos/AGENTS.MD`)
-- **`/urypos`** — Vue POS v1 (legacy, `urypos/`)
+- **`/urypos`** — dialihkan ke `/pos`. Sumber Vue v1 di `urypos/` hanya arsip, tidak di-build.
 - **`/mosaic/<production_unit>`** — Vue KOT display (see `mosaic/AGENTS.MD`)
 
 All frontends are served as Frappe web pages. Route rules in `hooks.py` (`website_route_rules`) handle SPA routing:
@@ -234,7 +235,7 @@ All frontends are served as Frappe web pages. Route rules in `hooks.py` (`websit
 | POS v2 (React) | `pos/src/` | `ury/public/pos/` | `/pos` |
 | URY management (React) | `frontend/src/` | `ury/public/ury/` | `/ury` |
 | KOT display (Vue) | `mosaic/src/` | `ury/public/mosaic/` | `/mosaic/<unit>` |
-| POS v1 (Vue, legacy) | `urypos/src/` | `ury/public/urypos/` | `/urypos` |
+| POS v1 (arsip, tidak di-build) | `urypos/src/` | — | dialihkan ke `/pos` |
 
 Shared code for the React apps lives in `packages/`:
 - `@ury/ui` — components (`import { Button, Dialog, ... } from '@ury/ui'`), theme tokens (`@import '@ury/ui/styles/theme.css'`), Tailwind preset (`presets: [preset]` from `@ury/ui/tailwind-preset`). Consumer Tailwind configs must include `"../packages/ui/src/**/*.{ts,tsx}"` in `content`.

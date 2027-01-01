@@ -41,8 +41,9 @@ def _profile_for_branch(branch):
 def ensure_qr_ordering(branch):
 	"""Create or enable a signed QR profile for the branch. Secret stays server-side."""
 	_require_manager()
-	if not branch or branch == "all":
-		frappe.throw(_("Pilih cabang terlebih dahulu"))
+	from ury.ury.api.access import assert_branch_access
+
+	assert_branch_access(branch)
 
 	profile_name = _profile_for_branch(branch)
 	if profile_name:
@@ -89,8 +90,9 @@ def ensure_qr_ordering(branch):
 @frappe.whitelist()
 def list_table_qr_links(branch):
 	_require_manager()
-	if not branch or branch == "all":
-		frappe.throw(_("Pilih cabang terlebih dahulu"))
+	from ury.ury.api.access import assert_branch_access
+
+	assert_branch_access(branch)
 
 	profile = _profile_for_branch(branch)
 	if not profile:

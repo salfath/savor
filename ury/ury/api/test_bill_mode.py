@@ -1,13 +1,15 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 
 from ury.ury.api.bill_mode import (
 	PAY_LATER,
 	PAY_NOW,
+	fire_pending_kot_after_payment,
 	invoice_requires_payment_before_kitchen,
 	normalize_bill_mode,
+	retry_pending_kitchen_tickets,
 )
 
 
@@ -30,3 +32,38 @@ class TestBillMode(unittest.TestCase):
 	def test_pay_later_invoice_goes_to_kitchen_immediately(self, _mock_mode):
 		invoice = frappe._dict(custom_bill_mode=None, pos_profile="POS-1")
 		self.assertFalse(invoice_requires_payment_before_kitchen(invoice))
+
+
+class TestPendingKitchenTicket(unittest.TestCase):
+	@patch("ury.ury.api.bill_mode.invoice_requires_payment_before_kitchen", return_value=True)
+	@patch("ury.ury.api.bill_mode.create_paid_invoice_kot", side_effect=Exception("printer dapur mati"))
+	@patch("ury.ury.api.bill_mode._upsert_pending_ticket")
+	def test_failed_kot_is_persisted_for_retry(self, mock_upsert, _create, _pay_now):
+		invoice = MagicMock()
+		invoice.name = "INV-1"
+		fire_pending_kot_after_payment(invoice)
+		mock_upsert.assert_called_once()
+		self.assertEqual(mock_upsert.call_args.args[0], "INV-1")
+
+	@patch("ury.ury.api.bill_mode._invoice_has_kot", return_value=True)
+	@patch("ury.ury.api.bill_mode._upsert_pending_ticket")
+	def test_existing_kot_is_not_created_twice(self, mock_upsert, _has_kot):
+		from ury.ury.api.bill_mode import create_paid_invoice_kot
+
+		invoice = MagicMock()
+		invoice.name = "INV-1"
+		invoice.items = [MagicMock()]
+		self.assertTrue(create_paid_invoice_kot(invoice))
+		mock_upsert.assert_called_with("INV-1", done=True)
+
+	@patch("ury.ury.api.bill_mode.frappe")
+	@patch("ury.ury.api.bill_mode.create_paid_invoice_kot")
+	def test_retry_recovers_pending_ticket(self, mock_create, mock_frappe):
+		mock_frappe.db.exists.side_effect = lambda doctype, name=None: True
+		mock_frappe.get_all.return_value = [frappe._dict({"name": "PKT-1", "invoice": "INV-1", "attempts": 1})]
+		invoice = MagicMock()
+		invoice.docstatus = 1
+		invoice.name = "INV-1"
+		mock_frappe.get_doc.return_value = invoice
+		retry_pending_kitchen_tickets()
+		mock_create.assert_called_once_with(invoice)

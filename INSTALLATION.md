@@ -1,72 +1,32 @@
-# URY Installation
+# Instalasi Savor
 
-While URY may work on existing ERPNext instance, it is recommended that you setup URY on a new  frappe site created for URY.
+Savor dipasang sebagai app Frappe `ury` di bench Frappe 15 yang sudah memiliki ERPNext.
 
-<div align="center">
-	<a href="https://frappecloud.com/dashboard/signup?product=ury" target="_blank">
-		<picture>
-			<source media="(prefers-color-scheme: dark)" srcset="https://frappe.io/files/try-on-fc-white.png">
-			<img src="https://frappe.io/files/try-on-fc-black.png" alt="Try on Frappe Cloud" height="28" />
-		</picture>
-	</a>
-</div>
+## Syarat
 
+- Frappe Framework versi 15
+- ERPNext versi 15
+- Node.js 18.20 atau lebih baru
+- Yarn
 
+Frappe HR hanya diperlukan jika laporan karyawan memakainya.
 
-> :information_source: Note :
-> Minimum Node Version 18.20.*+ required
-
-
-- Install ERPNext using the [official installation guide](https://github.com/frappe/bench#installation).
-
-**To Install ERPNext to your bench:**
+## Ambil app
 
 ```sh
-	bench get-app --branch version-15 erpnext https://github.com/frappe/erpnext.git
+bench get-app --branch version-15 erpnext https://github.com/frappe/erpnext.git
+bench get-app ury https://github.com/salfath/savor.git
 ```
-**To Install Frappe HR to your bench:**
 
-Frappe HR is a dependency for employee management reports in URY
+## Pasang ke situs
 
 ```sh
-	bench get-app --branch hrms https://github.com/frappe/hrms.git
+bench new-site sitename
+bench --site sitename install-app erpnext
+bench --site sitename install-app ury
+bench --site sitename migrate
 ```
 
-**Install the URY app to your bench:**
+Jangan membangun ulang aset di server produksi saat merilis. Bangun artefak sekali di lingkungan rilis, lalu promosikan artefak yang sama.
 
-```sh
-	bench get-app ury https://github.com/ury-erp/ury.git
-```
-**Create New site :**
-
-```sh
-	bench new-site sitename
-```
-**Install ERPNext to the site :**
-
-```sh
-	bench --site sitename install-app erpnext
-```
-**Install Frappe HR to the site :**
-
-```sh
-	bench --site sitename install-app hrms
-```
-
-**Install URY app to the site :**
-
-```sh
-	bench --site sitename install-app ury
-```
-
-**Build the site :**
-
-```sh
-	bench --site sitename build
-```
-
-**Migrate the site :**
-
-```sh
-	bench --site sitename migrate
-```
+Remote kanonik repo ini adalah `https://github.com/salfath/savor`. Jangan memakai remote URY upstream untuk rilis Savor.

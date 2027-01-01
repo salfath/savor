@@ -5,7 +5,7 @@ const ScreenSizeDialog = () => {
   const handleSwitchToVersion1 = () => {
     // Get the current domain and open /urypos in a new tab
     const currentDomain = window.location.origin;
-    window.open(`${currentDomain}/urypos`, '_blank');
+    window.open(`${currentDomain}/pos/order`, '_blank');
   };
 
   return (
@@ -55,7 +55,7 @@ const ScreenSizeDialog = () => {
               className="w-full bg-primary hover:bg-primary text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-sm"
             >
               <ExternalLink className="w-4 h-4 mr-2" />
-              Beralih ke versi 1
+              Buka layar pramusaji
             </Button>
           </div>
         </div>

@@ -1,0 +1,62 @@
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: yarn
+
+      - name: Install workspace dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Typecheck
+        run: |
+          yarn workspace pos typecheck
+          yarn workspace frontend typecheck
+          yarn workspace @ury/core typecheck
+          yarn workspace @ury/ui typecheck
+          yarn workspace self-order typecheck
+
+      - name: POS unit tests
+        run: |
+          for test in pos/src/lib/*.test.ts; do
+            ./node_modules/.bin/esbuild "$test" --bundle --platform=node --outfile="/tmp/$(basename "$test" .ts).js"
+            node "/tmp/$(basename "$test" .ts).js"
+          done
+
+      - name: Build Mosaic
+        run: |
+          cd mosaic
+          yarn install --frozen-lockfile
+          yarn build
+
+      - name: Build workspace apps
+        run: yarn build
+
+  python-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Note
+        run: |
+          echo "Tes Python Savor membutuhkan bench Frappe. Job ini menjaga gerbang CI;"
+          echo "jalankan unittest di bench yang sama sebelum merilis kandidat."
+          python3 -m py_compile ury/ury/api/qris.py ury/ury/api/access.py ury/ury/api/bill_mode.py ury/ury/api/menu_stock.py ury/ury/api/bill_charges.py
