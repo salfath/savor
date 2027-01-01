@@ -76,6 +76,14 @@ function App() {
                   </CaptainRouteGuard>
                 }
               />
+              <Route
+                path="/order/printer"
+                element={
+                  <CaptainRouteGuard>
+                    <Settings />
+                  </CaptainRouteGuard>
+                }
+              />
             </Routes>
           </Router>
         </POSOpeningProvider>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
 import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
-import { Package, IndianRupee, Search } from 'lucide-react';
+import { Package, Banknote, Search } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
@@ -122,7 +122,7 @@ export function EmployeeItemWiseSales() {
                   setQuery(s.full_name);
                   setSuggestions([]);
                 }}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50"
+                className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10"
               >
                 {s.full_name}
               </button>
@@ -150,7 +150,7 @@ export function EmployeeItemWiseSales() {
             <StatCard
               label="Total nilai"
               value={formatCurrency(data.summary.total_amount)}
-              icon={<IndianRupee className="w-4 h-4" />}
+              icon={<Banknote className="w-4 h-4" />}
             />
           </div>
           <DataTable columns={columns} rows={data.items} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />

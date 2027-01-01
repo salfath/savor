@@ -1,13 +1,13 @@
 {
-  "name": "Savor Kapten",
-  "short_name": "Savor Kapten",
-  "description": "Ambil pesanan meja dari ponsel kapten.",
+  "name": "Savor Pramusaji",
+  "short_name": "Savor Pramusaji",
+  "description": "Ambil pesanan meja dari ponsel pramusaji.",
   "start_url": "/pos/order",
   "scope": "/pos/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f172a",
+  "background_color": "#f7f1ea",
+  "theme_color": "#c45c26",
   "lang": "id",
   "icons": [
     {

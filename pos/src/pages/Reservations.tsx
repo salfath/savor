@@ -415,13 +415,13 @@ export default function Reservations() {
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+          <div className="p-2.5 bg-primary/10 text-primary rounded-xl">
             <BookLock className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
               Reservasi
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary">
                 {filteredReservations.length}
               </span>
             </h1>
@@ -502,7 +502,7 @@ export default function Reservations() {
           {/* Status Filter Control */}
           <RadixSelect.Root value={selectedStatus} onValueChange={setSelectedStatus}>
             <RadixSelect.Trigger
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors data-[state=open]:border-blue-500 data-[state=open]:ring-2 data-[state=open]:ring-blue-100 cursor-pointer"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors data-[state=open]:border-primary data-[state=open]:ring-2 data-[state=open]:ring-primary/20 cursor-pointer"
               aria-label="Filter menurut status"
               title={`Status: ${reservationStatusLabel(selectedStatus)}`}
             >
@@ -519,21 +519,21 @@ export default function Reservations() {
                   {[
                     { value: 'All', label: 'Semua', dotClass: 'bg-gray-400' },
                     { value: 'Confirmed', label: 'Dikonfirmasi', dotClass: 'bg-emerald-500' },
-                    { value: 'Completed', label: 'Selesai', dotClass: 'bg-blue-600' },
+                    { value: 'Completed', label: 'Selesai', dotClass: 'bg-primary' },
                     { value: 'Cancelled', label: 'Dibatalkan', dotClass: 'bg-red-500' },
                     { value: 'No Show', label: 'Tidak hadir', dotClass: 'bg-orange-500' },
                   ].map((opt) => (
                     <RadixSelect.Item
                       key={opt.value}
                       value={opt.value}
-                      className="relative flex w-full cursor-pointer select-none items-center justify-between rounded-lg px-3 py-2 text-xs text-gray-700 outline-none transition-colors hover:bg-gray-50 focus:bg-gray-50 data-[highlighted]:bg-gray-50 data-[state=checked]:bg-blue-50 data-[state=checked]:text-blue-700 data-[state=checked]:font-semibold"
+                      className="relative flex w-full cursor-pointer select-none items-center justify-between rounded-lg px-3 py-2 text-xs text-gray-700 outline-none transition-colors hover:bg-gray-50 focus:bg-gray-50 data-[highlighted]:bg-gray-50 data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary data-[state=checked]:font-semibold"
                     >
                       <div className="flex items-center gap-2">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dotClass}`} />
                         <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>
                       </div>
                       <RadixSelect.ItemIndicator>
-                        <Check className="w-3.5 h-3.5 text-blue-600" />
+                        <Check className="w-3.5 h-3.5 text-primary" />
                       </RadixSelect.ItemIndicator>
                     </RadixSelect.Item>
                   ))}
@@ -649,7 +649,7 @@ export default function Reservations() {
                                   onClick={() => handleOpenEdit(res)}
                                   className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                 >
-                                  <Pencil className="w-3.5 h-3.5 text-blue-600" />
+                                  <Pencil className="w-3.5 h-3.5 text-primary" />
                                   <span>Ubah reservasi</span>
                                 </button>
 
@@ -707,8 +707,8 @@ export default function Reservations() {
 
                       {/* Reservation Time */}
                       <div className="flex items-center gap-2.5 text-gray-600 text-xs pt-1">
-                        <CalendarClock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                        <span className="font-medium text-blue-900">
+                        <CalendarClock className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span className="font-medium text-primary">
                           {formatDateTime(res.reserved_at)}
                         </span>
                       </div>

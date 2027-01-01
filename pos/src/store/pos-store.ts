@@ -317,7 +317,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
   posProfile: null,
   customerGroups: [],
   territories: [],
-  currency: storage.getItem('currency') || 'INR',
+  currency: storage.getItem('currency') || 'IDR',
   currencySymbol: storage.getItem('currencySymbol') || null,
   tableOrder: null,
   isInitializing: true,
@@ -367,7 +367,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         set({ 
           posProfile: profile, 
           profileLoading: false,
-          currency: profile.currency || 'INR'
+          currency: profile.currency || 'IDR'
         });
         if (!storage.getItem('currencySymbol')) {
           await get().fetchCurrencySymbol();
@@ -382,7 +382,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       set({ 
         posProfile: combinedProfile, 
         profileLoading: false,
-        currency: combinedProfile.currency || 'INR'
+        currency: combinedProfile.currency || 'IDR'
       });
       
       if (!storage.getItem('currencySymbol')) {
@@ -391,7 +391,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     } catch (error) {
       console.error('Error fetching POS profile:', error);
       set({ 
-        error: 'Profil kasir gagal dimuat',
+        error: 'Pengaturan kasir gagal dimuat',
         profileLoading: false 
       });
     }
@@ -463,7 +463,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
       set({ menuItems, menuLoading: false });
     } catch (error) {
-      set({ error: 'Menu agregator gagal dimuat', menuLoading: false });
+      set({ error: 'Menu pesan antar gagal dimuat', menuLoading: false });
       console.error('Error loading aggregator menu:', error);
     }
   },

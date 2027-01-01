@@ -2,6 +2,7 @@ import frappe
 from datetime import datetime
 from frappe.utils import now_datetime, get_time, now, get_datetime
 from ury.ury.doctype.ury_order.ury_order import release_merge_cluster_tables
+from ury.ury.api.bill_charges import apply_restaurant_charges
 
 
 def before_insert(doc, method):
@@ -15,6 +16,7 @@ def validate(doc, method):
     validate_customer(doc, method)
     validate_price_list(doc, method)
     validate_table_reservation_lock(doc, method)
+    apply_restaurant_charges(doc)
 
 
 def before_submit(doc, method):

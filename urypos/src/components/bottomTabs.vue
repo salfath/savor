@@ -22,7 +22,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Table',
-              'text-blue-600': this.tabClick.currentTab === '/Table',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Table',
             },
           ]"
           fill="currentColor"
@@ -40,7 +40,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Table',
-              'text-blue-600': this.tabClick.currentTab === '/Table',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Table',
             },
           ]"
           >Meja</span>
@@ -56,7 +56,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Menu',
-              'text-blue-600': this.tabClick.currentTab === '/Menu',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Menu',
             },
           ]"
           fill="currentColor"
@@ -76,7 +76,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Menu',
-              'text-blue-600': this.tabClick.currentTab === '/Menu',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Menu',
             },
           ]"
           >Menu</span
@@ -92,7 +92,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Customer',
-              'text-blue-600': this.tabClick.currentTab === '/Customer',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Customer',
             },
           ]"
           fill="currentColor"
@@ -112,7 +112,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Customer',
-              'text-blue-600': this.tabClick.currentTab === '/Customer',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Customer',
             },
           ]"
           >Pelanggan</span>
@@ -128,10 +128,10 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Cart',
-              'text-blue-600': this.tabClick.currentTab === '/Cart',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Cart',
             },
           ]"
-          class="h-6 w-6 group-hover:text-blue-600 dark:text-gray-400 dark:group-hover:text-blue-500"
+          class="h-6 w-6 group-hover:text-[#c45c26] dark:text-gray-400 dark:group-hover:text-[#c45c26]"
           fill="currentColor"
           viewBox="0 0 20 20"
           xmlns="http://www.w3.org/2000/svg"
@@ -142,11 +142,11 @@
         </svg>
 
         <span
-          class="text-sm group-hover:text-blue-600 dark:text-gray-400 dark:group-hover:text-blue-500"
+          class="text-sm group-hover:text-[#c45c26] dark:text-gray-400 dark:group-hover:text-[#c45c26]"
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/Cart',
-              'text-blue-600': this.tabClick.currentTab === '/Cart',
+              'text-[#c45c26]': this.tabClick.currentTab === '/Cart',
             },
           ]"
           >Keranjang</span>
@@ -161,7 +161,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/recentOrder',
-              'text-blue-600': this.tabClick.currentTab === '/recentOrder',
+              'text-[#c45c26]': this.tabClick.currentTab === '/recentOrder',
             },
           ]"
           fill="currentColor"
@@ -182,7 +182,7 @@
           :class="[
             {
               'text-gray-500': this.tabClick.currentTab !== '/recentOrder',
-              'text-blue-600': this.tabClick.currentTab === '/recentOrder',
+              'text-[#c45c26]': this.tabClick.currentTab === '/recentOrder',
             },
           ]"
           >Riwayat</span>

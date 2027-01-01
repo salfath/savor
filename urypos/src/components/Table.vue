@@ -30,7 +30,7 @@
     <div
       v-if="!this.auth.cashier"
       @click="this.table.toggleTableTypeSwitch"
-      class="relative mb-3 mt-2 inline-block h-10 w-28 cursor-pointer rounded bg-blue-700"
+      class="relative mb-3 mt-2 inline-block h-10 w-28 cursor-pointer rounded bg-[#c45c26]"
     >
       <span
         class="absolute w-full py-2 text-base text-white"
@@ -71,7 +71,7 @@
       v-if="this.menu.selectedOrderType === 'Aggregators' && this.auth.cashier"
     >
       <label for="first" class="absolute z-50 ml-2 mt-0.5 bg-white px-2 text-xs"
-        >Daftar agregator</label>
+        >Daftar pesan antar</label>
       <select
         class="relative mt-2 w-full rounded border border-gray-300 bg-gray-50"
         :class="{ 'mb-3': auth.cashier }"
@@ -114,7 +114,7 @@
                 :class="{
                   'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300':
                     this.table.getBadgeType(table) === 'red',
-                  'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300':
+                  'bg-[#f3e0d4] text-[#c45c26] dark:bg-[#3a2418] dark:text-[#f3e0d4]':
                     this.table.getBadgeType(table) === 'default',
 
                   'bg-yellow-100 text-yellow-800':
@@ -168,7 +168,7 @@
                       href="#"
                       class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-600 dark:hover:text-white"
                       @click="this.table.showModalCaptainTransfer = true"
-                      >Pindahkan kapten</a>
+                      >Pindahkan pramusaji</a>
                   </li>
                 </ul>
               </div>
@@ -203,11 +203,11 @@
             <div class="mt-8 flex justify-center gap-2" v-if="table.occupied != 1">
               <button
                 type="button"
-                class="inline-flex items-center rounded px-2 py-2.5 text-center text-sm font-medium text-white hover:bg-[#2557D6]/90 focus:outline-none focus:ring-4 focus:ring-[#2557D6]/50 dark:focus:ring-[#2557D6]/50"
+                class="inline-flex items-center rounded px-2 py-2.5 text-center text-sm font-medium text-white hover:bg-[#9a4318] focus:outline-none focus:ring-4 focus:ring-[#c45c26]/50 dark:focus:ring-[#c45c26]/50"
                 :class="[
                   {
-                    'bg-blue-700': !this.auth.restrictTableOrder,
-                    'pointer-events-none bg-blue-400':
+                    'bg-[#c45c26]': !this.auth.restrictTableOrder,
+                    'pointer-events-none bg-[#c45c26]':
                       this.auth.restrictTableOrder,
                   },
                 ]"
@@ -236,7 +236,7 @@
             <div class="mt-2 flex justify-center" v-if="table.occupied === 1">
               <button
                 type="button"
-                class="mb-2 me-2 inline-flex items-center rounded bg-blue-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-[#2557D6]/90 focus:outline-none focus:ring-4 focus:ring-[#2557D6]/50 dark:focus:ring-[#2557D6]/50"
+                class="mb-2 me-2 inline-flex items-center rounded bg-[#c45c26] px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-[#9a4318] focus:outline-none focus:ring-4 focus:ring-[#c45c26]/50 dark:focus:ring-[#c45c26]/50"
                 @click="this.invoiceData.billing(table)"
               >
                 <svg
@@ -255,12 +255,12 @@
               </button>
 
               <div
-                class="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border hover:bg-blue-700 hover:text-white focus:outline-none focus:ring-4 focus:ring-blue-300 dark:border-blue-500 dark:text-blue-500 dark:hover:bg-blue-500 dark:hover:text-white dark:focus:ring-blue-800"
+                class="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border hover:bg-[#9a4318] hover:text-white focus:outline-none focus:ring-4 focus:ring-[#c45c26]/40 dark:border-[#c45c26] dark:text-[#f3e0d4] dark:hover:bg-[#c45c26] dark:hover:text-white dark:focus:ring-[#c45c26]"
                 :class="[
                   {
-                    'border-blue-700 text-blue-700':
+                    'border-[#c45c26] text-[#c45c26]':
                       !this.auth.restrictTableOrder,
-                    'pointer-events-none border-blue-400 text-blue-400':
+                    'pointer-events-none border-[#c45c26]/70 text-[#9a4318]':
                       this.auth.restrictTableOrder,
                   },
                 ]"
@@ -384,7 +384,7 @@
               this.table.showModal = false;
               this.table.tableTransfer(table);
             "
-            class="mt-8 rounded bg-blue-700 px-3 py-2 text-white hover:bg-blue-600"
+            class="mt-8 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
           >
             Pindahkan
           </button>
@@ -417,7 +417,7 @@
         </h2>
         <div class="mt-4 text-left">
           <label for="mergeSelect" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Pilih meja untuk digabung</label>
-          <select id="mergeSelect" v-model="table.selectedMergedTable" class="mt-1 block w-full rounded border-gray-300 py-2 pl-3 pr-10 text-base focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600">
+          <select id="mergeSelect" v-model="table.selectedMergedTable" class="mt-1 block w-full rounded border-gray-300 py-2 pl-3 pr-10 text-base focus:border-[#c45c26] focus:outline-none focus:ring-[#c45c26] sm:text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600">
             <option value="" disabled>Pilih meja</option>
             <option v-for="(t, index) in table.transferTable" :key="index" :value="t.name">{{t.name}}</option>
           </select>
@@ -428,7 +428,7 @@
               this.table.showModalMergeFree = false;
               this.table.mergeFreeTablesAction();
             "
-            class="mt-8 rounded bg-blue-700 px-3 py-2 text-white hover:bg-blue-600"
+            class="mt-8 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
             :disabled="!table.selectedMergedTable"
             :class="{'opacity-50 cursor-not-allowed': !table.selectedMergedTable}"
           >
@@ -466,14 +466,14 @@
         <h2
           class="mt-1 block text-left text-xl font-medium text-gray-900 dark:text-white"
         >
-          Pindahkan kapten
+          Pindahkan pramusaji
         </h2>
         <div class="relative" ref="container">
           <label
             for="newTable"
             class="mt-6 block text-left text-gray-900 dark:text-white"
           >
-            Kapten baru
+            Pramusaji baru
           </label>
           <input
             type="text"
@@ -505,7 +505,7 @@
           for="newTable"
           class="mt-6 block text-left text-gray-900 dark:text-white"
         >
-          Kapten saat ini
+          Pramusaji saat ini
         </label>
         <input
           type="text"
@@ -520,7 +520,7 @@
               this.table.showModalCaptainTransfer = false;
               this.table.captianTransfer();
             "
-            class="mt-8 rounded bg-blue-700 px-3 py-2 text-white hover:bg-blue-600"
+            class="mt-8 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
           >
             Pindahkan
           </button>

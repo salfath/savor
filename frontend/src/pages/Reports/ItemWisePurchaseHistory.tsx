@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
 import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
-import { Package, IndianRupee } from 'lucide-react';
+import { Package, Banknote } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
@@ -87,7 +87,7 @@ export function ItemWisePurchaseHistory() {
           <StatCard
             label="Total belanja"
             value={formatCurrency(data.summary.total_amount)}
-            icon={<IndianRupee className="w-4 h-4" />}
+            icon={<Banknote className="w-4 h-4" />}
           />
         </div>
       )}

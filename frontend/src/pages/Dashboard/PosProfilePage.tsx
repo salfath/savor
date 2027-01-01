@@ -23,6 +23,10 @@ interface PosProfileRecord {
   table_attention_time?: number;
   custom_reset_order_number_daily?: number;
   custom_bill_mode?: string;
+  custom_paper_width?: string;
+  custom_print_font_size?: string;
+  custom_print_table_width?: number;
+  custom_print_total_line?: number;
   disabled?: number;
   applicable_for_users?: ApplicableUser[];
   payments?: PaymentMode[];
@@ -156,11 +160,11 @@ export const PosProfilePage: React.FC = () => {
           payments: addForm.payments.filter(p => p.mode_of_payment).map(p => ({ mode_of_payment: p.mode_of_payment, default: p.default }))
         }
       });
-      showToast.success('Profil kasir berhasil dibuat');
+      showToast.success('Pengaturan kasir berhasil dibuat');
       setIsAddDrawerOpen(false);
       fetchProfiles();
     } catch (err: any) {
-      showToast.error(err.message || 'Gagal membuat profil kasir');
+      showToast.error(err.message || 'Gagal membuat pengaturan kasir');
     } finally {
       setSaving(false);
     }
@@ -175,7 +179,8 @@ export const PosProfilePage: React.FC = () => {
         fields: ['name', 'branch', 'company', 'warehouse', 'selling_price_list', 'print_format',
           'custom_enable_discount', 'custom_multiple_cashier_configuration',
           'custom_enable_kot_reprint', 'custom_daily_pos_close', 'custom_edit_order_type',
-          'paid_limit', 'table_attention_time', 'custom_reset_order_number_daily', 'custom_bill_mode', 'disabled'],
+          'paid_limit', 'table_attention_time', 'custom_reset_order_number_daily', 'custom_bill_mode',
+          'custom_paper_width', 'custom_print_font_size', 'custom_print_table_width', 'custom_print_total_line', 'disabled'],
         limit: 50,
       });
       const records = list.message || list || [];
@@ -209,6 +214,10 @@ export const PosProfilePage: React.FC = () => {
         table_attention_time: profile.table_attention_time || '',
         custom_reset_order_number_daily: profile.custom_reset_order_number_daily || 0,
         custom_bill_mode: profile.custom_bill_mode || 'Pay Later',
+        custom_paper_width: profile.custom_paper_width || '58',
+        custom_print_font_size: profile.custom_print_font_size || 'small',
+        custom_print_table_width: profile.custom_print_table_width || 20,
+        custom_print_total_line: profile.custom_print_total_line || 32,
         applicable_for_users: profile.applicable_for_users || [],
         payments: profile.payments || [],
       };
@@ -257,6 +266,10 @@ export const PosProfilePage: React.FC = () => {
         table_attention_time: form.table_attention_time || '',
         custom_reset_order_number_daily: form.custom_reset_order_number_daily ? 1 : 0,
         custom_bill_mode: form.custom_bill_mode || 'Pay Later',
+        custom_paper_width: form.custom_paper_width || '58',
+        custom_print_font_size: form.custom_print_font_size || 'small',
+        custom_print_table_width: form.custom_print_table_width || (form.custom_paper_width === '80' ? 32 : 20),
+        custom_print_total_line: form.custom_print_total_line || (form.custom_paper_width === '80' ? 48 : 32),
         applicable_for_users: (form.applicable_for_users || [])
           .filter((u: any) => u.user)
           .map((u: any) => ({ user: u.user, default: u.default ? 1 : 0 })),
@@ -293,6 +306,10 @@ export const PosProfilePage: React.FC = () => {
           table_attention_time: profileForm.table_attention_time,
           custom_reset_order_number_daily: profileForm.custom_reset_order_number_daily,
           custom_bill_mode: profileForm.custom_bill_mode || 'Pay Later',
+          custom_paper_width: profileForm.custom_paper_width || '58',
+          custom_print_font_size: profileForm.custom_print_font_size || 'small',
+          custom_print_table_width: profileForm.custom_print_table_width || (profileForm.custom_paper_width === '80' ? 32 : 20),
+          custom_print_total_line: profileForm.custom_print_total_line || (profileForm.custom_paper_width === '80' ? 48 : 32),
         },
       });
 
@@ -315,11 +332,11 @@ export const PosProfilePage: React.FC = () => {
         });
       }
 
-      showToast.success('Profil kasir berhasil disimpan');
+      showToast.success('Pengaturan kasir berhasil disimpan');
       fetchProfiles();
       setIsEditMode(false); // Return to read-only View Mode after successful save
     } catch (err: any) {
-      showToast.error(err.message || 'Gagal menyimpan profil kasir');
+      showToast.error(err.message || 'Gagal menyimpan pengaturan kasir');
       // Remains in Edit Mode if save fails
     } finally {
       setSaving(false);
@@ -344,7 +361,7 @@ export const PosProfilePage: React.FC = () => {
             </Button>
             <div className="h-5 w-px bg-gray-200" />
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Profil kasir: {selectedProfile.name}</h2>
+              <h2 className="text-lg font-bold text-gray-900">Pengaturan kasir: {selectedProfile.name}</h2>
               <p className="text-xs text-gray-500">
                 Perusahaan: {selectedProfile.company || 'Savor'} &bull; Cabang: {selectedProfile.branch || 'Cabang utama'}
               </p>
@@ -429,7 +446,7 @@ export const PosProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Gudang</label>
+                      <label className="block font-semibold text-gray-700 mb-1.5">Lokasi stok</label>
                       <SearchableSelect
                         id="profile_warehouse"
                         disabled={!isEditMode}
@@ -562,9 +579,65 @@ export const PosProfilePage: React.FC = () => {
                         </Badge>
                       </div>
                       <p className="text-gray-600">
-                        Pengaturan printer tagihan dan dapur dimuat dari profil kasir.
+                        Pengaturan printer tagihan dan dapur dimuat dari pengaturan kasir.
                       </p>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1.5">Ukuran kertas</label>
+                        <select
+                          disabled={!isEditMode}
+                          value={profileForm.custom_paper_width || '58'}
+                          onChange={(e) => {
+                            const paperWidth = e.target.value;
+                            setProfileForm(p => ({
+                              ...p,
+                              custom_paper_width: paperWidth,
+                              custom_print_table_width: paperWidth === '80' ? 32 : 20,
+                              custom_print_total_line: paperWidth === '80' ? 48 : 32,
+                            }));
+                          }}
+                          className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm"
+                        >
+                          <option value="58">58 mm</option>
+                          <option value="80">80 mm</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1.5">Ukuran huruf</label>
+                        <select
+                          disabled={!isEditMode}
+                          value={profileForm.custom_print_font_size || 'small'}
+                          onChange={(e) => setProfileForm(p => ({ ...p, custom_print_font_size: e.target.value }))}
+                          className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm"
+                        >
+                          <option value="small">Kecil</option>
+                          <option value="normal">Sedang</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1.5">Lebar tabel</label>
+                        <Input
+                          disabled={!isEditMode}
+                          type="number"
+                          value={profileForm.custom_print_table_width || ''}
+                          onChange={(e) => setProfileForm(p => ({ ...p, custom_print_table_width: Number(e.target.value) }))}
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1.5">Banyak garis</label>
+                        <Input
+                          disabled={!isEditMode}
+                          type="number"
+                          value={profileForm.custom_print_total_line || ''}
+                          onChange={(e) => setProfileForm(p => ({ ...p, custom_print_total_line: Number(e.target.value) }))}
+                        />
+                      </div>
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      Default 58 mm memakai lebar tabel 20 dan 32 garis, sama seperti pengaturan cetak Savor lama.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -655,7 +728,7 @@ export const PosProfilePage: React.FC = () => {
                             }}
                             options={[
                               { value: '', label: 'Pilih metode pembayaran' },
-                              ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' ? 'Kartu' : p.name }))
+                              ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' || p.name === 'Kartu' ? 'Kartu' : p.name }))
                             ]}
                             placeholder="Pilih metode pembayaran"
                           />
@@ -728,9 +801,9 @@ export const PosProfilePage: React.FC = () => {
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <Layers className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada profil kasir</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada pengaturan kasir</h3>
           <p className="text-gray-500 mb-6 max-w-sm">
-            Buat profil kasir untuk mengelola terminal tagihan dan izin kasir.
+            Buat pengaturan kasir untuk mengelola terminal tagihan dan izin kasir.
           </p>
           <Button
             onClick={openAddDrawer}
@@ -745,8 +818,8 @@ export const PosProfilePage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">Profil kasir</th>
-                <th className="px-6 py-4">Gudang</th>
+                <th className="px-6 py-4">Pengaturan kasir</th>
+                <th className="px-6 py-4">Lokasi stok</th>
                 <th className="px-6 py-4">Daftar harga</th>
                 <th className="px-6 py-4">Status aktivasi</th>
                 <th className="px-6 py-4 text-right">Aksi</th>
@@ -799,7 +872,7 @@ export const PosProfilePage: React.FC = () => {
       <SideDrawer
         isOpen={isAddDrawerOpen}
         onClose={() => setIsAddDrawerOpen(false)}
-        title="Tambah profil kasir"
+        title="Tambah pengaturan kasir"
       >
         <form onSubmit={handleAddProfile} className="space-y-6 text-sm">
           <div>
@@ -840,7 +913,7 @@ export const PosProfilePage: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Gudang</label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Lokasi stok</label>
               <SearchableSelect
                 id="add_profile_warehouse"
                 value={addForm.warehouse}
@@ -939,7 +1012,7 @@ export const PosProfilePage: React.FC = () => {
                       }}
                       options={[
                         { value: '', label: 'Pilih metode pembayaran' },
-                        ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' ? 'Kartu' : p.name }))
+                        ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' || p.name === 'Kartu' ? 'Kartu' : p.name }))
                       ]}
                       placeholder="Pilih metode pembayaran"
                     />

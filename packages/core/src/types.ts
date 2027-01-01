@@ -48,6 +48,10 @@ export interface PosProfileCombined {
   qz_host: string | null;
   printer: string | null;
   print_type: string;
+  paperWidth?: string;
+  printFontSize?: string;
+  printTableWidth?: number;
+  printTotalLine?: number;
   tableAttention: number;
   disable_rounded_total: number;
   enable_discount: number;

@@ -11,6 +11,8 @@ import { RoomPage } from './pages/Dashboard/RoomPage';
 import { PosProfilePage } from './pages/Dashboard/PosProfilePage';
 import { UserPage } from './pages/Dashboard/UserPage';
 import { BranchPage } from './pages/Dashboard/BranchPage';
+import { QrPage } from './pages/Dashboard/QrPage';
+import { WarehousePage } from './pages/Dashboard/WarehousePage';
 import { ReportSettingsPage } from './pages/Dashboard/ReportSettingsPage';
 import ProductionUnitPage from './pages/Dashboard/ProductionUnitPage';
 import AggregatorPage from './pages/Dashboard/AggregatorPage';
@@ -135,6 +137,8 @@ function App() {
           <Route path="pos-profile" element={<PosProfilePage />} />
           <Route path="user" element={<UserPage />} />
           <Route path="branch" element={<BranchPage />} />
+          <Route path="qr" element={<QrPage />} />
+          <Route path="warehouse" element={<WarehousePage />} />
           <Route path="report-settings" element={<ReportSettingsPage />} />
           <Route path="production-unit" element={<ProductionUnitPage />} />
           <Route path="aggregator" element={<AggregatorPage />} />

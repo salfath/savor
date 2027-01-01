@@ -75,7 +75,9 @@ export default {
         black: "hsl(var(--black))",
       },
       fontFamily: {
-        inter: ['Inter', 'sans-serif'],
+        sans: ['Outfit', 'Segoe UI', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'serif'],
+        inter: ['Outfit', 'Segoe UI', 'sans-serif'],
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",

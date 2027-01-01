@@ -2053,7 +2053,7 @@ def _validate_additional_discount(additional_discount, pos_profile):
 
 # Method for URY POS
 @frappe.whitelist()
-def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None):
+def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, qris_static_confirmed=0, qris_reference=None):
     additionalDiscount = _validate_additional_discount(additionalDiscount, pos_profile)
 
     order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
@@ -2083,33 +2083,46 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
         invoice.additional_discount_percentage = discount_val
     else:
         invoice.additional_discount_percentage = 0
-        
+
+    from ury.ury.api.bill_charges import apply_restaurant_charges
+    from ury.ury.api.cashier_payment import validate_cashier_payments
+
+    apply_restaurant_charges(invoice)
     invoice.calculate_taxes_and_totals()
 
     invoice.set("payments", [])
 
     if invoice.custom_merged_pos_invoice:
         target = frappe.get_doc("POS Invoice", invoice.custom_merged_pos_invoice)
+        apply_restaurant_charges(target)
         target.calculate_taxes_and_totals()
         
         doc_req = invoice.rounded_total
         target_req = target.rounded_total
+        payments = validate_cashier_payments(
+            invoice.name,
+            payments,
+            (doc_req or 0) + (target_req or 0),
+            qris_static_confirmed,
+            qris_reference,
+        )
         
         target.set("payments", [])
         
         for d in payments:
             amt = float(d["amount"])
             mode = d["mode_of_payment"]
+            reference_no = d.get("reference_no")
             
             if doc_req > 0:
                 give = min(amt, doc_req)
-                invoice.append("payments", dict(mode_of_payment=mode, amount=give))
+                invoice.append("payments", dict(mode_of_payment=mode, amount=give, reference_no=reference_no))
                 amt -= give
                 doc_req -= give
                 
             if target_req > 0 and amt > 0:
                 give = min(amt, target_req)
-                target.append("payments", dict(mode_of_payment=mode, amount=give))
+                target.append("payments", dict(mode_of_payment=mode, amount=give, reference_no=reference_no))
                 amt -= give
                 target_req -= give
                 
@@ -2123,9 +2136,21 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
             
         invoice.flags.ignore_payment_sync = True
     else:
+        payments = validate_cashier_payments(
+            invoice.name,
+            payments,
+            invoice.rounded_total or invoice.grand_total,
+            qris_static_confirmed,
+            qris_reference,
+        )
         for d in payments:
             invoice.append(
-                "payments", dict(mode_of_payment=d["mode_of_payment"], amount=d["amount"])
+                "payments",
+                dict(
+                    mode_of_payment=d["mode_of_payment"],
+                    amount=d["amount"],
+                    reference_no=d.get("reference_no"),
+                ),
             )
 
     # invoice.owner = owner

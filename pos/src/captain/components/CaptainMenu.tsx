@@ -67,7 +67,7 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari menu"
-            className="w-full ps-9 pe-3 py-3 rounded-lg border border-gray-200 bg-gray-50 text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full ps-9 pe-3 py-3 rounded-lg border border-gray-200 bg-gray-50 text-base focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
 
@@ -77,7 +77,7 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
             className={cn(
               'shrink-0 px-4 py-2 rounded-full text-sm font-medium border',
               selectedCategory === ''
-                ? 'bg-blue-600 text-white border-blue-600'
+                ? 'bg-primary text-white border-primary'
                 : 'bg-white text-gray-700 border-gray-200'
             )}
           >
@@ -90,7 +90,7 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
               className={cn(
                 'shrink-0 px-4 py-2 rounded-full text-sm font-medium border',
                 selectedCategory === category.name
-                  ? 'bg-blue-600 text-white border-blue-600'
+                  ? 'bg-primary text-white border-primary'
                   : 'bg-white text-gray-700 border-gray-200'
               )}
             >
@@ -110,7 +110,7 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
         {menuLoading ? (
           <Spinner message="Memuat menu…" />
         ) : filteredItems.length === 0 ? (
-          <p className="text-center text-gray-500 text-sm mt-8">Tidak ada item.</p>
+          <p className="text-center text-gray-500 text-sm mt-8">Tidak ada menu.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 pb-8">
             {filteredItems.map((item) => (

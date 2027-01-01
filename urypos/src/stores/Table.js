@@ -512,7 +512,7 @@ export const useTableStore = defineStore("table", {
           )
           .then(() =>
             this.notification.createNotification(
-              "Kapten berhasil dipindahkan"
+              "Pramusaji berhasil dipindahkan"
             )
           )
           .then(() => window.location.reload())

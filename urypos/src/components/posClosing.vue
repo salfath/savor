@@ -9,7 +9,7 @@
         :class="{
           'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300':
             this.posClose.getBadgeType() === 'red',
-          'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300':
+          'bg-[#f3e0d4] text-[#c45c26] dark:bg-[#3a2418] dark:text-[#f3e0d4]':
             this.posClose.getBadgeType() === 'default',
 
           'bg-yellow-100 text-yellow-800':
@@ -22,7 +22,7 @@
     <div class="flex space-x-4">
       <button
         @click="this.posClose.savePosClosing()"
-        class="rounded-md bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 focus:outline-none"
+        class="rounded-md bg-[#c45c26] px-4 py-2 text-white hover:bg-[#9a4318] focus:outline-none"
         v-if="this.posClose.posClosing"
       >
         Simpan
@@ -30,7 +30,7 @@
       <button
         v-if="this.posClose.posCloseSaved"
         @click="this.posClose.showSumbitPosCloseModal()"
-        class="rounded-md bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 focus:outline-none"
+        class="rounded-md bg-[#c45c26] px-4 py-2 text-white hover:bg-[#9a4318] focus:outline-none"
       >
         Kirim
       </button>
@@ -49,7 +49,7 @@
       <input
         v-model="this.posClose.startDate"
         readonly
-        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         type="text"
       />
     </div>
@@ -66,7 +66,7 @@
       <input
         v-model="this.posClose.postingDate"
         readonly
-        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         type="text"
       />
     </div>
@@ -107,14 +107,14 @@
         <input
           type="text"
           id="posOpen"
-          class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+          class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
           v-model="this.posClose.selectedPosOpenEntry"
           @click="this.posClose.selectPosOpen()"
           required
         />
         <div
           v-if="this.posClose.showPosOpen"
-          class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+          class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
           ref="dropdown"
         >
           <div
@@ -148,7 +148,7 @@
         type="text"
         id="company"
         v-model="this.invoiceData.company"
-        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         required
       />
     </div>
@@ -157,11 +157,11 @@
         <label
           for="posProfile"
           class="mb-2 block text-sm font-medium text-gray-900 dark:text-white"
-          >Profil kasir</label>
+          >Pengaturan kasir</label>
         <input
           type="text"
           id="posProfile"
-          class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+          class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
           v-model="this.invoiceData.posProfile"
           required
         />
@@ -175,7 +175,7 @@
           type="text"
           id="cashier"
           v-model="this.posClose.cashier"
-          class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+          class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
           required
         />
       </div>
@@ -280,7 +280,7 @@
         type="text"
         id="grandTotal"
         v-model="this.posClose.grandTotal"
-        class="b block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="b block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         required
       />
     </div>
@@ -293,7 +293,7 @@
         type="text"
         id="totalInvoices"
         v-model="this.posClose.totalInvoices"
-        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         required
       />
     </div>
@@ -305,7 +305,7 @@
       <input
         type="text"
         id="netTotak"
-        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         v-model="this.posClose.netTotal"
         required
       />
@@ -314,11 +314,11 @@
       <label
         for="totalQty"
         class="mb-2 block text-sm font-medium text-gray-900 dark:text-white"
-        >Jumlah item</label>
+        >Jumlah hidangan</label>
       <input
         type="text"
         id="totalQty"
-        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded-md border border-gray-300 text-sm text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         v-model="this.posClose.totalQty"
         required
       />
@@ -365,7 +365,7 @@
           </button>
           <button
             @click="this.posClose.sumbitPosClosing()"
-            class="mt-6 rounded bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
+            class="mt-6 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
           >
             Ya
           </button>

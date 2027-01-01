@@ -142,7 +142,7 @@ const CaptainActionsMenu = ({
               onClick={handleTransferCaptain}
             >
               <UserRound className="h-4 w-4 shrink-0" />
-              Pindahkan kapten
+              Pindahkan pramusaji
             </Button>
           )}
           {showPrintBill && (

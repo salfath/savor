@@ -74,7 +74,7 @@ export default function POS() {
       className={cn(
         'flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
         quickFilter === filter
-          ? 'bg-blue-100 text-blue-700'
+          ? 'bg-primary/15 text-primary'
           : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
         isMenuInteractionDisabled() && 'opacity-50 cursor-not-allowed pointer-events-none'
       )}
@@ -144,7 +144,7 @@ export default function POS() {
                   onClick={() => setSelectedCategory('')}
                   className={cn(
                     'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium',
-                    selectedCategory === '' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'
+                    selectedCategory === '' ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-700'
                   )}
                 >
                   Semua kategori
@@ -156,7 +156,7 @@ export default function POS() {
                     onClick={() => setSelectedCategory(category.name)}
                     className={cn(
                       'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium',
-                      selectedCategory === category.name ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'
+                      selectedCategory === category.name ? 'bg-primary/15 text-primary' : 'bg-gray-100 text-gray-700'
                     )}
                   >
                     {category.label}
@@ -174,12 +174,12 @@ export default function POS() {
         <button
           type="button"
           onClick={() => setCartOpen(true)}
-          className="fixed bottom-20 end-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-white shadow-lg"
+          className="fixed bottom-20 end-4 z-30 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-white shadow-lg"
         >
           <ShoppingBag className="h-5 w-5" />
           <span className="text-sm font-semibold">Pesanan</span>
           {cartCount > 0 && (
-            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-blue-700">
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-primary">
               {cartCount}
             </span>
           )}

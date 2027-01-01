@@ -73,7 +73,7 @@ function UserRow({ user, usersLength, updateUser, deleteUser }: any) {
             value={user.role}
             options={[
               { value: 'URY Cashier', label: 'Kasir' },
-              { value: 'URY Captain', label: 'Kapten / pelayan' },
+              { value: 'URY Captain', label: 'Pramusaji' },
               { value: 'URY Manager', label: 'Manajer restoran' },
             ]}
             onChange={(_, val) => updateUser(user.id, { role: val })}

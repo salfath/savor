@@ -6,8 +6,8 @@
   "scope": "/mosaic/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#cbd5e1",
-  "theme_color": "#0f172a",
+  "background_color": "#f7f1ea",
+  "theme_color": "#c45c26",
   "lang": "id",
   "icons": [
     {

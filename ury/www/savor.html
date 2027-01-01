@@ -3,43 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Savor — POS restoran yang tenang dipakai</title>
-  <meta name="description" content="Savor menyatukan kasir, meja, dapur, dan pesanan QR dalam satu alur kerja restoran.">
+  <title>Savor — Serve Better, Grow Faster</title>
+  <meta name="description" content="Restaurant Management System">
+  <link rel="canonical" href="https://savor.gcg.web.id/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Savor">
+  <meta property="og:url" content="https://savor.gcg.web.id/">
+  <meta property="og:title" content="Savor — Serve Better, Grow Faster">
+  <meta property="og:description" content="Restaurant Management System">
+  <meta property="og:image" content="https://savor.gcg.web.id/assets/ury/savor/og-share-serve.jpg">
+  <meta property="og:image:secure_url" content="https://savor.gcg.web.id/assets/ury/savor/og-share-serve.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SAVOR, Serve Better, Grow Faster">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Savor — Serve Better, Grow Faster">
+  <meta name="twitter:description" content="Restaurant Management System">
+  <meta name="twitter:image" content="https://savor.gcg.web.id/assets/ury/savor/og-share-serve.jpg">
   <link rel="icon" href="/assets/ury/savor/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/ury/css/savor-site.css?v=4">
+  <link rel="stylesheet" href="/assets/ury/css/savor-site.css?v=5">
 </head>
 <body class="savor-site">
   <div class="savor-wrap">
     <nav class="savor-nav">
       <a class="savor-brand" href="/"><img src="/assets/ury/savor/logo.svg" alt="Savor"></a>
       <div class="savor-nav-links">
-        <a href="#alur">Alur kerja</a>
-        <a href="#peran">Untuk siapa</a>
+        <a href="#layanan">Layanan</a>
+        <a href="#peran">Peran</a>
         <a class="savor-btn" href="/login">Masuk</a>
       </div>
     </nav>
 
     <section class="savor-hero">
       <div>
-        <p class="savor-kicker">POS restoran</p>
+        <p class="savor-kicker">Untuk kafe dan restoran</p>
         <h1>Cafe/Resto ramai. Kasir tetap tenang.</h1>
-        <p>Savor menyatukan meja, pesanan, dapur, dan pembayaran dalam satu ritme. Staf langsung tahu meja mana yang menunggu, hidangan mana yang siap, dan tagihan mana yang belum ditutup.</p>
+        <p>Savor merangkai meja, pesanan, dapur, dan pembayaran dalam satu alur. Staf langsung melihat meja yang masih terisi, hidangan yang sudah siap, dan tagihan yang belum ditutup.</p>
         <div class="savor-hero-actions">
-          <a class="savor-btn" href="/login">Masuk ke ruang kerja</a>
-          <a class="savor-btn ghost" href="#alur">Lihat alur layanan</a>
+          <a class="savor-btn" href="/login">Masuk</a>
+          <a class="savor-btn ghost" href="#layanan">Lihat layanan</a>
         </div>
       </div>
       <div class="savor-stage" aria-hidden="true">
-        <div class="savor-stage-top"><span>Lantai · Main Dining</span><span>Sesi kasir terbuka</span></div>
+        <div class="savor-stage-top"><span>Ruang utama</span><span>Kasir sudah dibuka</span></div>
         <div class="savor-tables">
-          <div class="savor-table busy"><strong>MD-01</strong><span>4 tamu · 18 mnt</span></div>
+          <div class="savor-table busy"><strong>MD-01</strong><span>4 tamu · 18 menit</span></div>
           <div class="savor-table"><strong>MD-02</strong><span>Kosong</span></div>
           <div class="savor-table ready"><strong>MD-03</strong><span>Siap disajikan</span></div>
           <div class="savor-table"><strong>MD-04</strong><span>Kosong</span></div>
-          <div class="savor-table busy"><strong>MD-05</strong><span>Menunggu bill</span></div>
+          <div class="savor-table busy"><strong>MD-05</strong><span>Menunggu tagihan</span></div>
           <div class="savor-table"><strong>MD-06</strong><span>Kosong</span></div>
         </div>
         <div class="savor-ticket">
@@ -50,13 +67,13 @@
       </div>
     </section>
 
-    <section class="savor-section" id="alur">
-      <h2>Satu layanan, dari kursi sampai dapur.</h2>
-      <p>Setiap peran melihat pekerjaan yang sama, tanpa berpindah-pindah sistem.</p>
+    <section class="savor-section" id="layanan">
+      <h2>Satu layanan, dari meja sampai dapur.</h2>
+      <p>Setiap peran mengikuti pesanan yang sama, tanpa berpindah aplikasi.</p>
       <div class="savor-grid">
         <article class="savor-card">
           <h3>Kasir dan meja</h3>
-          <p>Buka sesi, pilih meja, kirim pesanan, lalu tutup tagihan dengan tunai, kartu, atau QRIS.</p>
+          <p>Buka kasir, pilih meja, kirim pesanan, lalu tutup tagihan dengan tunai, kartu, atau QRIS.</p>
         </article>
         <article class="savor-card">
           <h3>Layar dapur</h3>
@@ -70,27 +87,49 @@
     </section>
 
     <section class="savor-section" id="peran">
-      <h2>Dibuat untuk shift yang sebenarnya.</h2>
-      <div class="savor-grid">
+      <h2>Siap dipakai saat restoran ramai.</h2>
+      <p>Setiap peran mendapat layar yang sesuai pekerjaannya, dengan data yang sama.</p>
+      <div class="savor-grid savor-grid-4">
         <article class="savor-card">
           <h3>Manajer</h3>
-          <p>Pantau penjualan hari ini, okupansi meja, dan pesanan yang masih tertahan di dapur.</p>
+          <p>Pantau penjualan hari ini, meja yang terisi, dan pesanan yang masih tertahan di dapur.</p>
         </article>
         <article class="savor-card">
-          <h3>Kapten</h3>
-          <p>Ambil pesanan di lantai, pindah meja, dan kirim perubahan tanpa kembali ke kasir.</p>
+          <h3>Pramusaji</h3>
+          <p>Ambil pesanan di lantai, pindahkan meja, dan kirim perubahan tanpa kembali ke kasir.</p>
         </article>
         <article class="savor-card">
           <h3>Kasir</h3>
-          <p>Sesi kas dibuka di awal shift dan ditutup dengan rekap yang jelas di akhir hari.</p>
+          <p>Kas dibuka di awal hari kerja, lalu ditutup dengan rekap yang jelas.</p>
+        </article>
+        <article class="savor-card">
+          <h3>Dapur</h3>
+          <p>Tiket masuk berurutan. Hidangan ditandai siap, lalu disajikan ke meja.</p>
         </article>
       </div>
     </section>
 
-    <footer class="savor-footer">
-      <span>Savor</span>
-      <span>Sistem kasir restoran</span>
-    </footer>
+    <section class="savor-close">
+      <p class="savor-kicker">Ruang kerja staf</p>
+      <h2>Masuk dengan akun restoran Anda.</h2>
+      <p>Kasir, pramusaji, dapur, dan manajer bekerja dari data yang sama.</p>
+      <a class="savor-btn" href="/login">Masuk</a>
+    </section>
   </div>
+
+  <footer class="savor-footer">
+    <div class="savor-wrap savor-footer-inner">
+      <div class="savor-footer-brand">
+        <a class="savor-brand" href="/"><img src="/assets/ury/savor/icon.png" alt=""><span>Savor</span></a>
+        <p>Layanan kasir, meja, dan dapur untuk kafe dan restoran.</p>
+      </div>
+      <nav class="savor-footer-nav" aria-label="Tautan halaman">
+        <a href="#layanan">Layanan</a>
+        <a href="#peran">Peran</a>
+        <a href="/login">Masuk</a>
+      </nav>
+      <p class="savor-footer-copy">© 2027 Savor</p>
+    </div>
+  </footer>
 </body>
 </html>

@@ -93,7 +93,7 @@ const Spotlight = () => {
                 variant="ghost"
                 className={cn(
                   'w-full flex items-center p-4 hover:bg-gray-50 transition-colors',
-                  index === selectedIndex && 'bg-blue-50'
+                  index === selectedIndex && 'bg-primary/10'
                 )}
               >
                 <img
@@ -112,7 +112,7 @@ const Spotlight = () => {
             ))
           ) : (
             <div className="p-4 text-center text-gray-500">
-              Tidak ada item
+              Tidak ada menu
             </div>
           )}
         </div>

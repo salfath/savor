@@ -1,6 +1,8 @@
 import { formatCurrency } from '@ury/core'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { OrderingContext } from '../lib/api'
+import ScanQrPanel from '../components/ScanQrPanel'
+import GuestBrandHeader from '../components/GuestBrandHeader'
 
 interface LayoutProps {
   initialContext?: OrderingContext
@@ -44,6 +46,9 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
   }
 
   if (error && !context) {
+    if (error.includes('kode meja') || error.includes('Pindai')) {
+      return <ScanQrPanel />
+    }
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-center text-destructive">
         {error}
@@ -57,36 +62,45 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
   const isPickup = context?.source === 'QR Pickup'
 
   return (
-    <div className="min-h-screen pb-28">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur">
-        <h1 className="text-lg font-semibold">
-          {isPickup ? 'Pesan untuk diambil' : context?.table ? `Meja ${context.table}` : 'Pesanan'}
-        </h1>
-        <button
-          onClick={handleStartOver}
-          className="rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground"
-        >
-          Mulai ulang
-        </button>
-      </header>
+    <div className="min-h-screen bg-background pb-28">
+      <GuestBrandHeader
+        title={isPickup ? 'Ambil sendiri' : context?.table ? `Meja ${context.table}` : 'Pesanan'}
+        kicker={isPickup ? 'Ambil sendiri' : 'Pesan dari meja'}
+        action={
+          <button
+            onClick={handleStartOver}
+            className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground"
+          >
+            Mulai ulang
+          </button>
+        }
+      />
 
       {error && (
         <div className="mx-4 mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
       )}
 
       {order && order.items.length > 0 && (
-        <section className="mx-4 mt-4 rounded-lg border p-3">
+        <section className="mx-4 mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
           <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pesanan Anda</h2>
           {isPickup && order.pickup_code && (
             <p className="mb-2 rounded-md bg-muted p-2 text-center text-sm font-semibold">
-              Kode pengambilan: {order.pickup_code}
+              Kode ambil sendiri: {order.pickup_code}
             </p>
+          )}
+          {order.billed && (
+            <p className="mb-2 rounded-md bg-muted p-2 text-sm">Tagihan sudah dicetak. Silakan bayar di kasir.</p>
           )}
           <ul className="space-y-1 text-sm">
             {order.items.map((row, idx) => (
-              <li key={`${row.item_code}-${idx}`} className="flex justify-between">
-                <span>{row.item_name} × {row.qty}</span>
-                <span>{row.amount}</span>
+              <li key={`${row.item_code}-${idx}`} className="flex justify-between gap-3">
+                <span>
+                  {row.item_name} × {row.qty}
+                  {row.kitchen_status_label && (
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{row.kitchen_status_label}</span>
+                  )}
+                </span>
+                <span>{formatCurrency(row.amount)}</span>
               </li>
             ))}
           </ul>
@@ -126,7 +140,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
           <button
             key={item.item}
             onClick={() => addToCart(item)}
-            className="flex flex-col overflow-hidden rounded-lg border text-left transition active:scale-[0.98]"
+            className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition active:scale-[0.98]"
           >
             {context?.capabilities.show_item_images && item.item_image && (
               <img src={item.item_image} alt={item.item_name} className="h-24 w-full object-cover" />
@@ -143,7 +157,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
       </section>
 
       {cartCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 border-t bg-background p-4">
+        <div className="fixed inset-x-0 bottom-0 border-t border-border bg-card p-4 shadow-[0_-12px_32px_rgba(28,20,16,0.08)]">
           <ul className="mb-2 max-h-32 space-y-1 overflow-y-auto text-sm">
             {cartItems.map((entry) => (
               <li key={entry.item.item} className="flex items-center justify-between">
@@ -169,13 +183,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             ))}
           </ul>
           <div className="mb-2 flex items-center justify-between text-sm font-semibold">
-            <span>{cartCount} item</span>
+            <span>{cartCount} menu</span>
             <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
           </div>
           <button
             onClick={submitCart}
             disabled={submitting}
-            className="w-full rounded-md bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
+            className="w-full rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
           >
             {submitting ? 'Mengirim pesanan…' : 'Kirim pesanan'}
           </button>

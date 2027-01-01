@@ -63,7 +63,7 @@ export const tabFunctions = defineStore("tabClick", {
         !this.menu.selectedAggregator
       ) {
         this.alert
-          .createAlert("Agregator belum dipilih", "Pilih agregator", "Oke")
+          .createAlert("Pesan antar belum dipilih", "Pilih pesan antar", "Oke")
           .then(() => {
             router.push("/Table");
           });

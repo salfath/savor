@@ -155,7 +155,7 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
                             "rate": 120, "price_list_rate": 120, "base_price_list_rate": 120, "cost_center": "CC"}
         mock_price_items.return_value = [priced_sandwich]
 
-        mock_db_get_value.return_value = "Menu A"
+        mock_db_get_value.side_effect = lambda doctype, *args, **kwargs: "Menu A" if doctype == "URY Menu" else None
 
         result = add_customer_items("session-token", [{"item": "Sandwich", "qty": 1}])
 
@@ -325,7 +325,7 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
         priced_sandwich = {"item_code": "Sandwich", "item_name": "Sandwich", "qty": 1, "comment": "",
                             "rate": 120, "price_list_rate": 120, "base_price_list_rate": 120, "cost_center": "CC"}
         mock_price_items.return_value = [priced_sandwich]
-        mock_db_get_value.return_value = "Menu A"
+        mock_db_get_value.side_effect = lambda doctype, *args, **kwargs: "Menu A" if doctype == "URY Menu" else None
 
         add_customer_items("session-token", [{"item": "Sandwich", "qty": 1}])
 
@@ -529,17 +529,10 @@ class TestCreatePaymentRequest(unittest.TestCase):
         pr.get_payment_url.return_value = "https://pay.example/PR-001"
         mock_make_pr.return_value = pr
 
-        result = create_payment_request("session-token")
-
-        # dt/dn/amount all come from the session-resolved invoice, not from
-        # any client-supplied argument (there isn't one to trust).
-        mock_make_pr.assert_called_once_with(
-            dt="POS Invoice", dn="POS-INV-100", submit_doc=1, mute_email=1,
-            order_type="Shopping Cart", return_doc=1,
-        )
-        self.assertEqual(result["payment_request"], "PR-001")
-        self.assertEqual(result["amount"], 1293.72)
-        self.assertEqual(result["payment_url"], "https://pay.example/PR-001")
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            create_payment_request("session-token")
+        self.assertIn("kasir", str(ctx.exception).lower())
+        mock_make_pr.assert_not_called()
 
     @patch(f"{MOD}.frappe.get_doc")
     @patch(f"{MOD}._resolve_session")
@@ -630,9 +623,10 @@ class TestCreatePaymentRequest(unittest.TestCase):
         pr.get_payment_url.side_effect = Exception("No payment gateway account configured")
         mock_make_pr.return_value = pr
 
-        result = create_payment_request("session-token")
-        self.assertEqual(result["payment_request"], "PR-002")
-        self.assertIsNone(result["payment_url"])
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            create_payment_request("session-token")
+        self.assertIn("kasir", str(ctx.exception).lower())
+        mock_make_pr.assert_not_called()
 
     @patch("erpnext.accounts.doctype.payment_request.payment_request.make_payment_request")
     @patch(f"{MOD}.frappe.clear_messages")
@@ -680,9 +674,8 @@ class TestCreatePaymentRequest(unittest.TestCase):
 
         with self.assertRaises(frappe.ValidationError) as ctx:
             create_payment_request("session-token")
-        self.assertIn("isn't set up", str(ctx.exception))
-        self.assertNotIn("already created", str(ctx.exception))
-        mock_clear_messages.assert_called_once()
+        self.assertIn("kasir", str(ctx.exception).lower())
+        mock_make_pr.assert_not_called()
 
 
 class TestSharePaymentLink(unittest.TestCase):
@@ -731,12 +724,10 @@ class TestSharePaymentLink(unittest.TestCase):
 
         register_communication_provider(fake_provider)
 
-        result = share_payment_link("session-token", "+919876543210")
-
-        self.assertEqual(result["status"], "Sent")
-        self.assertEqual(sent["recipient"], "+919876543210")
-        self.assertIn("1293.72", sent["message"])
-        self.assertIn("https://pay.example/PR-001", sent["message"])
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            share_payment_link("session-token", "+6281234567890")
+        self.assertIn("kasir", str(ctx.exception).lower())
+        self.assertEqual(sent, {})
 
     @patch(f"{MOD}.frappe.get_doc")
     @patch(f"{MOD}._resolve_session")

@@ -128,7 +128,7 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200 shadow-sm">
+    <header className="sticky top-0 z-40 w-full bg-card border-b border-border shadow-sm">
       <div className="flex items-center justify-between h-16 px-4 md:px-6">
         {/* Left Section: Logo & Brand */}
         <div className="flex items-center space-x-3">
@@ -144,7 +144,7 @@ export const Header: React.FC = () => {
             <div className="relative" ref={branchMenuRef}>
               <button
                 onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                className="flex items-center space-x-2 px-3 py-1.5 bg-blue-50 hover:bg-blue-100/80 border border-blue-200 rounded-md text-sm font-medium text-primary transition-colors"
+                className="flex items-center space-x-2 px-3 py-1.5 bg-primary/10 hover:bg-primary/15 border border-primary/20 rounded-md text-sm font-medium text-primary transition-colors"
               >
                 <Building2 className="w-4 h-4 text-primary" />
                 <span className="max-w-[120px] sm:max-w-[160px] truncate">
@@ -166,7 +166,7 @@ export const Header: React.FC = () => {
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2 text-sm text-left transition-colors ${
                       activeBranchId === 'all'
-                        ? 'bg-blue-50 text-primary font-semibold'
+                        ? 'bg-primary/10 text-primary font-semibold'
                         : 'text-gray-700 hover:bg-gray-50'
                     }`}
                   >
@@ -188,7 +188,7 @@ export const Header: React.FC = () => {
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2 text-sm text-left transition-colors ${
                         activeBranchId === b.id
-                          ? 'bg-blue-50 text-primary font-semibold'
+                          ? 'bg-primary/10 text-primary font-semibold'
                           : 'text-gray-700 hover:bg-gray-50'
                       }`}
                     >
@@ -324,12 +324,12 @@ export const Header: React.FC = () => {
                     <div
                       key={item.id}
                       className={`p-4 transition-colors ${
-                        item.read ? 'bg-white' : 'bg-blue-50/40'
+                        item.read ? 'bg-white' : 'bg-primary/10'
                       }`}
                     >
                       <div className="flex items-start space-x-3">
                         <div className="mt-0.5">
-                          {item.type === 'info' && <Info className="w-5 h-5 text-blue-500" />}
+                          {item.type === 'info' && <Info className="w-5 h-5 text-primary" />}
                           {item.type === 'warning' && <AlertTriangle className="w-5 h-5 text-amber-500" />}
                           {item.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
                         </div>

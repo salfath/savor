@@ -161,7 +161,7 @@ export const QuickActions: React.FC = () => {
     },
     {
       title: 'Tambah pengguna / staf',
-      description: 'Berikan izin kasir, kapten, atau manajer',
+      description: 'Berikan izin kasir, pramusaji, atau manajer',
       actionText: '+ Tambah pengguna',
       color: 'bg-white hover:bg-purple-50 text-purple-700',
       border: 'border-gray-200 hover:border-purple-300',
@@ -447,7 +447,7 @@ export const QuickActions: React.FC = () => {
                 onChange={(_, value) => setUserForm({ ...userForm, role: value })}
                 options={[
                   { value: 'URY Cashier', label: 'Kasir' },
-                  { value: 'URY Captain', label: 'Kapten / pelayan' },
+                  { value: 'URY Captain', label: 'Pramusaji' },
                   { value: 'URY Manager', label: 'Manajer restoran' },
                   { value: 'URY Kitchen User', label: 'Dapur' },
                 ]}

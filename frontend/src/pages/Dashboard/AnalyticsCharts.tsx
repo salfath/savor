@@ -46,6 +46,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
   const displayPaymentMethod = (value?: string) => {
     if (!value) return 'Tidak diketahui';
     if (value === 'Cash') return 'Tunai';
+    if (value === 'QRIS') return 'QRIS';
+    if (value === 'Kartu' || value === 'Card') return 'Kartu';
     if (value === 'Card' || value === 'Credit Card') return 'Kartu';
     if (value === 'Debit Card') return 'Kartu debit';
     if (value === 'Bank Transfer' || value === 'Wire Transfer') return 'Transfer bank';

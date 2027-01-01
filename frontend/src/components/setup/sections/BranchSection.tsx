@@ -85,7 +85,7 @@ export function BranchSection() {
       {branch.takesAggregatorOrders && (
         <div className="space-y-1.5 w-full">
           <label className="text-sm font-medium text-foreground">
-            Awalan agregator
+            Awalan pesan antar
           </label>
           <Input
             type="text"

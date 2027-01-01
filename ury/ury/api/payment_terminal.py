@@ -78,7 +78,7 @@ class _NoOpPaymentTerminalProvider(PaymentTerminalProvider):
 
 	def start_transaction(self, invoice_name, amount, currency):
 		frappe.throw(
-			_("No payment terminal is configured for this kiosk. Please use a card/UPI reader at the counter, or pay via the online payment option if enabled."),
+			_("Mesin kartu belum diatur. Silakan bayar di kasir dengan tunai, kartu, atau QRIS."),
 			frappe.ValidationError,
 		)
 

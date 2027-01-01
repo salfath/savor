@@ -1,5 +1,9 @@
-const common_site_config = require('../../../sites/common_site_config.json');
-const { webserver_port } = common_site_config;
+let webserver_port = 8000;
+try {
+	webserver_port = require('../../../sites/common_site_config.json').webserver_port || 8000;
+} catch {
+	// Canonical repo builds sit outside the bench, so the sites folder may be absent.
+}
 
 export default {
 	'^/(app|api|assets|files)': {

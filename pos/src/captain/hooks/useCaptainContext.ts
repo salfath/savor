@@ -86,6 +86,10 @@ const buildCapabilityProfileShim = (
     qz_host: null,
     printer: null,
     print_type: '',
+    paperWidth: '58',
+    printFontSize: 'small',
+    printTableWidth: 20,
+    printTotalLine: 32,
     tableAttention: 0,
     disable_rounded_total: 0,
     enable_discount: 0,
@@ -117,7 +121,7 @@ export const useCaptainContext = (): UseCaptainContextResult => {
       const result = await getCaptainContext();
       setContext(result);
     } catch (err) {
-      setError((err as Error).message || 'Konteks kapten gagal dimuat.');
+      setError((err as Error).message || 'Konteks pramusaji gagal dimuat.');
       setContext(null);
     } finally {
       setIsLoading(false);

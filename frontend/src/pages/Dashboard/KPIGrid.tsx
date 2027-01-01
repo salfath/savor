@@ -1,24 +1,25 @@
 import React from 'react';
 import { formatCurrency } from '@ury/core';
 import { Card, Spinner } from '@ury/ui';
+import { ChefHat, Wallet } from 'lucide-react';
 import { DashboardSummary } from '../../services/dashboard';
-const uryPosLogo = '/assets/ury/savor/logo.svg';
-const uryMosaicLogo = '/assets/ury/savor/logo.svg';
 
 interface LinkCardProps {
-  logoSrc: string;
+  icon: React.ElementType;
   label: string;
+  hint: string;
   href: string;
 }
 
-const LinkCard: React.FC<LinkCardProps> = ({ logoSrc, label, href }) => {
+const LinkCard: React.FC<LinkCardProps> = ({ icon: Icon, label, hint, href }) => {
   return (
     <a href={href} className="block outline-none h-full">
-      <Card className="h-full rounded-lg border border-gray-200 bg-white p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/20">
-        <div className="flex h-8 items-center mb-2">
-          <img src={logoSrc} alt="Savor" className="h-full w-auto object-contain" />
+      <Card className="h-full rounded-xl border border-border bg-card p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/30">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <Icon className="h-5 w-5" />
         </div>
-        <h3 className="mt-2 text-2xl font-bold text-gray-900 tracking-tight">{label}</h3>
+        <h3 className="mt-4 text-2xl font-semibold text-foreground tracking-tight">{label}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
       </Card>
     </a>
   );
@@ -37,15 +38,15 @@ interface KPICardProps {
 
 const KPICard: React.FC<KPICardProps> = ({ title, value, loading }) => {
   return (
-    <Card className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/20">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</p>
+    <Card className="rounded-xl border border-border bg-card p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/30">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
       {loading ? (
         <div className="mt-2 flex items-center space-x-2">
           <Spinner className="w-4 h-4 text-primary" hideMessage />
-          <span className="text-sm text-gray-400">Memuat...</span>
+          <span className="text-sm text-muted-foreground">Memuat...</span>
         </div>
       ) : (
-        <h3 className="mt-2 text-2xl font-bold text-gray-900 tracking-tight">{value}</h3>
+        <h3 className="mt-2 text-2xl font-semibold text-foreground tracking-tight">{value}</h3>
       )}
     </Card>
   );
@@ -65,14 +66,16 @@ export const KPIGrid: React.FC<KPIGridProps> = ({ summary, loading }) => {
     <section className="w-full">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <LinkCard
-          logoSrc={uryPosLogo}
+          icon={Wallet}
           label="Kasir"
+          hint="Buka sesi dan tutup tagihan"
           href="/pos"
         />
 
         <LinkCard
-          logoSrc={uryMosaicLogo}
+          icon={ChefHat}
           label="Dapur"
+          hint="Lihat tiket dan tandai siap"
           href="/mosaic"
         />
 
@@ -89,7 +92,7 @@ export const KPIGrid: React.FC<KPIGridProps> = ({ summary, loading }) => {
         />
 
         <KPICard
-          title="Okupansi meja"
+          title="Keterisian meja"
           value={`${occupancyRate}%`}
           loading={loading}
         />

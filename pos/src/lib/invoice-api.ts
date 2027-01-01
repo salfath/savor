@@ -193,6 +193,22 @@ export function mapSplitGroupInvoiceToPOSInvoice(inv: SplitGroupInvoice): POSInv
   };
 }
 
+export async function getThermalReceipt(invoiceId: string) {
+  const response = await call.get<{ message: import('./escpos').ThermalReceipt }>(
+    'ury.ury.api.ury_print.get_thermal_receipt',
+    { invoice: invoiceId },
+  );
+  return response.message;
+}
+
+export async function getThermalKot(invoiceId: string) {
+  const response = await call.get<{ message: import('./escpos').ThermalKot }>(
+    'ury.ury.api.ury_print.get_thermal_kot',
+    { invoice: invoiceId },
+  );
+  return response.message;
+}
+
 export async function getInvoicePrintHtml(invoiceId: string, printFormat: string) {
   try {
     const response = await call.get<{ message: { html: string } }>(
@@ -314,11 +330,11 @@ const MERGE_CANDIDATE_FIELDS = [
 function getBranchFromSession(): string {
   const raw = sessionStorage.getItem('posProfile');
   if (!raw) {
-    throw new Error('Profil kasir belum dimuat');
+    throw new Error('Pengaturan kasir belum dimuat');
   }
   const profile = JSON.parse(raw) as { branch?: string };
   if (!profile.branch) {
-    throw new Error('Cabang tidak ditemukan di profil kasir');
+    throw new Error('Cabang tidak ditemukan di pengaturan kasir');
   }
   return profile.branch;
 }

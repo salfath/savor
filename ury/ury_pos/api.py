@@ -4,6 +4,7 @@ from frappe import _
 from datetime import date, datetime, timedelta
 from frappe.utils import validate_phone_number
 from ury.ury.api.menu_stock import describe_item_stock
+from ury.ury.print_paper import resolve_paper_setting
 
 
 #GetTable  decripted temporarily
@@ -752,6 +753,12 @@ def getPosProfile():
         edit_order_type = pos_profiles.custom_edit_order_type
         enable_kot_reprint = pos_profiles.custom_enable_kot_reprint
         bill_mode = pos_profiles.get("custom_bill_mode") or "Pay Later"
+        paper = resolve_paper_setting(
+            pos_profiles.get("custom_paper_width"),
+            pos_profiles.get("custom_print_font_size"),
+            pos_profiles.get("custom_print_table_width"),
+            pos_profiles.get("custom_print_total_line"),
+        )
         if multiple_cashier:
             details = getBranchRoom()
             room = details[0].get('name') 
@@ -830,7 +837,11 @@ def getPosProfile():
         "owner":owner,
         "edit_order_type":edit_order_type,
         "enable_kot_reprint":enable_kot_reprint,
-        "billMode": bill_mode
+        "billMode": bill_mode,
+        "paperWidth": paper["paper_width"],
+        "printFontSize": paper["font_size"],
+        "printTableWidth": paper["table_width"],
+        "printTotalLine": paper["total_line"],
 
     }
 
@@ -944,7 +955,7 @@ def getAggregatorMOP(aggregator):
     )
     return modeOfPaymentsList
 @frappe.whitelist()
-def create_customer(customer_name, mobile_number=None, customer_group="Individual", territory="India"):
+def create_customer(customer_name, mobile_number=None, customer_group="Individual", territory="Indonesia"):
     if not frappe.has_permission("Customer", "create"):
         frappe.throw("Not permitted to create customers", frappe.PermissionError)
         

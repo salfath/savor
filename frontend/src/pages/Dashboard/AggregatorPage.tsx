@@ -124,7 +124,7 @@ export const AggregatorPage: React.FC = () => {
           doctype: 'Price List',
           price_list_name: newAggregatorName,
           selling: 1,
-          currency: 'INR'
+          currency: 'IDR'
         }
       }).catch((e: any) => {
         const errorMessage = e?.message || e?.responseJSON?.message || String(e);
@@ -183,11 +183,11 @@ export const AggregatorPage: React.FC = () => {
       await fetchDropdownOptions();
       setIsAddOpen(false);
       setNewAggregatorName('');
-      showToast.success('Agregator berhasil dibuat');
+      showToast.success('Pesan antar berhasil dibuat');
     } catch (err: any) {
       console.error('Failed to create aggregator:', err);
       const errorMessage = err?.message || err?.responseJSON?.message || String(err);
-      showToast.error(`Gagal membuat agregator: ${errorMessage}`);
+      showToast.error(`Gagal membuat pesan antar: ${errorMessage}`);
     } finally {
       setSaving(false);
     }
@@ -217,7 +217,7 @@ export const AggregatorPage: React.FC = () => {
     if (!branchToUpdate) return;
 
     if (!editForm.aggregator || !editForm.aggregator.trim()) {
-      showToast.error('Nama agregator wajib diisi');
+      showToast.error('Nama pesan antar wajib diisi');
       return;
     }
 
@@ -280,13 +280,13 @@ export const AggregatorPage: React.FC = () => {
         }
       });
 
-      showToast.success('Agregator berhasil diperbarui');
+      showToast.success('Pesan antar berhasil diperbarui');
       setEditingIndex(null);
       await fetchBranchAggregators();
       await fetchDropdownOptions();
     } catch (err: any) {
       console.error('Failed to update aggregator:', err);
-      showToast.error(err?.message || 'Gagal memperbarui agregator');
+      showToast.error(err?.message || 'Gagal memperbarui pesan antar');
     } finally {
       setSaving(false);
     }
@@ -304,7 +304,7 @@ export const AggregatorPage: React.FC = () => {
           disabled={!hasBranch}
         >
           <Plus className="w-4 h-4" />
-          <span>Tambah agregator</span>
+          <span>Tambah pesan antar</span>
         </Button>
       </div>
 
@@ -318,9 +318,9 @@ export const AggregatorPage: React.FC = () => {
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <Store className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada agregator</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada pesan antar</h3>
           <p className="text-gray-500 mb-6 max-w-sm">
-            Tambahkan agregator seperti GoFood atau GrabFood untuk mengatur pesanan aplikasi.
+            Tambahkan aplikasi pesan antar seperti GoFood atau GrabFood untuk mengatur pesanan aplikasi.
           </p>
           <Button
             onClick={handleOpenAddModal}
@@ -328,7 +328,7 @@ export const AggregatorPage: React.FC = () => {
             disabled={!hasBranch}
           >
             <Plus className="w-4 h-4" />
-            <span>Tambah agregator</span>
+            <span>Tambah pesan antar</span>
           </Button>
         </Card>
       ) : (
@@ -336,7 +336,7 @@ export const AggregatorPage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">Agregator</th>
+                <th className="px-6 py-4">Pesan antar</th>
                 <th className="px-6 py-4">Daftar harga</th>
                 <th className="px-6 py-4">Metode pembayaran</th>
                 <th className="px-6 py-4 text-right">Aksi</th>
@@ -351,14 +351,14 @@ export const AggregatorPage: React.FC = () => {
                   <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4 font-semibold text-gray-900">{name}</td>
                     <td className="px-6 py-4">{pl}</td>
-                    <td className="px-6 py-4">{mop === 'Cash' ? 'Tunai' : mop === 'Card' ? 'Kartu' : mop}</td>
+                    <td className="px-6 py-4">{mop === 'Cash' ? 'Tunai' : mop === 'Card' || mop === 'Kartu' ? 'Kartu' : mop}</td>
                     <td className="px-6 py-4 text-right">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => handleEditAggregator(item, idx)}
                         className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
-                        title="Ubah agregator"
+                        title="Ubah pesan antar"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>
@@ -375,12 +375,12 @@ export const AggregatorPage: React.FC = () => {
       <Dialog open={isAddOpen} onOpenChange={(open) => !open && setIsAddOpen(false)}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl" onClose={() => setIsAddOpen(false)}>
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Tambah agregator</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Tambah pesan antar</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreateAggregator} className="space-y-4 text-sm mt-4">
             <div>
               <label className="block font-semibold text-gray-700 mb-1.5">
-                Nama agregator <span className="text-red-500">*</span>
+                Nama pesan antar <span className="text-red-500">*</span>
               </label>
               <Input
                 placeholder="mis. GoFood, GrabFood"
@@ -406,12 +406,12 @@ export const AggregatorPage: React.FC = () => {
       <Dialog open={editingIndex !== null} onOpenChange={(open) => !open && setEditingIndex(null)}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl" onClose={() => setEditingIndex(null)}>
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Ubah agregator</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Ubah pesan antar</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4 text-sm mt-4">
             <div>
               <label className="block font-semibold text-gray-700 mb-1.5">
-                Nama agregator <span className="text-red-500">*</span>
+                Nama pesan antar <span className="text-red-500">*</span>
               </label>
               <Input
                 value={editForm.aggregator}
