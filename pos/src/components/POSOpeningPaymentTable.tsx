@@ -2,6 +2,7 @@ import { Input } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
 import { t } from '../i18n';
 import type { POSOpeningPayment } from '../lib/pos-opening-api';
+import { paymentLabel } from '../lib/payment-labels';
 
 interface POSOpeningPaymentTableProps {
   payments: POSOpeningPayment[];
@@ -53,7 +54,7 @@ const POSOpeningPaymentTable = ({
             {payments.map((payment) => (
               <tr key={payment.mode_of_payment}>
                 <td className="px-4 py-3 text-gray-900">
-                  {payment.mode_of_payment}
+                  {paymentLabel(payment.mode_of_payment)}
                 </td>
                 <td className="px-4 py-3">
                   <Input

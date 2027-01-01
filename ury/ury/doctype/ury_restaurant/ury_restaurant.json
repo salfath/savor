@@ -16,6 +16,12 @@
   "address",
   "branch",
   "default_tax_template",
+  "billing_section",
+  "service_charge_percent",
+  "pbjt_percent",
+  "column_break_billing",
+  "service_charge_account",
+  "pbjt_account",
   "menu_info_section",
   "active_menu",
   "room_wise_menu",
@@ -69,6 +75,39 @@
    "fieldtype": "Link",
    "label": "Default Tax Template",
    "options": "Sales Taxes and Charges Template"
+  },
+  {
+   "fieldname": "billing_section",
+   "fieldtype": "Section Break",
+   "label": "Service and PBJT"
+  },
+  {
+   "default": "0",
+   "fieldname": "service_charge_percent",
+   "fieldtype": "Percent",
+   "label": "Service Charge Percent"
+  },
+  {
+   "default": "0",
+   "fieldname": "pbjt_percent",
+   "fieldtype": "Percent",
+   "label": "PBJT Percent"
+  },
+  {
+   "fieldname": "column_break_billing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "service_charge_account",
+   "fieldtype": "Link",
+   "label": "Service Charge Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "pbjt_account",
+   "fieldtype": "Link",
+   "label": "PBJT Account",
+   "options": "Account"
   },
   {
    "fieldname": "address",

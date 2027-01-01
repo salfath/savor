@@ -11,6 +11,12 @@ export interface ThermalReceiptItem {
   amount: number;
 }
 
+export interface ThermalReceiptPayment {
+  mode_of_payment: string;
+  label?: string;
+  amount: number;
+}
+
 export interface ThermalReceipt {
   restaurant_name: string;
   restaurant_address?: string;
@@ -19,8 +25,14 @@ export interface ThermalReceipt {
   invoice_id: string;
   customer_name: string;
   cashier_name: string;
+  table?: string;
   items: ThermalReceiptItem[];
+  net_total?: number;
+  discount_amount?: number;
+  service_amount?: number;
+  pbjt_amount?: number;
   grand_total: number;
+  payments?: ThermalReceiptPayment[];
   paid_amount: number;
   change_amount: number;
 }
@@ -150,9 +162,25 @@ export function encodeReceipt(receipt: ThermalReceipt, paper?: Partial<PaperSett
   }
 
   rows.push(['-'.repeat(setting.totalLine), '']);
+  if (receipt.discount_amount) {
+    rows.push(['Diskon', `-${formatThermalMoney(receipt.discount_amount)}`]);
+  }
+  if (receipt.service_amount) {
+    rows.push(['Service', formatThermalMoney(receipt.service_amount)]);
+  }
+  if (receipt.pbjt_amount) {
+    rows.push(['PBJT', formatThermalMoney(receipt.pbjt_amount)]);
+  }
   rows.push(['Total', formatThermalMoney(receipt.grand_total)]);
-  rows.push(['Tunai', formatThermalMoney(receipt.paid_amount)]);
-  rows.push(['Kembali', formatThermalMoney(receipt.change_amount)]);
+  const payments = receipt.payments?.length
+    ? receipt.payments
+    : [{ mode_of_payment: 'Cash', label: 'Tunai', amount: receipt.paid_amount }];
+  for (const payment of payments) {
+    rows.push([payment.label || payment.mode_of_payment, formatThermalMoney(payment.amount)]);
+  }
+  if (receipt.change_amount) {
+    rows.push(['Kembali', formatThermalMoney(receipt.change_amount)]);
+  }
 
   encoder.initialize();
   encoder.align('center').size('normal').bold(true).text(receipt.restaurant_name).newline().newline();

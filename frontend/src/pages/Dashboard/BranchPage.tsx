@@ -38,6 +38,10 @@ interface RestaurantData {
   menu_for_room?: any[];
   order_type_menu?: any[];
   default_tax_template?: string;
+  service_charge_percent?: number;
+  pbjt_percent?: number;
+  service_charge_account?: string;
+  pbjt_account?: string;
   tax_id?: string;
 }
 
@@ -177,7 +181,8 @@ export const BranchPage: React.FC = () => {
           filters: [['branch', '=', branchName]],
           fields: ['name', 'company', 'invoice_series_prefix', 'aggregator_series_prefix',
             'address', 'active_menu', 'default_room', 'room_wise_menu',
-            'order_type_wise_menu', 'menu_for_room', 'order_type_menu', 'default_tax_template'],
+            'order_type_wise_menu', 'menu_for_room', 'order_type_menu', 'default_tax_template',
+            'service_charge_percent', 'pbjt_percent', 'service_charge_account', 'pbjt_account'],
           limit: 1,
         });
         const list = restaurantList.message || restaurantList;
@@ -200,6 +205,10 @@ export const BranchPage: React.FC = () => {
             menu_for_room: restaurant.menu_for_room || [],
             order_type_menu: restaurant.order_type_menu || [],
             default_tax_template: restaurant.default_tax_template || '',
+            service_charge_percent: restaurant.service_charge_percent || 0,
+            pbjt_percent: restaurant.pbjt_percent || 0,
+            service_charge_account: restaurant.service_charge_account || '',
+            pbjt_account: restaurant.pbjt_account || '',
           });
         } else {
           setRestaurantData(null);
@@ -343,6 +352,10 @@ export const BranchPage: React.FC = () => {
         ury_menu: row.menu || row.ury_menu || '',
       })),
       default_tax_template: (restaurantData?.default_tax_template || '').trim(),
+      service_charge_percent: Number(restaurantData?.service_charge_percent || 0),
+      pbjt_percent: Number(restaurantData?.pbjt_percent || 0),
+      service_charge_account: (restaurantData?.service_charge_account || '').trim(),
+      pbjt_account: (restaurantData?.pbjt_account || '').trim(),
     };
 
     const current = {
@@ -373,6 +386,10 @@ export const BranchPage: React.FC = () => {
         ury_menu: row.menu || row.ury_menu || '',
       })),
       default_tax_template: (restaurantForm.default_tax_template || '').trim(),
+      service_charge_percent: Number(restaurantForm.service_charge_percent || 0),
+      pbjt_percent: Number(restaurantForm.pbjt_percent || 0),
+      service_charge_account: (restaurantForm.service_charge_account || '').trim(),
+      pbjt_account: (restaurantForm.pbjt_account || '').trim(),
     };
 
     if (JSON.stringify(original) === JSON.stringify(current)) {
@@ -423,6 +440,10 @@ export const BranchPage: React.FC = () => {
           menu_for_room: restaurantForm.menu_for_room || restaurantData.menu_for_room || [],
           order_type_menu: restaurantForm.order_type_menu || restaurantData.order_type_menu || [],
           default_tax_template: restaurantForm.default_tax_template,
+          service_charge_percent: Number(restaurantForm.service_charge_percent || 0),
+          pbjt_percent: Number(restaurantForm.pbjt_percent || 0),
+          service_charge_account: restaurantForm.service_charge_account || '',
+          pbjt_account: restaurantForm.pbjt_account || '',
         };
         await call('frappe.client.save', {
           doc: updatedDoc
@@ -566,6 +587,50 @@ export const BranchPage: React.FC = () => {
                     className="rounded-lg"
                     disabled={!isEditMode || !restaurantData}
                     placeholder="mis. PPN 11% - Restoran"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Service charge (%)</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={restaurantForm.service_charge_percent ?? 0}
+                    onChange={(e) => setRestaurantForm(p => ({ ...p, service_charge_percent: Number(e.target.value) }))}
+                    className="rounded-lg"
+                    disabled={!isEditMode || !restaurantData}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">PBJT (%)</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={restaurantForm.pbjt_percent ?? 0}
+                    onChange={(e) => setRestaurantForm(p => ({ ...p, pbjt_percent: Number(e.target.value) }))}
+                    className="rounded-lg"
+                    disabled={!isEditMode || !restaurantData}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Akun service charge</label>
+                  <Input
+                    value={restaurantForm.service_charge_account || ''}
+                    onChange={(e) => setRestaurantForm(p => ({ ...p, service_charge_account: e.target.value }))}
+                    className="rounded-lg"
+                    disabled={!isEditMode || !restaurantData}
+                    placeholder="Kosongkan untuk memakai akun pajak perusahaan"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Akun PBJT</label>
+                  <Input
+                    value={restaurantForm.pbjt_account || ''}
+                    onChange={(e) => setRestaurantForm(p => ({ ...p, pbjt_account: e.target.value }))}
+                    className="rounded-lg"
+                    disabled={!isEditMode || !restaurantData}
+                    placeholder="Kosongkan untuk memakai akun pajak perusahaan"
                   />
                 </div>
               </div>

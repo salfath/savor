@@ -5,6 +5,28 @@ import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { Button, Input, Dialog, DialogContent, showToast } from '@ury/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
+import { isCashMode, isQrisMode, paymentLabel } from '../lib/payment-labels';
+import {
+  additionalDiscountPercent,
+  discountAmountFromPercent,
+} from '../lib/payment-discount';
+
+interface BillPreview {
+  net_total: number;
+  discount_amount: number;
+  service_amount: number;
+  pbjt_amount: number;
+  other_tax_amount: number;
+  grand_total: number;
+  rounded_total: number;
+}
+
+interface QrisCharge {
+  order_id: string;
+  amount: number;
+  status: string;
+  qr_url?: string | null;
+}
 
 
 interface PaymentDialogProps {
@@ -50,15 +72,37 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         : 0);
         
   const [discountValue, setDiscountValue] = useState<string>(effectivePercentage > 0 ? String(effectivePercentage) : '');
-  const [appliedDiscount, setAppliedDiscount] = useState<number>(discountAmount || 0); // Only tracking transaction discount!
+  const [appliedPercent, setAppliedPercent] = useState<number>(effectivePercentage);
   const [paymentInputs, setPaymentInputs] = useState<{ [mode: string]: string }>({});
+  const [preview, setPreview] = useState<BillPreview | null>(null);
+  const [dynamicQris, setDynamicQris] = useState(false);
+  const [qrisCharge, setQrisCharge] = useState<QrisCharge | null>(null);
+  const [qrisStaticConfirmed, setQrisStaticConfirmed] = useState(false);
+  const [qrisReference, setQrisReference] = useState('');
+  const [qrisBusy, setQrisBusy] = useState(false);
 
   useEffect(() => {
     fetchPaymentModes();
   }, [fetchPaymentModes]);
 
+  useEffect(() => {
+    call.get<{ message: { dynamic_enabled: boolean } }>('ury.ury.api.qris.get_qris_capability')
+      .then((response) => setDynamicQris(Boolean(response.message?.dynamic_enabled)))
+      .catch(() => setDynamicQris(false));
+  }, []);
+
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
   const baseTotal = grandTotal + (discountAmount || 0);
+  const appliedDiscount = preview?.discount_amount ?? discountAmountFromPercent(appliedPercent, baseTotal);
+
+  useEffect(() => {
+    call.get<{ message: BillPreview }>('ury.ury.api.bill_charges.get_bill_preview', {
+      invoice,
+      additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
+    })
+      .then((response) => setPreview(response.message))
+      .catch(() => setPreview(null));
+  }, [invoice, appliedPercent]);
 
   const handleApplyDiscount = () => {
     const value = parseFloat(discountValue);
@@ -70,8 +114,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
       setError(t('errors.discount_exceeds_max'));
       return;
     }
-    const calculatedDiscount = (baseTotal * value) / 100;
-    setAppliedDiscount(calculatedDiscount);
+    setAppliedPercent(value);
     setError(null);
   };
 
@@ -79,8 +122,9 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const subtotal = baseTotal;
   const totalDiscount = appliedDiscount;
   const discountedTotal = Math.max(0, subtotal - totalDiscount);
-  // If discount is applied, round up; else, round normally
-  const finalTotal = appliedDiscount > 0 ? Math.ceil(discountedTotal) : Math.round(discountedTotal);
+  // Server preview is the source of truth once service and PBJT are applied.
+  const finalTotal = preview?.rounded_total
+    ?? (appliedPercent > 0 ? Math.ceil(discountedTotal) : Math.round(discountedTotal));
 
   // Calculate split payment total
   const payments = paymentModes
@@ -93,6 +137,16 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const paymentsTotal = payments.reduce((sum, p: any) => sum + p.amount, 0);
   const shortfall = finalTotal - paymentsTotal;
   const isShort = shortfall > 0.005;
+  const qrisAmount = payments
+    .filter((payment: any) => isQrisMode(payment.mode_of_payment))
+    .reduce((sum: number, payment: any) => sum + payment.amount, 0);
+  const cashAmount = payments
+    .filter((payment: any) => isCashMode(payment.mode_of_payment))
+    .reduce((sum: number, payment: any) => sum + payment.amount, 0);
+  const qrisReady = qrisAmount <= 0
+    || (dynamicQris && qrisCharge?.status === 'Settlement' && (qrisCharge.amount + 0.005) >= qrisAmount)
+    || (!dynamicQris && qrisStaticConfirmed);
+  const invalidChange = paymentsTotal - finalTotal > 0.005 && cashAmount <= 0;
 
   const finalAdjustment = finalTotal - discountedTotal;
   const roundedFinalAdjustment = Math.round(finalAdjustment * 100) / 100;
@@ -109,7 +163,36 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         [DEFAULT_PAYMENT_MODE]:String(finalTotal) 
       }))
     }
-  },[finalTotal,paymentModes])
+  },[finalTotal,paymentModes]);
+
+  useEffect(() => {
+    if (!qrisCharge || qrisCharge.status === 'Settlement' || !dynamicQris) return;
+    const timer = window.setInterval(() => {
+      call.get<{ message: QrisCharge }>('ury.ury.api.qris.get_qris_status', {
+        order_id: qrisCharge.order_id,
+      })
+        .then((response) => setQrisCharge(response.message))
+        .catch(() => undefined);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [qrisCharge, dynamicQris]);
+
+  const handleCreateQris = async () => {
+    if (qrisAmount <= 0) return;
+    setQrisBusy(true);
+    setError(null);
+    try {
+      const response = await call.post<{ message: QrisCharge }>('ury.ury.api.qris.create_qris_charge', {
+        invoice,
+        amount: qrisAmount,
+      });
+      setQrisCharge(response.message);
+    } catch (err) {
+      setError(parseFrappeError(err, 'QRIS dinamis gagal dibuat.'));
+    } finally {
+      setQrisBusy(false);
+    }
+  };
 
   // Helper to calculate remaining balance
   const getRemainingBalance = (currentId: string) => {
@@ -136,7 +219,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     setError(null);
     try {
       await call.post('ury.ury.doctype.ury_order.ury_order.make_invoice', {
-        additionalDiscount: appliedDiscount > 0 ? appliedDiscount : null,
+        additionalDiscount: additionalDiscountPercent(appliedPercent),
         cashier,
         customer,
         invoice,
@@ -144,6 +227,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         payments,
         pos_profile: posProfile,
         table,
+        qris_static_confirmed: qrisStaticConfirmed ? 1 : 0,
+        qris_reference: qrisReference || null,
       });
       showToast.success(t('payment.success', { amount: formatCurrency(paymentsTotal) }));
       onClose();
@@ -210,7 +295,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                 const id = typeof mode === 'string' ? mode : mode.id;
                 return (
                   <div key={id} className="flex items-center gap-3">
-                    <span className="w-24 font-medium">{typeof mode === 'string' ? mode : mode.name}</span>
+                    <span className="w-24 font-medium">{paymentLabel(typeof mode === 'string' ? mode : mode.name)}</span>
                     <Input
                       type="number"
                       min="0"
@@ -244,10 +329,62 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                 {t('payment.short_by', { amount: formatCurrency(shortfall) })}
               </p>
             )}
-            {paymentsTotal > finalTotal && (
+            {paymentsTotal > finalTotal && cashAmount > 0 && (
               <p className="text-yellow-700 text-sm font-medium">
                 {t('payment.change_due', { amount: formatCurrency(paymentsTotal - finalTotal) })}
               </p>
+            )}
+            {invalidChange && (
+              <p role="status" className="text-amber-700 text-sm font-medium">
+                Kembalian hanya berlaku untuk tunai. Samakan QRIS atau kartu dengan sisa tagihan.
+              </p>
+            )}
+            {qrisAmount > 0 && (
+              <div className="rounded-lg border border-gray-200 p-3 space-y-3">
+                <p className="text-sm font-medium text-gray-900">QRIS {formatCurrency(qrisAmount)}</p>
+                {dynamicQris ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCreateQris}
+                      disabled={qrisBusy || isProcessing}
+                    >
+                      {qrisBusy ? 'Membuat QRIS…' : 'Tampilkan QRIS dinamis'}
+                    </Button>
+                    {qrisCharge?.qr_url && (
+                      <img
+                        src={qrisCharge.qr_url}
+                        alt="Kode QRIS"
+                        className="mx-auto h-48 w-48 rounded-md border border-gray-200 bg-white p-2"
+                      />
+                    )}
+                    <p className="text-sm text-gray-600">
+                      {qrisCharge?.status === 'Settlement'
+                        ? 'QRIS sudah lunas.'
+                        : 'Menunggu tamu membayar. Tagihan ditutup setelah settlement.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <label className="flex items-start gap-2 text-sm text-gray-700">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={qrisStaticConfirmed}
+                        onChange={(e) => setQrisStaticConfirmed(e.target.checked)}
+                      />
+                      QRIS statis sudah diterima di rekening resto.
+                    </label>
+                    <Input
+                      value={qrisReference}
+                      onChange={(e) => setQrisReference(e.target.value)}
+                      placeholder="Referensi QRIS, jika ada"
+                      size="sm"
+                    />
+                  </>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -277,14 +414,26 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                 <span>{formatCurrency(subtotal)}</span>
               </div>
               {/* Discount */}
-              {appliedDiscount > 0 && (
+              {(preview?.discount_amount || appliedDiscount) > 0 && (
                 <div className="flex justify-between text-green-600">
                   <span>{t('payment.discount')}</span>
-                  <span>-{formatCurrency(appliedDiscount)}</span>
+                  <span>-{formatCurrency(preview?.discount_amount || appliedDiscount)}</span>
+                </div>
+              )}
+              {(preview?.service_amount || 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Service</span>
+                  <span>{formatCurrency(preview?.service_amount || 0)}</span>
+                </div>
+              )}
+              {(preview?.pbjt_amount || preview?.other_tax_amount || 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">{(preview?.pbjt_amount || 0) > 0 ? 'PBJT' : 'Pajak'}</span>
+                  <span>{formatCurrency((preview?.pbjt_amount || 0) + (preview?.other_tax_amount || 0))}</span>
                 </div>
               )}
               {/* Adjustment (if any) */}
-              {showFinalAdjustment && (
+              {showFinalAdjustment && !preview && (
                 <div className="flex justify-between text-primary">
                   <span>{t('payment.adjustment')}</span>
                   <span>{roundedFinalAdjustment > 0 ? '+' : ''}{formatCurrency(roundedFinalAdjustment)}</span>
@@ -303,8 +452,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           {/* Payment Button */}
           <Button
             onClick={handlePayment}
-            disabled={isProcessing || payments.length === 0 || isShort}
-            variant={isProcessing || payments.length === 0 || isShort ? "secondary" : "default"}
+            disabled={isProcessing || payments.length === 0 || isShort || !qrisReady || invalidChange}
+            variant={isProcessing || payments.length === 0 || isShort || !qrisReady || invalidChange ? "secondary" : "default"}
             className="w-full"
           >
             {isProcessing ? t('payment.processing') : t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : finalTotal) })}

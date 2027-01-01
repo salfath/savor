@@ -303,8 +303,9 @@ def _ordering_context_response(raw_session_token, source, profile, table, layout
             "show_item_descriptions": bool(profile.show_item_descriptions),
             "item_notes_enabled": bool(profile.enable_item_notes),
             "request_bill_enabled": bool(profile.enable_request_bill) and bool(table),
-            "customer_payment_enabled": bool(profile.enable_customer_payment),
-            "payment_link_enabled": bool(profile.enable_payment_link),
+            # Fase 6: tamu dine-in dan kiosk membayar di kasir. Tamu tidak menutup invoice.
+            "customer_payment_enabled": False,
+            "payment_link_enabled": False,
             "pay_at_counter_enabled": bool(profile.enable_pay_at_counter),
             "add_to_running_table_enabled": bool(profile.allow_add_to_running_table),
         },
@@ -811,94 +812,14 @@ def get_order_status(session):
 # they only differ in how the frontend presents payment_url (auto-redirect
 # vs. copyable/QR link) — no need for two backend code paths.
 #
-# Settlement-on-payment (webhook -> Payment Entry -> invoice submit) is
-# ERPNext core's own responsibility once a real Payment Gateway Account is
-# configured (PaymentRequest.set_as_paid() / its gateway callbacks) — this
-# module does not reimplement or verify gateway webhooks itself. Without a
-# configured gateway (true for this track's dev/test bench — no real
-# Razorpay/Stripe credentials available), get_payment_url() has nothing to
-# return; create_payment_request() still creates a real, correctly-priced
-# Payment Request against the invoice, which is what's actually verifiable
-# without live gateway credentials.
+# Tamu dine-in membayar di kasir. Endpoint lama tetap ada agar klien lama
+# menerima penolakan yang jelas, tanpa membuat Payment Request.
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist(allow_guest=True)
 def create_payment_request(session):
-    session = _resolve_session(session)
-    profile = frappe.get_doc("URY Self Ordering Profile", session.ordering_profile)
-
-    if not (profile.enable_customer_payment or profile.enable_payment_link):
-        frappe.throw(_("Online payment is not enabled"), frappe.ValidationError)
-    if not session.invoice:
-        frappe.throw(_("No active order for this session"), frappe.ValidationError)
-
-    with _elevated():
-        from erpnext.accounts.doctype.payment_request.payment_request import make_payment_request
-
-        invoice = frappe.get_doc("POS Invoice", session.invoice)
-        if invoice.docstatus == 1:
-            frappe.throw(_("This order is already settled"), frappe.ValidationError)
-
-        # make_payment_request() derives its own amount from the reference
-        # doc server-side (get_amount()) — the client never supplies one.
-        #
-        # ERPNext quirk (found via live testing, not documented anywhere
-        # obvious): for dt="POS Invoice" specifically, get_amount() does
-        # NOT fall back to outstanding_amount the way it does for Sales/
-        # Purchase Invoice — it only sums payments rows with
-        # type="Phone" matching the configured gateway account, and
-        # throws "Payment Entry is already created" if none exist (reads
-        # as if the invoice were already paid, even on a fresh unpaid
-        # draft — a confusing message for what's really "no online
-        # payment method configured"). This requires the branch's POS
-        # Profile to have a Mode of Payment with Payment Type "Phone"
-        # linked to a real Payment Gateway Account — neither exists on
-        # this dev/test bench, so this is the actual, expected failure
-        # mode here, not a bug in this function. Surface it as a clear,
-        # honest "not configured yet" rather than ERPNext's confusing
-        # raw message.
-        try:
-            pr = make_payment_request(
-                dt="POS Invoice",
-                dn=invoice.name,
-                submit_doc=1,
-                mute_email=1,
-                order_type="Shopping Cart",
-                return_doc=1,
-            )
-        except Exception as e:
-            frappe.log_error(f"create_payment_request failed: {e}", "Self-Order Payment")
-            # ERPNext's make_payment_request() queues its own raw msgprint
-            # (e.g. "Payment Entry is already created") via frappe.throw
-            # before we ever get a chance to catch it — that message stays
-            # queued in frappe.local.message_log even after we catch the
-            # exception here, so it would still reach the client's
-            # _server_messages alongside our clean one below. Clear it so
-            # only the customer-appropriate message is ever queued.
-            frappe.clear_messages()
-            frappe.throw(
-                _("Online payment isn't set up for this restaurant yet. Please pay at the counter."),
-                frappe.ValidationError,
-            )
-
-        payment_url = None
-        try:
-            payment_url = pr.get_payment_url()
-        except Exception as e:
-            # A Payment Request was created but the configured gateway
-            # rejected the URL request — the Payment Request itself is
-            # still real and valid; only the redirect/link URL is
-            # unavailable. Surface this plainly instead of fabricating a
-            # fake link.
-            frappe.log_error(f"Payment Request created but no payment URL available: {e}", "Self-Order Payment")
-
-    return {
-        "payment_request": pr.name,
-        "amount": pr.grand_total,
-        "currency": pr.currency,
-        "payment_url": payment_url,
-        "status": pr.status,
-    }
+    _resolve_session(session)
+    frappe.throw(_("Bayar di kasir. Tamu tidak dapat menutup tagihan sendiri."), frappe.ValidationError)
 
 
 @frappe.whitelist(allow_guest=True)

@@ -351,7 +351,7 @@ export const AggregatorPage: React.FC = () => {
                   <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4 font-semibold text-gray-900">{name}</td>
                     <td className="px-6 py-4">{pl}</td>
-                    <td className="px-6 py-4">{mop === 'Cash' ? 'Tunai' : mop === 'Card' ? 'Kartu' : mop}</td>
+                    <td className="px-6 py-4">{mop === 'Cash' ? 'Tunai' : mop === 'Card' || mop === 'Kartu' ? 'Kartu' : mop}</td>
                     <td className="px-6 py-4 text-right">
                       <Button
                         variant="ghost"

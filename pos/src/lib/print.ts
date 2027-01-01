@@ -1,6 +1,5 @@
 import { printWithQz } from '@ury/core';
 import {
-  getInvoicePrintHtml,
   getThermalKot,
   getThermalReceipt,
   networkPrint,
@@ -11,6 +10,7 @@ import { PosProfileCombined } from './pos-profile-api';
 import { canUseBluetoothPrint, isBluetoothPrintAvailable, writeBluetooth } from './bluetooth-print';
 import { encodeKot, encodeReceipt } from './escpos';
 import { paperSettingFromProfile } from './paper';
+import { renderReceiptHtml } from './receipt-html';
 
 interface PrintOrderParams {
   orderId: string;
@@ -31,9 +31,24 @@ export async function printKotBluetooth(orderId: string, posProfile?: PosProfile
   await writeBluetooth(encodeKot(ticket, paperSettingFromProfile(posProfile)));
 }
 
-export async function printOrder({ orderId, posProfile, printFormat }: PrintOrderParams): Promise<'qz' | 'network' | 'socket' | 'bluetooth'> {
-  const { print_type, qz_host, print_format, printer, name, cashier, multiple_cashier } = posProfile;
-  const format = printFormat || print_format;
+async function receiptHtml(orderId: string, autoPrint = false) {
+  const receipt = await getThermalReceipt(orderId);
+  return renderReceiptHtml(receipt, { autoPrint });
+}
+
+function openReceiptWindow(html: string) {
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const popup = window.open(url, '_blank');
+  if (!popup) {
+    URL.revokeObjectURL(url);
+    throw new Error('Jendela cetak diblokir. Izinkan popup untuk mencetak struk.');
+  }
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function printOrder({ orderId, posProfile }: PrintOrderParams): Promise<'qz' | 'network' | 'socket' | 'bluetooth'> {
+  const { print_type, qz_host, printer, name, cashier, multiple_cashier } = posProfile;
 
   if (isBluetoothPrintAvailable()) {
     await printBluetoothReceipt(orderId, posProfile);
@@ -45,11 +60,11 @@ export async function printOrder({ orderId, posProfile, printFormat }: PrintOrde
     if (!qz_host) {
       throw new Error('Host pencetak belum diatur');
     }
-    const html = await getInvoicePrintHtml(orderId, format as string);
-    await printWithQz(qz_host, html);
+    await printWithQz(qz_host, await receiptHtml(orderId));
     await updatePrintStatus(orderId);
     return 'qz';
   } else if (print_type === 'network') {
+    const format = posProfile.print_format;
     if (cashier && !multiple_cashier) {
       await networkPrint(orderId, printer as string, format as string);
     } else {
@@ -58,9 +73,7 @@ export async function printOrder({ orderId, posProfile, printFormat }: PrintOrde
     await updatePrintStatus(orderId);
     return 'network';
   } else {
-    // Redirect to printview page
-    const url = `/printview?doctype=POS Invoice&name=${orderId}&format=${format}&no_letterhead=1&settings={}&letterhead=No Letterhead&trigger_print=1&_lang=id`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    openReceiptWindow(await receiptHtml(orderId, true));
     await updatePrintStatus(orderId);
     return 'socket';
   }

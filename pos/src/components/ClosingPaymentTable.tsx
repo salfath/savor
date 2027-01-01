@@ -4,6 +4,7 @@ import { Input } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
 import { cn } from '@ury/ui';
 import { t } from '../i18n';
+import { paymentLabel } from '../lib/payment-labels';
 
 interface ClosingPaymentTableProps {
   rows: ClosingPaymentSummary[];
@@ -31,17 +32,17 @@ const ClosingPaymentTable: React.FC<ClosingPaymentTableProps> = ({
         <thead>
           <tr className="border-b border-gray-300 bg-gray-50">
             <th className="text-left py-3 px-4 font-semibold text-gray-900">
-              Payment Mode
+              Metode bayar
             </th>
             <th className="text-right py-3 px-4 font-semibold text-gray-900">
-              Opening
+              Saldo awal
             </th>
             <th className="text-right py-3 px-4 font-semibold text-gray-900">
               <span
                 title={t('pos_closing.help_expected')}
                 className="inline-flex items-center gap-1 cursor-help"
               >
-                Expected
+                Diharapkan
                 <span
                   aria-hidden="true"
                   className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-400 text-[10px] leading-none text-gray-500"
@@ -55,7 +56,7 @@ const ClosingPaymentTable: React.FC<ClosingPaymentTableProps> = ({
                 title={t('pos_closing.help_closing')}
                 className="inline-flex items-center gap-1 cursor-help"
               >
-                Closing
+                Penutupan
                 <span
                   aria-hidden="true"
                   className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-400 text-[10px] leading-none text-gray-500"
@@ -69,7 +70,7 @@ const ClosingPaymentTable: React.FC<ClosingPaymentTableProps> = ({
                 title={t('pos_closing.help_difference')}
                 className="inline-flex items-center gap-1 cursor-help"
               >
-                Difference
+                Selisih
                 <span
                   aria-hidden="true"
                   className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-400 text-[10px] leading-none text-gray-500"
@@ -98,7 +99,7 @@ const ClosingPaymentTable: React.FC<ClosingPaymentTableProps> = ({
                 )}
               >
                 <td className="py-3 px-4 text-gray-900 font-medium">
-                  {row.mode_of_payment}
+                  {paymentLabel(row.mode_of_payment)}
                 </td>
                 <td className="py-3 px-4 text-right text-gray-700">
                   {formatCurrency(row.opening_amount)}

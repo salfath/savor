@@ -4,7 +4,11 @@ import { call } from '@ury/core';
 import { SearchableSelect, Option } from '../../common/SearchableSelect';
 import { Button } from '@ury/ui';
 import { Plus, Trash2 } from 'lucide-react';
-const DEFAULTS = ['Cash', 'Card', 'UPI'];
+function paymentLabel(name: string) {
+  if (name === 'Cash') return 'Tunai';
+  if (name === 'Card' || name === 'Kartu') return 'Kartu';
+  return name;
+}
 
 export function PaymentSection() {
   const { paymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod } = useConfigure();
@@ -23,14 +27,15 @@ export function PaymentSection() {
         const names = rows.map((r: { name: string }) => r.name);
         const opts = names.map(n => ({
           value: n,
-          label: n === 'Cash' ? 'Tunai' : n === 'Card' ? 'Kartu' : n === 'UPI' ? 'UPI' : n,
+          label: paymentLabel(n),
         }));
         setAllModes(opts);
 
         // Pre-select defaults that exist in the list and aren't already selected
         const currentNames = new Set(paymentMethods.map((m) => m.name));
-        DEFAULTS.forEach((d) => {
-          if (names.includes(d) && !currentNames.has(d)) {
+        const preferred = ['Cash', 'QRIS', names.includes('Kartu') ? 'Kartu' : 'Card'];
+        preferred.forEach((d) => {
+          if (d && names.includes(d) && !currentNames.has(d)) {
             addPaymentMethod({ name: d });
           }
         });

@@ -728,7 +728,7 @@ export const PosProfilePage: React.FC = () => {
                             }}
                             options={[
                               { value: '', label: 'Pilih metode pembayaran' },
-                              ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' ? 'Kartu' : p.name }))
+                              ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' || p.name === 'Kartu' ? 'Kartu' : p.name }))
                             ]}
                             placeholder="Pilih metode pembayaran"
                           />
@@ -1012,7 +1012,7 @@ export const PosProfilePage: React.FC = () => {
                       }}
                       options={[
                         { value: '', label: 'Pilih metode pembayaran' },
-                        ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' ? 'Kartu' : p.name }))
+                        ...options.payments.map((p: any) => ({ value: p.name, label: p.name === 'Cash' ? 'Tunai' : p.name === 'Card' || p.name === 'Kartu' ? 'Kartu' : p.name }))
                       ]}
                       placeholder="Pilih metode pembayaran"
                     />

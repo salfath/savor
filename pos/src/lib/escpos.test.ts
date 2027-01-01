@@ -35,6 +35,7 @@ const cases = [
         cashier_name: 'Kasir',
         items: [{ item_name: 'Es Teh Manis', qty: 2, rate: 5000, amount: 10000 }],
         grand_total: 10000,
+        payments: [{ mode_of_payment: 'Cash', label: 'Tunai', amount: 20000 }],
         paid_amount: 20000,
         change_amount: 10000,
       }, { paperWidth: '58' });
@@ -43,6 +44,7 @@ const cases = [
         bytes[1] === 0x40 &&
         bytesInclude(bytes, 'Savor') &&
         bytesInclude(bytes, 'Es Teh Manis') &&
+        bytesInclude(bytes, 'Tunai') &&
         bytesInclude(bytes, 'Terimakasih') &&
         bytes[bytes.length - 3] === 0x1d &&
         bytes[bytes.length - 2] === 0x56
@@ -64,6 +66,33 @@ const cases = [
   {
     label: 'nominal tidak memakai spasi non-breaking',
     run: () => !formatThermalMoney(12000).includes('\u00a0'),
+  },
+  {
+    label: 'struk QRIS tidak mencetak Tunai atau kembalian',
+    run: () => {
+      const bytes = encodeReceipt({
+        restaurant_name: 'Savor',
+        posting_date: '2027-01-01',
+        posting_time: '12:00:00',
+        invoice_id: 'ACC-PSINV-0002',
+        customer_name: 'Tamu',
+        cashier_name: 'Kasir',
+        items: [{ item_name: 'Nasi Goreng', qty: 1, rate: 25000, amount: 25000 }],
+        service_amount: 1250,
+        pbjt_amount: 2625,
+        grand_total: 28875,
+        payments: [{ mode_of_payment: 'QRIS', label: 'QRIS', amount: 28875 }],
+        paid_amount: 28875,
+        change_amount: 0,
+      }, { paperWidth: '58' });
+      return (
+        bytesInclude(bytes, 'QRIS') &&
+        bytesInclude(bytes, 'Service') &&
+        bytesInclude(bytes, 'PBJT') &&
+        !bytesInclude(bytes, 'Tunai') &&
+        !bytesInclude(bytes, 'Kembali')
+      );
+    },
   },
 ];
 

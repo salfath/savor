@@ -1,0 +1,177 @@
+# Copyright (c) 2026, Savor and contributors
+# For license information, please see license.txt
+
+from decimal import Decimal, ROUND_HALF_UP
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+SERVICE_DESCRIPTION = "Service Charge"
+PBJT_DESCRIPTION = "PBJT"
+
+
+def round_idr(value):
+	return float(Decimal(str(flt(value))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def compute_bill_charges(net_total, discount_amount, service_percent, pbjt_percent):
+	"""Hitung service dan PBJT sekali per tagihan.
+
+	Urutan resto Indonesia: subtotal → diskon → service dari dasar setelah
+	diskon → PBJT dari dasar setelah diskon ditambah service.
+	"""
+	base = max(0.0, flt(net_total) - flt(discount_amount))
+	service = round_idr(base * flt(service_percent) / 100.0) if flt(service_percent) else 0.0
+	pbjt_base = base + service
+	pbjt = round_idr(pbjt_base * flt(pbjt_percent) / 100.0) if flt(pbjt_percent) else 0.0
+	return {
+		"base": round_idr(base),
+		"service_percent": flt(service_percent),
+		"service_amount": service,
+		"pbjt_percent": flt(pbjt_percent),
+		"pbjt_amount": pbjt,
+		"pbjt_base": round_idr(pbjt_base),
+		"grand_total": round_idr(base + service + pbjt),
+	}
+
+
+def restaurant_charge_settings(restaurant_name):
+	if not restaurant_name:
+		return None
+	fields = [
+		"name",
+		"company",
+		"service_charge_percent",
+		"pbjt_percent",
+		"service_charge_account",
+		"pbjt_account",
+		"default_tax_template",
+	]
+	if not frappe.db.has_column("URY Restaurant", "service_charge_percent"):
+		return None
+	return frappe.db.get_value("URY Restaurant", restaurant_name, fields, as_dict=True)
+
+
+def savor_charges_enabled(settings):
+	if not settings:
+		return False
+	return flt(settings.get("service_charge_percent")) > 0 or flt(settings.get("pbjt_percent")) > 0
+
+
+def _fallback_tax_account(company):
+	if not company:
+		return None
+	return frappe.db.get_value(
+		"Account",
+		{"company": company, "account_type": "Tax", "is_group": 0},
+		"name",
+	)
+
+
+def _charge_account(settings, fieldname):
+	account = settings.get(fieldname)
+	if account:
+		return account
+	account = _fallback_tax_account(settings.get("company"))
+	if not account:
+		frappe.throw(_("Akun pajak resto belum diatur. Isi akun service atau PBJT di pengaturan cabang."))
+	return account
+
+
+def _invoice_restaurant(doc):
+	if getattr(doc, "restaurant", None):
+		return doc.restaurant
+	if getattr(doc, "pos_profile", None):
+		return frappe.db.get_value("POS Profile", doc.pos_profile, "restaurant")
+	if getattr(doc, "branch", None):
+		return frappe.db.get_value("URY Restaurant", {"branch": doc.branch}, "name")
+	return None
+
+
+def _skip_charges(doc):
+	if getattr(doc, "order_type", None) == "Aggregators" and getattr(doc, "branch", None):
+		return frappe.db.get_value("Branch", doc.branch, "custom_no_taxes") == 1
+	return False
+
+
+def apply_restaurant_charges(doc):
+	"""Pasang baris service lalu PBJT pada invoice. Template pajak lama
+	dipakai hanya jika kedua tarif Savor masih nol."""
+	if _skip_charges(doc):
+		return
+
+	settings = restaurant_charge_settings(_invoice_restaurant(doc))
+	if not savor_charges_enabled(settings):
+		return
+
+	doc.taxes_and_charges = None
+	doc.set("taxes", [])
+
+	service_percent = flt(settings.service_charge_percent)
+	pbjt_percent = flt(settings.pbjt_percent)
+
+	if service_percent:
+		doc.append(
+			"taxes",
+			{
+				"charge_type": "On Net Total",
+				"account_head": _charge_account(settings, "service_charge_account"),
+				"description": SERVICE_DESCRIPTION,
+				"rate": service_percent,
+			},
+		)
+
+	if pbjt_percent:
+		doc.append(
+			"taxes",
+			{
+				"charge_type": "On Previous Row Total" if service_percent else "On Net Total",
+				"account_head": _charge_account(settings, "pbjt_account"),
+				"description": PBJT_DESCRIPTION,
+				"rate": pbjt_percent,
+			},
+		)
+
+
+def charge_breakdown(doc):
+	service_amount = 0.0
+	pbjt_amount = 0.0
+	other_tax = 0.0
+	for row in doc.get("taxes") or []:
+		amount = flt(row.tax_amount)
+		description = (row.description or "").strip()
+		if description == SERVICE_DESCRIPTION:
+			service_amount += amount
+		elif description == PBJT_DESCRIPTION:
+			pbjt_amount += amount
+		else:
+			other_tax += amount
+	return {
+		"service_amount": service_amount,
+		"pbjt_amount": pbjt_amount,
+		"other_tax_amount": other_tax,
+	}
+
+
+@frappe.whitelist()
+def get_bill_preview(invoice, additional_discount=None):
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	doc = frappe.get_doc("POS Invoice", invoice)
+	if additional_discount not in (None, ""):
+		doc.additional_discount_percentage = flt(additional_discount)
+	apply_restaurant_charges(doc)
+	doc.calculate_taxes_and_totals()
+	breakdown = charge_breakdown(doc)
+	discount_amount = flt(doc.discount_amount)
+	return {
+		"net_total": flt(doc.net_total),
+		"discount_amount": discount_amount,
+		"service_amount": breakdown["service_amount"],
+		"pbjt_amount": breakdown["pbjt_amount"],
+		"other_tax_amount": breakdown["other_tax_amount"],
+		"grand_total": flt(doc.grand_total),
+		"rounded_total": flt(doc.rounded_total or doc.grand_total),
+	}

@@ -48,6 +48,8 @@ const ORDER_TYPES_ID: Record<string, string> = {
 
 const PAYMENT_MODES_ID: Record<string, string> = {
   Cash: 'Tunai',
+  QRIS: 'QRIS',
+  Kartu: 'Kartu',
   'Credit Card': 'Kartu kredit',
   'Debit Card': 'Kartu debit',
   Card: 'Kartu',

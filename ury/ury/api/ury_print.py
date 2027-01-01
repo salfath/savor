@@ -331,7 +331,28 @@ def get_thermal_receipt(invoice):
 	doc = _assert_invoice_print_access(invoice)
 	restaurant_name, restaurant_address = _restaurant_header(doc)
 	cashier = doc.get("cashier") or doc.owner
-	paid_amount = sum(payment.amount for payment in (doc.payments or []))
+	from ury.ury.api.bill_charges import charge_breakdown
+	from ury.ury.api.payment_methods import is_cash_mode, payment_label
+
+	payments = []
+	paid_amount = 0
+	cash_paid = 0
+	for payment in doc.payments or []:
+		amount = payment.amount or 0
+		paid_amount += amount
+		if is_cash_mode(payment.mode_of_payment):
+			cash_paid += amount
+		payments.append(
+			{
+				"mode_of_payment": payment.mode_of_payment,
+				"label": payment_label(payment.mode_of_payment),
+				"amount": amount,
+			}
+		)
+	breakdown = charge_breakdown(doc)
+	change_amount = doc.change_amount or 0
+	if cash_paid <= 0:
+		change_amount = 0
 	return {
 		"restaurant_name": restaurant_name,
 		"restaurant_address": restaurant_address,
@@ -342,9 +363,14 @@ def get_thermal_receipt(invoice):
 		"cashier_name": frappe.utils.get_fullname(cashier) if cashier else "",
 		"table": doc.restaurant_table or "",
 		"items": _merged_items(doc),
+		"net_total": doc.net_total or 0,
+		"discount_amount": doc.discount_amount or 0,
+		"service_amount": breakdown["service_amount"],
+		"pbjt_amount": breakdown["pbjt_amount"] or breakdown["other_tax_amount"],
 		"grand_total": doc.rounded_total or doc.grand_total or 0,
+		"payments": payments,
 		"paid_amount": paid_amount or doc.paid_amount or 0,
-		"change_amount": doc.change_amount or 0,
+		"change_amount": change_amount,
 	}
 
 
