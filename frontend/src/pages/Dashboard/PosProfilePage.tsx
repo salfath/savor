@@ -160,11 +160,11 @@ export const PosProfilePage: React.FC = () => {
           payments: addForm.payments.filter(p => p.mode_of_payment).map(p => ({ mode_of_payment: p.mode_of_payment, default: p.default }))
         }
       });
-      showToast.success('Profil kasir berhasil dibuat');
+      showToast.success('Pengaturan kasir berhasil dibuat');
       setIsAddDrawerOpen(false);
       fetchProfiles();
     } catch (err: any) {
-      showToast.error(err.message || 'Gagal membuat profil kasir');
+      showToast.error(err.message || 'Gagal membuat pengaturan kasir');
     } finally {
       setSaving(false);
     }
@@ -332,11 +332,11 @@ export const PosProfilePage: React.FC = () => {
         });
       }
 
-      showToast.success('Profil kasir berhasil disimpan');
+      showToast.success('Pengaturan kasir berhasil disimpan');
       fetchProfiles();
       setIsEditMode(false); // Return to read-only View Mode after successful save
     } catch (err: any) {
-      showToast.error(err.message || 'Gagal menyimpan profil kasir');
+      showToast.error(err.message || 'Gagal menyimpan pengaturan kasir');
       // Remains in Edit Mode if save fails
     } finally {
       setSaving(false);
@@ -361,7 +361,7 @@ export const PosProfilePage: React.FC = () => {
             </Button>
             <div className="h-5 w-px bg-gray-200" />
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Profil kasir: {selectedProfile.name}</h2>
+              <h2 className="text-lg font-bold text-gray-900">Pengaturan kasir: {selectedProfile.name}</h2>
               <p className="text-xs text-gray-500">
                 Perusahaan: {selectedProfile.company || 'Savor'} &bull; Cabang: {selectedProfile.branch || 'Cabang utama'}
               </p>
@@ -446,7 +446,7 @@ export const PosProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Gudang</label>
+                      <label className="block font-semibold text-gray-700 mb-1.5">Lokasi stok</label>
                       <SearchableSelect
                         id="profile_warehouse"
                         disabled={!isEditMode}
@@ -579,7 +579,7 @@ export const PosProfilePage: React.FC = () => {
                         </Badge>
                       </div>
                       <p className="text-gray-600">
-                        Pengaturan printer tagihan dan dapur dimuat dari profil kasir.
+                        Pengaturan printer tagihan dan dapur dimuat dari pengaturan kasir.
                       </p>
                     </div>
 
@@ -801,9 +801,9 @@ export const PosProfilePage: React.FC = () => {
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <Layers className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada profil kasir</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada pengaturan kasir</h3>
           <p className="text-gray-500 mb-6 max-w-sm">
-            Buat profil kasir untuk mengelola terminal tagihan dan izin kasir.
+            Buat pengaturan kasir untuk mengelola terminal tagihan dan izin kasir.
           </p>
           <Button
             onClick={openAddDrawer}
@@ -818,8 +818,8 @@ export const PosProfilePage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">Profil kasir</th>
-                <th className="px-6 py-4">Gudang</th>
+                <th className="px-6 py-4">Pengaturan kasir</th>
+                <th className="px-6 py-4">Lokasi stok</th>
                 <th className="px-6 py-4">Daftar harga</th>
                 <th className="px-6 py-4">Status aktivasi</th>
                 <th className="px-6 py-4 text-right">Aksi</th>
@@ -872,7 +872,7 @@ export const PosProfilePage: React.FC = () => {
       <SideDrawer
         isOpen={isAddDrawerOpen}
         onClose={() => setIsAddDrawerOpen(false)}
-        title="Tambah profil kasir"
+        title="Tambah pengaturan kasir"
       >
         <form onSubmit={handleAddProfile} className="space-y-6 text-sm">
           <div>
@@ -913,7 +913,7 @@ export const PosProfilePage: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Gudang</label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Lokasi stok</label>
               <SearchableSelect
                 id="add_profile_warehouse"
                 value={addForm.warehouse}

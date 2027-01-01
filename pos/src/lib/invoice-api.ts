@@ -330,11 +330,11 @@ const MERGE_CANDIDATE_FIELDS = [
 function getBranchFromSession(): string {
   const raw = sessionStorage.getItem('posProfile');
   if (!raw) {
-    throw new Error('Profil kasir belum dimuat');
+    throw new Error('Pengaturan kasir belum dimuat');
   }
   const profile = JSON.parse(raw) as { branch?: string };
   if (!profile.branch) {
-    throw new Error('Cabang tidak ditemukan di profil kasir');
+    throw new Error('Cabang tidak ditemukan di pengaturan kasir');
   }
   return profile.branch;
 }

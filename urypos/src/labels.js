@@ -3,7 +3,7 @@ const ORDER_TYPE_LABELS = {
   Takeaway: "Bawa pulang",
   Delivery: "Antar",
   "Dine In": "Makan di tempat",
-  Aggregators: "Agregator",
+  Aggregators: "Pesan antar",
   "Phone In": "Pesan telepon",
 };
 

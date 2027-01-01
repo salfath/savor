@@ -31,7 +31,7 @@ export const SidebarContainer = React.forwardRef<HTMLDivElement, SidebarContaine
     <div
       ref={ref}
       className={cn(
-        "w-64 bg-white border-e border-gray-200 h-full flex flex-col shrink-0 font-inter",
+        "w-64 bg-card border-e border-gray-200 h-full flex flex-col shrink-0",
         disabled && "opacity-50 pointer-events-none",
         className
       )}
@@ -57,7 +57,7 @@ export const SidebarCard = React.forwardRef<HTMLDivElement, React.HTMLAttributes
 SidebarCard.displayName = "SidebarCard";
 
 export const SidebarActiveIndicator = () => (
-  <div className="absolute start-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-blue-600 rounded-e-full" />
+  <div className="absolute start-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-e-full" />
 );
 
 export interface SidebarItemProps

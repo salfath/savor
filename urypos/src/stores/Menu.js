@@ -254,7 +254,7 @@ export const useMenuStore = defineStore("menu", {
         this.alert
           .createAlert(
             "Keranjang belum kosong",
-            "Kosongkan keranjang sebelum memilih agregator.",
+            "Kosongkan keranjang sebelum memilih pesan antar.",
             "Oke"
           )
           .then(() => {

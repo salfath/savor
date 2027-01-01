@@ -173,7 +173,7 @@ export default function CaptainOrder() {
     if (!table) return;
     try {
       if (!posProfile) {
-        showToast.error('Profil kasir tidak ditemukan.');
+        showToast.error('Pengaturan kasir tidak ditemukan.');
         return;
       }
       if (!user?.name) {
@@ -301,7 +301,7 @@ export default function CaptainOrder() {
       return;
     }
     if (!posProfile) {
-      showToast.error('Profil kasir tidak ditemukan.');
+      showToast.error('Pengaturan kasir tidak ditemukan.');
       return;
     }
     setIsPrintingBill(true);
@@ -365,7 +365,7 @@ export default function CaptainOrder() {
     if (!invoiceId) return;
     await captainTransfer(currentCaptain, newCaptain, invoiceId);
     clearTableOrder();
-    showToast.success('Kapten berhasil dipindahkan.');
+    showToast.success('Pramusaji berhasil dipindahkan.');
     navigate('/order');
   };
 
@@ -451,7 +451,7 @@ export default function CaptainOrder() {
 
           {newOrChangedLines.length > 0 && (
             <section>
-              <h2 className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-2 px-1">
+              <h2 className="text-xs font-semibold text-primary uppercase tracking-wide mb-2 px-1">
                 Baru / diubah
               </h2>
               <div className="space-y-2">
@@ -521,7 +521,7 @@ export default function CaptainOrder() {
         <div className="text-center max-w-sm">
           <p className="text-lg font-semibold text-gray-900 mb-2">Tidak diizinkan</p>
           <p className="text-gray-600 text-sm">
-            Anda tidak punya akses untuk melihat pesanan meja ini. Meja ini mungkin milik kapten lain.
+            Anda tidak punya akses untuk melihat pesanan meja ini. Meja ini mungkin milik pramusaji lain.
           </p>
           <Button onClick={() => navigate('/order')} variant="outline" className="mt-4">
             Kembali ke meja
@@ -532,9 +532,9 @@ export default function CaptainOrder() {
   }
 
   return (
-    <div className="h-[100dvh] bg-gray-50 flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
+    <div className="h-[100dvh] bg-background flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky top-0 z-20 bg-card border-b border-border px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
           <Button onClick={() => navigate('/order')} variant="ghost" size="icon" aria-label="Kembali ke meja">
@@ -586,7 +586,7 @@ export default function CaptainOrder() {
                 <ClipboardList className="w-4 h-4" />
                 Pesanan
                 {activeOrders.length > 0 && (
-                  <span className="ms-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-blue-600 text-white text-xs">
+                  <span className="ms-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-primary text-white text-xs">
                     {activeOrders.length}
                   </span>
                 )}

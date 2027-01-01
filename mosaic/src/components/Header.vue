@@ -1,11 +1,11 @@
 <template>
-  <header class="bg-white px-3 py-3 lg:p-4 flex justify-between items-center border-b border-gray-200">
+  <header class="bg-[#fffaf5] px-3 py-3 lg:p-4 flex justify-between items-center border-b border-[#eadfd4]">
     <router-link to="/" class="flex items-center cursor-pointer">
       <img :src="imagePath" alt="Savor" class="h-9 lg:h-10 w-auto mr-2">
     </router-link>
     <div class="flex items-center gap-2 lg:gap-4">
       <button 
-        class="flex justify-center items-center h-12 w-12 rounded-xl hover:bg-slate-200 transition-colors text-blue-800" 
+        class="flex justify-center items-center h-12 w-12 rounded-xl hover:bg-[#f3e0d4] transition-colors text-[#9a4318]" 
         @click="reloadKOT"
       >
         <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
@@ -17,9 +17,9 @@
       <div class="relative" ref="userMenuRef">
         <button
           @click="toggleUserMenu"
-          class="flex items-center gap-2 px-4 h-12 rounded-xl hover:bg-slate-200 transition-colors text-gray-700 hover:text-gray-900"
+          class="flex items-center gap-2 px-4 h-12 rounded-xl hover:bg-[#f3e0d4] transition-colors text-gray-700 hover:text-gray-900"
         >
-          <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+          <div class="w-8 h-8 bg-[#c45c26] rounded-full flex items-center justify-center">
             <svg class="w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
               <circle cx="12" cy="7" r="4"/>

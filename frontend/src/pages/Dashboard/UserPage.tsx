@@ -51,7 +51,7 @@ export const UserPage: React.FC = () => {
     'URY Manager': 'Manajer',
     'URY Waiter': 'Pelayan',
     'URY Cashier': 'Kasir',
-    'URY Captain': 'Kapten / pelayan',
+    'URY Captain': 'Pramusaji',
     'URY Kitchen User': 'Dapur',
     User: 'Pengguna',
   };

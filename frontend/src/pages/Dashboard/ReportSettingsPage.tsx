@@ -508,7 +508,7 @@ export const ReportSettingsPage: React.FC = () => {
               className="w-full px-6 py-4 bg-white flex items-center justify-between border-b border-gray-100 hover:bg-gray-50/80 transition-colors text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Calculator className="w-5 h-5" />
                 </div>
                 <div>
@@ -726,7 +726,7 @@ export const ReportSettingsPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-gray-900">Pengeluaran persentase</h3>
-                      <p className="text-xs text-gray-500">Tarif pemroses pembayaran, potongan agregator, dan royalti.</p>
+                      <p className="text-xs text-gray-500">Tarif pemroses pembayaran, potongan pesan antar, dan royalti.</p>
                     </div>
                     <Button size="sm" onClick={addPercentageExpense} className="bg-primary text-white hover:bg-primary/90">
                       <Plus className="w-4 h-4 mr-1" /> Tambah baris

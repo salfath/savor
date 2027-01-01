@@ -27,7 +27,7 @@
                 this.showModal = false;
                 this.redirectToLogin();
               "
-              class="mt-8 rounded bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
+              class="mt-8 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#c45c26]"
             >
               Masuk
             </button>
@@ -64,7 +64,7 @@
                     : serveOrder(kot)
                 "
                 :class="[{ hidden: !kot.isRotated }]"
-                class="py-2 px-6 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-300 ease-in-out"
+                class="py-2 px-6 bg-[#c45c26] text-white rounded-md hover:bg-[#9a4318] transition duration-300 ease-in-out"
               >
                 {{
                   kot.type === "Cancelled" || kot.type === "Partially cancelled"
@@ -91,11 +91,11 @@
                       >( {{ kot.user }} )</span
                     ></span
                   ><br />
-                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">Agregator</span>
+                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">Pesan antar</span>
                   <span v-if="kot.is_aggregator" class="text-black-500 ml-2 font-semibold"
                     >{{ kot.customer_name }}
                   </span><br v-if="kot.is_aggregator" />
-                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">ID agregator</span>
+                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">ID pesanan aplikasi</span>
                   <span v-if="kot.is_aggregator" class="text-black-500 ml-2 font-semibold"
                     >{{ kot.aggregator_id }}
                   </span><br v-if="kot.is_aggregator"/>
@@ -116,7 +116,7 @@
                 </div>
                 <div
                   :class="kot.timecolor"
-                  class="font-inter font-semibold text-2xl leading-10"
+                  class="font-semibold text-2xl leading-10"
                 >
                   {{ kot.timeRemaining }}
                 </div>
@@ -125,7 +125,7 @@
                 v-if="kot.type === 'Duplicate'"
                 class="text-[#DC0000] font-medium"
               >
-                ( Tiket dapur duplikat ( CEK DENGAN KAPTEN ) )
+                ( Tiket dapur duplikat ( CEK DENGAN PRAMUSAJI ) )
               </div>
               <div v-show="kot.comments" class="text-[#6B7280] font-medium">
                 ( {{ kot.comments }} )
@@ -187,7 +187,7 @@
                       </button>
                       <button
                         v-if="(kotitem.kitchen_status || 'Received') !== 'Served' && (kotitem.kitchen_status || 'Received') !== 'Cancelled'"
-                        class="rounded bg-blue-600 px-2 py-0.5 text-xs text-white"
+                        class="rounded bg-[#c45c26] px-2 py-0.5 text-xs text-white"
                         @click.stop="setItemStatus(kot, kotitem, 'Served')"
                       >
                         Sajikan
@@ -504,7 +504,7 @@ export default {
       } else if (type == "Partially cancelled" || type == "Cancelled") {
         kot.color = "bg-[#FFD2D2] border border-[#FAA7A7]";
       } else if (restaurant_table === undefined || table_takeaway == 1) {
-        kot.color = "bg-blue-100 border border-blue-200";
+        kot.color = "bg-[#f3e0d4] border border-[#eadfd4]";
       } else {
         kot.color = "bg-white";
       }

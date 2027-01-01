@@ -167,7 +167,7 @@ export default function Settings() {
                   onClick={() => chooseDevice(device.address)}
                   className={`w-full rounded-md border px-3 py-2 text-left text-sm ${
                     selected === device.address
-                      ? 'border-blue-500 bg-blue-50 text-blue-900'
+                      ? 'border-primary bg-primary/10 text-primary'
                       : 'border-gray-200 bg-gray-50 text-gray-800'
                   }`}
                 >

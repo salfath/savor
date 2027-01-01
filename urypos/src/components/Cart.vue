@@ -135,7 +135,7 @@
       class="mt-6 block text-left text-gray-900 dark:text-white"
       v-if="this.menu.selectedOrderType === 'Aggregators'"
     >
-      ID agregator
+      ID pesanan aplikasi
     </label>
     <input
       v-if="this.menu.selectedOrderType === 'Aggregators'"
@@ -208,7 +208,7 @@
           </button>
           <button
             @click="handleConfirmCancellation()"
-            class="mt-6 rounded bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
+            class="mt-6 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
           >
             Ya
           </button>
@@ -284,7 +284,7 @@
               this.menu.addToCartAndUpdateQty(item);
               menu.showDialogCart = false;
             "
-            class="mt-8 rounded bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
+            class="mt-8 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
           >
             Tambah
           </button>
@@ -341,7 +341,7 @@
           class="mt-10 block text-sm font-medium text-gray-900 dark:text-white"
           :class="{ hidden: this.invoiceData.posProfile === '' }"
         >
-          Profil kasir
+          Pengaturan kasir
         </label>
         <input
           class="posProfile mt-3 block w-full rounded-md border bg-gray-50 p-2.5 text-sm text-gray-900 md:w-3/5 lg:w-2/5"

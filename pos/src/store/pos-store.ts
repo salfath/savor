@@ -391,7 +391,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     } catch (error) {
       console.error('Error fetching POS profile:', error);
       set({ 
-        error: 'Profil kasir gagal dimuat',
+        error: 'Pengaturan kasir gagal dimuat',
         profileLoading: false 
       });
     }
@@ -463,7 +463,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
       set({ menuItems, menuLoading: false });
     } catch (error) {
-      set({ error: 'Menu agregator gagal dimuat', menuLoading: false });
+      set({ error: 'Menu pesan antar gagal dimuat', menuLoading: false });
       console.error('Error loading aggregator menu:', error);
     }
   },

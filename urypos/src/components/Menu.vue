@@ -168,7 +168,7 @@
             <div class="flex justify-end">
               <button
                 @click="this.menu.addToCartAndUpdateQty(item)"
-                class="mt-8 rounded bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
+                class="mt-8 rounded bg-[#c45c26] px-3 py-2 text-white hover:bg-[#9a4318]"
               >
                 Tambah
               </button>

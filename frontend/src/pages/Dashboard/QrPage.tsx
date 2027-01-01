@@ -60,10 +60,10 @@ export const QrPage: React.FC = () => {
     setActivating(true);
     try {
       await call('ury.ury.api.table_qr.ensure_qr_ordering', { branch: activeBranchId });
-      showToast.success('Pesan mandiri meja sudah aktif');
+      showToast.success('Pesan dari meja sudah aktif');
       await loadLinks();
     } catch (err: any) {
-      showToast.error(err?.message || 'Pesan mandiri gagal diaktifkan');
+      showToast.error(err?.message || 'Pesan dari meja gagal diaktifkan');
     } finally {
       setActivating(false);
     }
@@ -84,7 +84,7 @@ export const QrPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">QR meja</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Cetak kode bertanda tangan untuk pesan mandiri. Tamu memindai kode ini, bukan kata sandi tetap.
+            Cetak kode bertanda tangan untuk pesan dari meja. Tamu memindai kode ini, bukan kata sandi tetap.
           </p>
         </div>
         <Button variant="outline" onClick={() => window.print()} className="print:hidden">
@@ -103,15 +103,15 @@ export const QrPage: React.FC = () => {
           <p className="text-gray-700 mb-4">{error}</p>
           {needsSetup && (
             <Button onClick={activateQr} disabled={activating}>
-              {activating ? 'Mengaktifkan...' : 'Aktifkan pesan mandiri'}
+              {activating ? 'Mengaktifkan...' : 'Aktifkan pesan dari meja'}
             </Button>
           )}
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {data?.pickup && (
-            <Card className="p-4">
-              <h2 className="font-semibold text-gray-900 mb-3">Pengambilan</h2>
+            <Card className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+              <h2 className="font-semibold text-gray-900 mb-3">Ambil sendiri</h2>
               <div
                 className="mx-auto w-40 h-40 [&>svg]:w-full [&>svg]:h-full"
                 dangerouslySetInnerHTML={{ __html: data.pickup.svg }}
@@ -124,7 +124,7 @@ export const QrPage: React.FC = () => {
             </Card>
           )}
           {(data?.tables || []).map((row) => (
-            <Card key={row.table} className="p-4">
+            <Card key={row.table} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
               <h2 className="font-semibold text-gray-900 mb-3">Meja {row.table}</h2>
               <div
                 className="mx-auto w-40 h-40 [&>svg]:w-full [&>svg]:h-full"

@@ -77,7 +77,7 @@ export default function Dashboard() {
             label: 'Pesanan hari ini',
             value: String(statsData.orders_today),
             icon: ShoppingCart,
-            color: 'text-blue-600'
+            color: 'text-primary'
           },
           {
             label: 'Rata-rata pesanan',
@@ -278,15 +278,15 @@ export default function Dashboard() {
                     <span>Kosong</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-blue-300 rounded"></div>
+                    <div className="w-3 h-3 bg-primary/40 rounded"></div>
                     <span>Terisi</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded"></div>
+                    <div className="w-3 h-3 bg-primary/100 rounded"></div>
                     <span>Dikirim</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-blue-700 rounded"></div>
+                    <div className="w-3 h-3 bg-primary rounded"></div>
                     <span>Disajikan</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -300,9 +300,9 @@ export default function Dashboard() {
                   {serviceLine.map((table: any, idx: number) => {
                     let barColor = 'bg-gray-300';
                     if (table.stage === 'open') barColor = 'bg-gray-300';
-                    else if (table.stage === 'seated') barColor = 'bg-blue-300';
-                    else if (table.stage === 'fired') barColor = 'bg-blue-500';
-                    else if (table.stage === 'served') barColor = 'bg-blue-700';
+                    else if (table.stage === 'seated') barColor = 'bg-primary/40';
+                    else if (table.stage === 'fired') barColor = 'bg-primary/100';
+                    else if (table.stage === 'served') barColor = 'bg-primary';
                     else if (table.stage === 'over') barColor = 'bg-red-600';
 
                     const barHeight = table.minutes !== null ? (table.minutes / maxMinutes) * 100 : 5;
@@ -439,7 +439,7 @@ export default function Dashboard() {
               ) : runningLowLoading ? (
                 <p className="text-gray-600 text-sm">Memuat...</p>
               ) : runningLow.length === 0 ? (
-                <p className="text-gray-600 text-sm">Belum ada item yang cukup cepat terjual untuk diperkirakan.</p>
+                <p className="text-gray-600 text-sm">Belum ada menu yang cukup cepat terjual untuk diperkirakan.</p>
               ) : (
                 <div className="space-y-3">
                   {runningLow.map((item, idx) => (
@@ -489,7 +489,7 @@ export default function Dashboard() {
                       </div>
                       <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-blue-600 rounded-full"
+                          className="h-full bg-primary rounded-full"
                           style={{ width: `${(waiter.table_count / maxTableCount) * 100}%` }}
                         />
                       </div>
@@ -513,7 +513,7 @@ export default function Dashboard() {
           <Card className="bg-white border border-gray-200">
             <CardContent className="p-6">
               <div className="flex items-center gap-2 mb-4">
-                <Bell className="w-5 h-5 text-blue-600" />
+                <Bell className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold text-gray-900">Pemberitahuan terbaru</h3>
               </div>
               <div className="space-y-2">

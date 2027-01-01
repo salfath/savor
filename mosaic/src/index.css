@@ -1,4 +1,19 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-	
+
+:root {
+  color: #1c1410;
+  background: #f7f1ea;
+}
+
+html, body, #app {
+  min-height: 100%;
+  background: #f7f1ea;
+  color: #1c1410;
+  font-family: Outfit, "Segoe UI", sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: Fraunces, Georgia, serif;
+}

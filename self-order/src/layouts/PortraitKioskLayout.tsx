@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { useIdleReset } from '../hooks/useIdleReset'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { MenuItem, OrderingContext } from '../lib/api'
+import GuestBrandHeader from '../components/GuestBrandHeader'
 
 const IDLE_WARN_MS = 60000
 const IDLE_RESET_GRACE_MS = 15000
@@ -117,18 +118,19 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col pb-24">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-6 py-4 backdrop-blur">
-        <h1 className="text-2xl font-semibold">
-          {context?.table ? `Meja ${context.table}` : 'Pesan untuk diambil'}
-        </h1>
-        <button
-          onClick={handleReset}
-          className="rounded-md border px-3 py-2 text-sm font-medium text-muted-foreground"
-        >
-          Pesanan baru
-        </button>
-      </header>
+    <div className="flex min-h-screen flex-col bg-background pb-24">
+      <GuestBrandHeader
+        className="px-6 py-4"
+        title={context?.table ? `Meja ${context.table}` : 'Ambil sendiri'}
+        action={
+          <button
+            onClick={handleReset}
+            className="rounded-full border border-border px-4 py-2 text-sm font-medium text-muted-foreground"
+          >
+            Pesanan baru
+          </button>
+        }
+      />
 
       {error && (
         <div className="mx-6 mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
@@ -259,7 +261,7 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
               aria-expanded={cartExpanded}
             >
               <span className="text-base font-semibold">
-                {cartCount} item
+                {cartCount} menu
               </span>
               <span className="text-base font-semibold tabular-nums">{formatCurrency(cartTotal)}</span>
             </button>

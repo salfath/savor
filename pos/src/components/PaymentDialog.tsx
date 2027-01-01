@@ -285,7 +285,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
               )}
               {/* Adjustment (if any) */}
               {showFinalAdjustment && (
-                <div className="flex justify-between text-blue-600">
+                <div className="flex justify-between text-primary">
                   <span>{t('payment.adjustment')}</span>
                   <span>{roundedFinalAdjustment > 0 ? '+' : ''}{formatCurrency(roundedFinalAdjustment)}</span>
                 </div>

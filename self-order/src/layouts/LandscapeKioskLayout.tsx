@@ -5,6 +5,7 @@ import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { OrderingContext } from '../lib/api'
 import CartPanel from './shared/CartPanel'
 import MenuGrid from './shared/MenuGrid'
+import GuestBrandHeader from '../components/GuestBrandHeader'
 
 const IDLE_WARN_MS = 60000
 const IDLE_RESET_GRACE_MS = 15000
@@ -89,18 +90,19 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden text-lg">
-      <header className="flex items-center justify-between border-b bg-background/95 px-10 py-6">
-        <h1 className="text-3xl font-semibold">
-          {context?.table ? `Meja ${context.table}` : 'Pesan untuk diambil'}
-        </h1>
-        <button
-          onClick={handleReset}
-          className="rounded-md border px-4 py-2 text-base font-medium text-muted-foreground"
-        >
-          Pesanan baru
-        </button>
-      </header>
+    <div className="flex h-screen flex-col overflow-hidden bg-background text-lg">
+      <GuestBrandHeader
+        className="px-10 py-5"
+        title={context?.table ? `Meja ${context.table}` : 'Ambil sendiri'}
+        action={
+          <button
+            onClick={handleReset}
+            className="rounded-full border border-border px-5 py-2 text-base font-medium text-muted-foreground"
+          >
+            Pesanan baru
+          </button>
+        }
+      />
 
       {error && (
         <div className="mx-10 mt-4 rounded-md bg-destructive/10 p-4 text-base text-destructive">{error}</div>
@@ -114,7 +116,7 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
             capabilities={context?.capabilities}
             onAdd={addToCart}
             gridClassName="grid grid-cols-4 gap-6 xl:grid-cols-5"
-            cardClassName="flex min-w-[180px] flex-col overflow-hidden rounded-2xl border text-left text-lg transition active:scale-[0.97]"
+            cardClassName="flex min-w-[180px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-left text-lg shadow-sm transition active:scale-[0.97]"
             imageClassName="h-40 w-full object-cover"
           />
         </main>
@@ -133,7 +135,7 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
           onSubmit={submitCart}
           onRequestBill={handleRequestBill}
           onPayOnline={payOnline}
-          className="flex w-[420px] shrink-0 flex-col overflow-hidden border-l bg-background p-6 text-base"
+          className="flex w-[420px] shrink-0 flex-col overflow-hidden border-l border-border bg-card p-6 text-base"
         />
       </div>
 

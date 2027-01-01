@@ -121,7 +121,7 @@ export const useCaptainContext = (): UseCaptainContextResult => {
       const result = await getCaptainContext();
       setContext(result);
     } catch (err) {
-      setError((err as Error).message || 'Konteks kapten gagal dimuat.');
+      setError((err as Error).message || 'Konteks pramusaji gagal dimuat.');
       setContext(null);
     } finally {
       setIsLoading(false);

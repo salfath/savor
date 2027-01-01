@@ -5,6 +5,7 @@ import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { OrderingContext } from '../lib/api'
 import CartPanel from './shared/CartPanel'
 import MenuGrid from './shared/MenuGrid'
+import GuestBrandHeader from '../components/GuestBrandHeader'
 
 const IDLE_WARN_MS = 60000
 const IDLE_RESET_GRACE_MS = 15000
@@ -87,18 +88,19 @@ function TabletLayout({ initialContext }: LayoutProps) {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <header className="flex items-center justify-between border-b bg-background/95 px-6 py-4">
-        <h1 className="text-xl font-semibold">
-          {context?.table ? `Meja ${context.table}` : 'Pesan untuk diambil'}
-        </h1>
-        <button
-          onClick={handleReset}
-          className="rounded-md border px-3 py-2 text-sm font-medium text-muted-foreground"
-        >
-          Pesanan baru
-        </button>
-      </header>
+    <div className="flex h-screen flex-col overflow-hidden bg-background">
+      <GuestBrandHeader
+        className="px-6 py-4"
+        title={context?.table ? `Meja ${context.table}` : 'Ambil sendiri'}
+        action={
+          <button
+            onClick={handleReset}
+            className="rounded-full border border-border px-4 py-2 text-sm font-medium text-muted-foreground"
+          >
+            Pesanan baru
+          </button>
+        }
+      />
 
       {error && (
         <div className="mx-6 mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
@@ -112,7 +114,7 @@ function TabletLayout({ initialContext }: LayoutProps) {
             capabilities={context?.capabilities}
             onAdd={addToCart}
             gridClassName="grid grid-cols-3 gap-4 lg:grid-cols-4"
-            cardClassName="flex min-w-[150px] flex-col overflow-hidden rounded-xl border text-left transition active:scale-[0.98]"
+            cardClassName="flex min-w-[150px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition active:scale-[0.98]"
             imageClassName="h-32 w-full object-cover"
           />
         </main>
@@ -131,7 +133,7 @@ function TabletLayout({ initialContext }: LayoutProps) {
           onSubmit={submitCart}
           onRequestBill={handleRequestBill}
           onPayOnline={payOnline}
-          className="flex w-[32%] flex-col overflow-hidden border-l bg-background p-4"
+          className="flex w-[32%] flex-col overflow-hidden border-l border-border bg-card p-4"
         />
       </div>
 

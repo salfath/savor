@@ -32,7 +32,7 @@ const CaptainRouteGuard: React.FC<Props> = ({ children }) => {
   if (isLoading) {
     return (
       <div className="min-h-screen">
-        <Spinner message="Memuat konteks kapten..." />
+        <Spinner message="Memuat konteks pramusaji..." />
       </div>
     );
   }
@@ -42,7 +42,7 @@ const CaptainRouteGuard: React.FC<Props> = ({ children }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="text-red-600 text-xl mb-4">⚠️</div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">Konteks kapten gagal dimuat</h2>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">Konteks pramusaji gagal dimuat</h2>
           <p className="text-gray-600">{error}</p>
         </div>
       </div>

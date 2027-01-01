@@ -115,7 +115,7 @@ const Header = () => {
   };
 
   return (
-    <header className="bg-white border-b border-gray-200">
+    <header className="bg-card border-b border-border">
       <div className="flex items-center justify-between h-16 px-3 lg:px-6 gap-2">
         {/* Logo */}
         <div className="flex items-center shrink-0">

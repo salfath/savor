@@ -541,7 +541,7 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Awalan seri agregator</label>
+                  <label className="text-sm font-medium text-gray-700">Awalan seri pesan antar</label>
                   <Input
                     value={restaurantForm.aggregator_series_prefix || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, aggregator_series_prefix: e.target.value }))}
@@ -1025,7 +1025,7 @@ export const BranchPage: React.FC = () => {
               <Input required value={addForm.invoicePrefix} onChange={e => setAddForm({ ...addForm, invoicePrefix: e.target.value })} />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Awalan agregator <span className="text-red-500">*</span></label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Awalan pesan antar <span className="text-red-500">*</span></label>
               <Input required value={addForm.aggregatorPrefix} onChange={e => setAddForm({ ...addForm, aggregatorPrefix: e.target.value })} />
             </div>
           </div>

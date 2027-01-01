@@ -387,7 +387,7 @@ const TableView = () => {
     event?.stopPropagation();
 
     if (!posProfile) {
-      showToast.error('Profil kasir belum dimuat');
+      showToast.error('Pengaturan kasir belum dimuat');
       return;
     }
 
@@ -713,7 +713,7 @@ const TableView = () => {
                 ) : (
                   <div
                     key={group.map((t) => t.name).join('-')}
-                    className="col-span-full flex flex-wrap items-stretch gap-y-2 rounded-lg border border-blue-200/70 bg-blue-50/40 p-2"
+                    className="col-span-full flex flex-wrap items-stretch gap-y-2 rounded-lg border border-primary/20 bg-primary/10 p-2"
                   >
                     {group.map((table, index) => (
                       <Fragment key={table.name}>

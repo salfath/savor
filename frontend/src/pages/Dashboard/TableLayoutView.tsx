@@ -377,9 +377,9 @@ const LayoutView: React.FC<Props> = ({ tables, onRefresh }) => {
     const baseClasses = cn(
       'absolute border-2 flex items-center justify-center text-sm font-semibold cursor-pointer transition-all select-none',
       getTableStatusColor(table.occupied || 0),
-      isEditMode && 'hover:ring-2 hover:ring-blue-400 cursor-move',
+      isEditMode && 'hover:ring-2 hover:ring-primary/40 cursor-move',
       draggedTable === table.name && 'shadow-xl scale-105 z-20',
-      selectedTable === table.name && 'ring-2 ring-blue-600 z-10'
+      selectedTable === table.name && 'ring-2 ring-primary z-10'
     );
 
     const style = {
@@ -415,7 +415,7 @@ const LayoutView: React.FC<Props> = ({ tables, onRefresh }) => {
         </div>
         {isEditMode && (
           <>
-            <div className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full p-0.5 shadow-sm">
+            <div className="absolute -top-1 -right-1 bg-primary/100 text-white rounded-full p-0.5 shadow-sm">
               <Move className="w-2 h-2" />
             </div>
           </>
@@ -486,7 +486,7 @@ const LayoutView: React.FC<Props> = ({ tables, onRefresh }) => {
             className={cn(
               'flex items-center gap-2 px-4 py-2 rounded-lg shadow-lg text-sm font-medium border transition-all',
               isEditMode
-                ? 'bg-blue-600 hover:bg-blue-700 text-white border-green-700'
+                ? 'bg-primary hover:bg-primary text-white border-green-700'
                 : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
             )}
           >
@@ -525,7 +525,7 @@ const LayoutView: React.FC<Props> = ({ tables, onRefresh }) => {
         {/* Instructions */}
         <div className="absolute bottom-4 right-4 z-30 pointer-events-none">
           {isEditMode ? (
-            <div className="bg-blue-50/90 backdrop-blur border border-blue-200 rounded-lg p-3 text-sm text-blue-800 shadow-lg">
+            <div className="bg-primary/10 backdrop-blur border border-primary/20 rounded-lg p-3 text-sm text-primary shadow-lg">
               <div className="font-medium mb-1">{t('tables.editing_layout_hint_title')}</div>
               <div>{t('tables.drag_tables_hint')}</div>
               <div>{t('tables.autosave_hint')}</div>
@@ -672,15 +672,15 @@ const LayoutView: React.FC<Props> = ({ tables, onRefresh }) => {
             {selectedTableData.latest_invoice_time && (
               <div className="pt-3 border-t border-gray-200">
                 <label className="block text-sm font-medium mb-2">{t('tables.current_bill')}</label>
-                <div className="bg-blue-50 p-3 rounded-md text-sm">
+                <div className="bg-primary/10 p-3 rounded-md text-sm">
                   <div className="flex justify-between mb-1">
                     <span>{t('tables.started_at')}</span>
                     <span>{formatInvoiceTime(selectedTableData.latest_invoice_time)}</span>
                   </div>
                   {selectedTableOrder && (
-                    <div className="flex justify-between items-center pt-2 mt-2 border-t border-blue-200">
+                    <div className="flex justify-between items-center pt-2 mt-2 border-t border-primary/20">
                       <span>{t('tables.total_amount')}</span>
-                      <span className="font-bold text-lg text-blue-800">
+                      <span className="font-bold text-lg text-primary">
                         {getCombinedOrderTotals(selectedTableOrder).roundedTotal.toFixed(2)}
                       </span>
                     </div>

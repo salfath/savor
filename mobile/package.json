@@ -2,7 +2,7 @@
   "name": "savor-mobile",
   "private": true,
   "version": "0.1.0",
-  "description": "Shell Android Savor untuk kasir, kapten, dan dapur.",
+  "description": "Shell Android Savor untuk kasir, pramusaji, dan dapur.",
   "scripts": {
     "sync": "cap sync android",
     "open": "cap open android",

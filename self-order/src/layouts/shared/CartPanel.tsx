@@ -45,7 +45,7 @@ function CartPanel({
     <aside className={className}>
       <div className="flex-1 overflow-y-auto">
         {order && order.items.length > 0 && (
-          <section className="mb-4 rounded-lg border p-3">
+          <section className="mb-4 rounded-2xl border border-border bg-background p-3">
             <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pesanan Anda</h2>
             <ul className="space-y-1 text-sm">
               {order.items.map((row, idx) => (
@@ -106,14 +106,14 @@ function CartPanel({
       <div className="border-t pt-3">
         <div className="mb-3 flex items-center justify-between text-sm font-semibold">
           <span>
-            {cartCount} item
+            {cartCount} menu
           </span>
           <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
         </div>
         <button
           onClick={onSubmit}
           disabled={submitting || cartCount === 0}
-          className="w-full rounded-md bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
+          className="w-full rounded-full bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
         >
           {submitting ? 'Mengirim pesanan…' : 'Kirim pesanan'}
         </button>

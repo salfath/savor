@@ -34,7 +34,7 @@ def _warehouse_for_branch(branch):
 		frappe.throw(_("Pilih cabang terlebih dahulu"))
 	warehouse = frappe.db.get_value("POS Profile", {"branch": branch}, "warehouse")
 	if not warehouse:
-		frappe.throw(_("Gudang cabang belum diatur pada profil kasir"))
+		frappe.throw(_("Lokasi stok cabang belum diatur pada pengaturan kasir"))
 	return warehouse
 
 
@@ -160,12 +160,12 @@ def create_direct_purchase(branch, supplier, items):
 	_require_manager()
 	warehouse = _warehouse_for_branch(branch)
 	if not supplier or not frappe.db.exists("Supplier", supplier):
-		frappe.throw(_("Supplier wajib diisi"))
+		frappe.throw(_("Pemasok wajib diisi"))
 
 	if isinstance(items, str):
 		items = frappe.parse_json(items)
 	if not items:
-		frappe.throw(_("Daftar item tidak boleh kosong"))
+		frappe.throw(_("Daftar bahan tidak boleh kosong"))
 
 	company = frappe.db.get_value("POS Profile", {"branch": branch}, "company")
 	if not company:

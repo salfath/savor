@@ -60,7 +60,7 @@ def ensure_qr_ordering(branch):
 		as_dict=True,
 	)
 	if not pos_profile:
-		frappe.throw(_("Profil kasir cabang belum diatur"))
+		frappe.throw(_("Pengaturan kasir cabang belum diatur"))
 
 	restaurant = frappe.db.get_value("URY Restaurant", {"branch": branch}, "name")
 	if not restaurant:
@@ -94,7 +94,7 @@ def list_table_qr_links(branch):
 
 	profile = _profile_for_branch(branch)
 	if not profile:
-		frappe.throw(_("Profil pesan mandiri untuk cabang ini belum aktif"))
+		frappe.throw(_("Pengaturan pesan dari meja untuk cabang ini belum aktif"))
 
 	tables = frappe.get_all(
 		"URY Table",

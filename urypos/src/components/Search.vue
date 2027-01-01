@@ -32,7 +32,7 @@
       <input
         type="search"
         id="default-search"
-        class="block w-full rounded border border-gray-300 bg-gray-50 px-10 pb-2 pt-2.5 text-sm font-medium text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-blue-500 dark:focus:ring-blue-500"
+        class="block w-full rounded border border-gray-300 bg-gray-50 px-10 pb-2 pt-2.5 text-sm font-medium text-gray-900 focus:border-[#c45c26] focus:ring-[#c45c26] dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-[#c45c26] dark:focus:ring-[#c45c26]"
         placeholder="Cari menu"
         v-model="this.menu.searchTerm"
         @input="this.menu.handleSearchInput"
@@ -65,17 +65,17 @@
         </select>
       </div>
       <button
-        class="focus:shadow-outline w-28 rounded bg-blue-700 p-2 font-bold text-white hover:bg-blue-900 focus:outline-blue-500"
+        class="focus:shadow-outline w-28 rounded bg-[#c45c26] p-2 font-bold text-white hover:bg-[#9a4318] focus:outline-[#c45c26]"
         type="button"
-        :class="{ 'bg-blue-900': this.menu.priority }"
+        :class="{ 'bg-[#c45c26]/20': this.menu.priority }"
         @click="this.menu.showSpecialItems"
       >
         Prioritas
       </button>
       <button
-        class="focus:shadow-outline w-28 rounded bg-blue-700 p-2 font-bold text-white hover:bg-blue-900 focus:outline-blue-500"
+        class="focus:shadow-outline w-28 rounded bg-[#c45c26] p-2 font-bold text-white hover:bg-[#9a4318] focus:outline-[#c45c26]"
         type="button"
-        :class="{ 'bg-blue-900': this.menu.displayAll }"
+        :class="{ 'bg-[#c45c26]/20': this.menu.displayAll }"
         @click="this.menu.showAllItems"
       >
         Semua

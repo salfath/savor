@@ -69,23 +69,27 @@ export default function ScanQrPanel() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">Pindai QR meja</h1>
-      <p className="text-sm text-muted-foreground">
-        Arahkan kamera ke kode QR di meja, atau tempel tautan pesanan.
-      </p>
-      <video ref={videoRef} className="aspect-square w-full rounded-lg bg-black object-cover" muted playsInline />
-      {scanError && <p className="text-sm text-destructive">{scanError}</p>}
-      <div className="flex gap-2">
-        <input
-          value={manual}
-          onChange={(event) => setManual(event.target.value)}
-          placeholder="Tempel tautan QR"
-          className="flex-1 rounded-md border px-3 py-2 text-sm"
-        />
-        <button onClick={openManual} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">
-          Buka
-        </button>
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 bg-background p-6">
+      <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+        <img src="/assets/ury/savor/logo.svg" alt="Savor" className="mb-5 h-9 w-auto" />
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Pesan dari meja</p>
+        <h1 className="mt-1 text-2xl font-semibold">Pindai QR meja</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Arahkan kamera ke kode QR di meja, atau tempel tautan pesanan.
+        </p>
+        <video ref={videoRef} className="mt-5 aspect-square w-full rounded-2xl bg-[#1c1410] object-cover" muted playsInline />
+        {scanError && <p className="mt-3 text-sm text-destructive">{scanError}</p>}
+        <div className="mt-4 flex gap-2">
+          <input
+            value={manual}
+            onChange={(event) => setManual(event.target.value)}
+            placeholder="Tempel tautan QR"
+            className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm"
+          />
+          <button onClick={openManual} className="rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">
+            Buka
+          </button>
+        </div>
       </div>
     </div>
   )

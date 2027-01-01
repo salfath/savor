@@ -35,13 +35,13 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Ruang', path: '/room', icon: Map },
   { label: 'Cabang', path: '/branch', icon: Building2 },
   { label: 'QR meja', path: '/qr', icon: QrCode },
-  { label: 'Gudang', path: '/warehouse', icon: Package },
+  { label: 'Stok bahan', path: '/warehouse', icon: Package },
 ];
 
 const SETTINGS_ITEMS: NavItem[] = [
-  { label: 'Profil kasir', path: '/pos-profile', icon: SlidersHorizontal },
+  { label: 'Pengaturan kasir', path: '/pos-profile', icon: SlidersHorizontal },
   { label: 'Pengguna', path: '/user', icon: Users },
-  { label: 'Agregator', path: '/aggregator', icon: Store },
+  { label: 'Pesan antar', path: '/aggregator', icon: Store },
   { label: 'Pengaturan laba rugi', path: '/report-settings', icon: FileText },
   { label: 'Unit dapur', path: '/production-unit', icon: Grid }
 ];
@@ -159,7 +159,7 @@ const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
           <ChevronDown
             className={cn(
               "w-4 h-4 transition-transform duration-200",
-              isSettingsOpen ? "rotate-180 text-blue-600" : "text-gray-400"
+              isSettingsOpen ? "rotate-180 text-primary" : "text-gray-400"
             )}
           />
         </button>

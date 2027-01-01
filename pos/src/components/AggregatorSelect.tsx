@@ -43,7 +43,7 @@ export function AggregatorSelect({ disabled }: AggregatorSelectProps) {
         value={selectedAggregator?.customer || ''}
         onValueChange={handleAggregatorChange}
         disabled={disabled || loading}
-        placeholder={loading ? 'Memuat agregator...' : 'Pilih agregator'}
+        placeholder={loading ? 'Memuat pesan antar...' : 'Pilih pesan antar'}
       >
         {aggregators.map((aggregator) => (
           <SelectItem 

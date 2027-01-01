@@ -13,7 +13,7 @@ const ROLE_LABELS: Record<string, string> = {
   Administrator: 'Administrator',
   'System Manager': 'Manajer sistem',
   'Desk User': 'Pengguna ruang kerja',
-  'URY Captain': 'Kapten',
+  'URY Captain': 'Pramusaji',
   'URY Cashier': 'Kasir',
   'URY Manager': 'Manajer',
 };
@@ -83,7 +83,7 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
         <div className="text-center">
           <div className="text-amber-600 text-xl mb-4">⚠️</div>
           <h2 className="text-xl font-semibold text-gray-800 mb-2">Kesalahan konfigurasi</h2>
-          <p className="text-gray-600">Profil kasir tidak ditemukan atau belum dikonfigurasi.</p>
+          <p className="text-gray-600">Pengaturan kasir tidak ditemukan atau belum dikonfigurasi.</p>
         </div>
       </div>
     );

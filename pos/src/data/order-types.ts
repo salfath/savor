@@ -30,7 +30,7 @@ export const ORDER_TYPES: OrderTypes[] = [
         icon: Phone
     },
     {
-        label: "Agregator",
+        label: "Pesan antar",
         value: "Aggregators",
         icon: Globe
     }

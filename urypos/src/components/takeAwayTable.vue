@@ -18,7 +18,7 @@
             <span
               class="me-2 rounded px-2.5 py-0.5 text-sm font-medium"
               :class="{
-                'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300':
+                'bg-[#f3e0d4] text-[#c45c26] dark:bg-[#3a2418] dark:text-[#f3e0d4]':
                   this.table.getBadgeType(table) === 'default',
                 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300':
                   this.table.getBadgeType(table) === 'red',
@@ -73,7 +73,7 @@
                     href="#"
                     class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-600 dark:hover:text-white"
                     @click="this.table.showModalCaptainTransfer = true"
-                    >Pindahkan kapten</a>
+                    >Pindahkan pramusaji</a>
                 </li>
               </ul>
             </div>
@@ -104,11 +104,11 @@
           <div class="mt-8 text-center" v-if="table.occupied != 1">
             <button
               type="button"
-              class="inline-flex items-center rounded px-2 py-2.5 text-center text-sm font-medium text-white hover:bg-[#2557D6]/90 focus:outline-none focus:ring-4 focus:ring-[#2557D6]/50 dark:focus:ring-[#2557D6]/50"
+              class="inline-flex items-center rounded px-2 py-2.5 text-center text-sm font-medium text-white hover:bg-[#9a4318] focus:outline-none focus:ring-4 focus:ring-[#c45c26]/50 dark:focus:ring-[#c45c26]/50"
               :class="[
                 {
-                  'bg-blue-700': !this.auth.restrictTableOrder,
-                  'pointer-events-none bg-blue-400':
+                  'bg-[#c45c26]': !this.auth.restrictTableOrder,
+                  'pointer-events-none bg-[#c45c26]':
                     this.auth.restrictTableOrder,
                 },
               ]"
@@ -137,7 +137,7 @@
           <div class="mt-2 flex justify-center" v-if="table.occupied === 1">
             <button
               type="button"
-              class="mb-2 me-2 inline-flex items-center rounded bg-blue-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-[#2557D6]/90 focus:outline-none focus:ring-4 focus:ring-[#2557D6]/50 dark:focus:ring-[#2557D6]/50"
+              class="mb-2 me-2 inline-flex items-center rounded bg-[#c45c26] px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-[#9a4318] focus:outline-none focus:ring-4 focus:ring-[#c45c26]/50 dark:focus:ring-[#c45c26]/50"
               @click="this.invoiceData.billing(table)"
             >
               <svg
@@ -154,12 +154,12 @@
               Tagihan
             </button>
             <div
-              class="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border hover:bg-blue-700 hover:text-white focus:outline-none focus:ring-4 focus:ring-blue-300 dark:border-blue-500 dark:text-blue-500 dark:hover:bg-blue-500 dark:hover:text-white dark:focus:ring-blue-800"
+              class="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border hover:bg-[#9a4318] hover:text-white focus:outline-none focus:ring-4 focus:ring-[#c45c26]/40 dark:border-[#c45c26] dark:text-[#f3e0d4] dark:hover:bg-[#c45c26] dark:hover:text-white dark:focus:ring-[#c45c26]"
               :class="[
                 {
-                  'border-blue-700 text-blue-700':
+                  'border-[#c45c26] text-[#c45c26]':
                     !this.auth.restrictTableOrder,
-                  'pointer-events-none border-blue-400 text-blue-400':
+                  'pointer-events-none border-[#c45c26]/70 text-[#9a4318]':
                     this.auth.restrictTableOrder,
                 },
               ]"

@@ -67,7 +67,7 @@ export const WarehousePage: React.FC = () => {
     if (!branchReady) {
       setLoading(false);
       setRows([]);
-      setError('Pilih cabang di kepala halaman untuk melihat gudang.');
+      setError('Pilih cabang di kepala halaman untuk melihat stok bahan.');
       return;
     }
     setLoading(true);
@@ -88,7 +88,7 @@ export const WarehousePage: React.FC = () => {
       setItems(options.items || []);
     } catch (err: any) {
       setRows([]);
-      setError(err?.message || 'Stok gudang gagal dimuat.');
+      setError(err?.message || 'Stok bahan gagal dimuat.');
     } finally {
       setLoading(false);
     }
@@ -116,10 +116,10 @@ export const WarehousePage: React.FC = () => {
       const created = res.message || res;
       setNewSupplier('');
       setSupplier(created.name);
-      showToast.success('Supplier ditambahkan');
+      showToast.success('Pemasok ditambahkan');
       await loadStock();
     } catch (err: any) {
-      showToast.error(err?.message || 'Supplier gagal ditambahkan');
+      showToast.error(err?.message || 'Pemasok gagal ditambahkan');
     }
   };
 
@@ -144,7 +144,7 @@ export const WarehousePage: React.FC = () => {
         rate: Number(line.rate),
       }));
     if (!supplier || payload.length === 0) {
-      showToast.error('Pilih supplier dan minimal satu bahan');
+      showToast.error('Pilih pemasok dan minimal satu bahan');
       return;
     }
     setSaving(true);
@@ -168,11 +168,11 @@ export const WarehousePage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">Gudang</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">Stok bahan</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Stok bahan mengikuti gudang profil kasir cabang. Habis berarti jumlah nol atau kurang, sedikit 1 sampai 10.
+          Stok bahan mengikuti lokasi stok pada pengaturan kasir cabang. Habis berarti jumlah nol atau kurang, sedikit 1 sampai 10.
         </p>
-        {warehouse && <p className="text-xs text-gray-400 mt-1">Gudang: {warehouse}</p>}
+        {warehouse && <p className="text-xs text-gray-400 mt-1">Lokasi stok: {warehouse}</p>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -231,24 +231,24 @@ export const WarehousePage: React.FC = () => {
         <Card className="p-6 space-y-4">
           <h2 className="text-lg font-semibold text-gray-900">Pembelian langsung</h2>
           <p className="text-sm text-gray-500">
-            Barang diterima ke gudang cabang melalui Purchase Order dan Purchase Receipt. Pembayaran kas tidak dicatat di sini.
+            Barang diterima ke lokasi stok cabang melalui pesanan beli dan barang diterima. Pembayaran kas tidak dicatat di sini.
           </p>
 
           <div className="grid gap-3 md:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Supplier</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Pemasok</label>
               <SearchableSelect
                 id="warehouse-supplier"
                 options={supplierOptions}
                 value={supplier}
                 onChange={(_, value) => setSupplier(value)}
-                placeholder="Pilih supplier"
+                placeholder="Pilih pemasok"
               />
             </div>
             <div className="flex items-end gap-2">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Supplier baru</label>
-                <Input value={newSupplier} onChange={(event) => setNewSupplier(event.target.value)} placeholder="Nama supplier" />
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">Pemasok baru</label>
+                <Input value={newSupplier} onChange={(event) => setNewSupplier(event.target.value)} placeholder="Nama pemasok" />
               </div>
               <Button variant="outline" onClick={addSupplier}>Tambah</Button>
             </div>

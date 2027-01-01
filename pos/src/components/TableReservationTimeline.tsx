@@ -180,7 +180,7 @@ export default function TableReservationTimeline({
       case 'Active':
         return 'bg-amber-50/90 border-amber-300 text-amber-950 hover:bg-amber-50';
       case 'Completed':
-        return 'bg-blue-50/90 border-blue-300 text-blue-950 hover:bg-blue-50';
+        return 'bg-primary/10 border-primary/30 text-foreground hover:bg-primary/10';
       case 'Cancelled':
       case 'Canceled':
         return 'bg-red-50/90 border-red-600/50 text-red-950 hover:bg-red-50';
@@ -197,7 +197,7 @@ export default function TableReservationTimeline({
       case 'Confirmed':
         return 'border-emerald-600 ring-2 ring-emerald-600/40';
       case 'Completed':
-        return 'border-blue-600 ring-2 ring-blue-500/40';
+        return 'border-primary ring-2 ring-primary/40';
       case 'Cancelled':
       case 'Canceled':
         return 'border-red-600 ring-2 ring-red-600/40';
