@@ -1,6 +1,7 @@
 import { formatCurrency } from '@ury/core'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { OrderingContext } from '../lib/api'
+import ScanQrPanel from '../components/ScanQrPanel'
 
 interface LayoutProps {
   initialContext?: OrderingContext
@@ -44,6 +45,9 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
   }
 
   if (error && !context) {
+    if (error.includes('kode meja') || error.includes('Pindai')) {
+      return <ScanQrPanel />
+    }
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-center text-destructive">
         {error}
@@ -82,11 +86,19 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
               Kode pengambilan: {order.pickup_code}
             </p>
           )}
+          {order.billed && (
+            <p className="mb-2 rounded-md bg-muted p-2 text-sm">Tagihan sudah dicetak. Silakan bayar di kasir.</p>
+          )}
           <ul className="space-y-1 text-sm">
             {order.items.map((row, idx) => (
-              <li key={`${row.item_code}-${idx}`} className="flex justify-between">
-                <span>{row.item_name} × {row.qty}</span>
-                <span>{row.amount}</span>
+              <li key={`${row.item_code}-${idx}`} className="flex justify-between gap-3">
+                <span>
+                  {row.item_name} × {row.qty}
+                  {row.kitchen_status_label && (
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{row.kitchen_status_label}</span>
+                  )}
+                </span>
+                <span>{formatCurrency(row.amount)}</span>
               </li>
             ))}
           </ul>

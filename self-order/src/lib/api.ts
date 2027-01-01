@@ -49,6 +49,8 @@ export interface OrderItem {
   comment: string | null
   rate: number
   amount: number
+  kitchen_status?: string
+  kitchen_status_label?: string
 }
 
 export interface CustomerOrder {

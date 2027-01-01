@@ -155,7 +155,7 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
                             "rate": 120, "price_list_rate": 120, "base_price_list_rate": 120, "cost_center": "CC"}
         mock_price_items.return_value = [priced_sandwich]
 
-        mock_db_get_value.return_value = "Menu A"
+        mock_db_get_value.side_effect = lambda doctype, *args, **kwargs: "Menu A" if doctype == "URY Menu" else None
 
         result = add_customer_items("session-token", [{"item": "Sandwich", "qty": 1}])
 
@@ -325,7 +325,7 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
         priced_sandwich = {"item_code": "Sandwich", "item_name": "Sandwich", "qty": 1, "comment": "",
                             "rate": 120, "price_list_rate": 120, "base_price_list_rate": 120, "cost_center": "CC"}
         mock_price_items.return_value = [priced_sandwich]
-        mock_db_get_value.return_value = "Menu A"
+        mock_db_get_value.side_effect = lambda doctype, *args, **kwargs: "Menu A" if doctype == "URY Menu" else None
 
         add_customer_items("session-token", [{"item": "Sandwich", "qty": 1}])
 

@@ -40,6 +40,13 @@ from ury.ury.api.ury_kot_generate import kot_execute
 from ury.ury.api.bill_mode import get_bill_mode, invoice_requires_payment_before_kitchen
 from ury.ury.api.menu_stock import assert_menu_stock_available
 
+GUEST_STATUS_LABELS = {
+	"Received": "Diterima",
+	"Cooked": "Selesai Dimasak",
+	"Served": "Tersaji",
+	"Cancelled": "Dibatalkan",
+}
+
 SESSION_TOKEN_BYTES_HASH_LEN = 64  # frappe.generate_hash(length=..)
 MAX_ITEMS_PER_REQUEST = 50
 MAX_COMMENT_LEN = 200
@@ -450,7 +457,43 @@ def _linked_item_options(child_doctype, parent_item_code, invoice_price_list):
 # Current order / append-only mutation
 # ---------------------------------------------------------------------------
 
+def summarize_kitchen_status(statuses):
+    active = [status for status in statuses if status and status != "Cancelled"]
+    if not active:
+        return "Cancelled" if statuses else "Received"
+    if "Received" in active:
+        return "Received"
+    if "Cooked" in active:
+        return "Cooked"
+    return "Served"
+
+
+def _kitchen_status_by_item(invoice_name):
+    statuses = {}
+    try:
+        kots = frappe.get_all(
+            "URY KOT",
+            filters={"invoice": invoice_name},
+            pluck="name",
+            ignore_permissions=True,
+        )
+    except Exception:
+        return statuses
+    if not kots:
+        return statuses
+    rows = frappe.get_all(
+        "URY KOT Items",
+        filters={"parent": ["in", kots]},
+        fields=["item", "kitchen_status"],
+        ignore_permissions=True,
+    )
+    for row in rows:
+        statuses.setdefault(row.item, []).append(row.kitchen_status or "Received")
+    return {item: summarize_kitchen_status(values) for item, values in statuses.items()}
+
+
 def _sanitize_invoice_for_customer(invoice):
+    kitchen = _kitchen_status_by_item(invoice.name)
     return {
         "invoice": invoice.name,
         "table": invoice.restaurant_table,
@@ -467,6 +510,8 @@ def _sanitize_invoice_for_customer(invoice):
                 "comment": row.comment,
                 "rate": row.rate,
                 "amount": row.amount,
+                "kitchen_status": kitchen.get(row.item_code, "Received"),
+                "kitchen_status_label": GUEST_STATUS_LABELS.get(kitchen.get(row.item_code, "Received"), "Diterima"),
             }
             for row in invoice.items
         ],
@@ -483,8 +528,7 @@ def get_customer_order(session):
 
     with _elevated():
         invoice = frappe.get_doc("POS Invoice", session.invoice)
-
-    return _sanitize_invoice_for_customer(invoice)
+        return _sanitize_invoice_for_customer(invoice)
 
 
 @frappe.whitelist(allow_guest=True)
@@ -692,7 +736,7 @@ def add_customer_items(session, items):
         except Exception as e:
             frappe.log_error(f"Self-order KOT creation failed: {e}", "KOT Error")
 
-    return _sanitize_invoice_for_customer(invoice)
+        return _sanitize_invoice_for_customer(invoice)
 
 
 # ---------------------------------------------------------------------------

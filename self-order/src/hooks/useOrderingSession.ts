@@ -5,6 +5,7 @@ import {
   createPaymentRequest,
   getCurrentOrder,
   getMenu,
+  getStatus,
   getStoredContext,
   requestBill,
   type CustomerOrder,
@@ -83,6 +84,10 @@ export function useOrderingSession(initialContext?: OrderingContext) {
       const menuResponse = await getMenu(ctx.session)
       setMenu(menuResponse.items.filter((item) => !item.disabled))
       await loadOrder(ctx.session)
+      const status = await getStatus(ctx.session)
+      if (status.open_requests?.some((request) => request.request_type === 'Bill')) {
+        setBillRequested(true)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Menu gagal dimuat. Pindai ulang kode QR.')
     } finally {
@@ -95,6 +100,25 @@ export function useOrderingSession(initialContext?: OrderingContext) {
     init()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!context?.session) return
+    const timer = window.setInterval(() => {
+      loadOrder(context.session).catch(() => undefined)
+      getStatus(context.session)
+        .then((status) => {
+          if (status.billed) {
+            setBillRequested(false)
+            return
+          }
+          if (status.open_requests?.some((request) => request.request_type === 'Bill')) {
+            setBillRequested(true)
+          }
+        })
+        .catch(() => undefined)
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [context?.session, loadOrder])
 
   /**
    * Manual "start a fresh order" action — the MVP alternative to an

@@ -9,6 +9,8 @@ import {
   Grid3X3,
   Map,
   Building2,
+  QrCode,
+  Package,
   SlidersHorizontal,
   Users,
   ChevronDown,
@@ -32,6 +34,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Meja', path: '/table', icon: Grid3X3 },
   { label: 'Ruang', path: '/room', icon: Map },
   { label: 'Cabang', path: '/branch', icon: Building2 },
+  { label: 'QR meja', path: '/qr', icon: QrCode },
+  { label: 'Gudang', path: '/warehouse', icon: Package },
 ];
 
 const SETTINGS_ITEMS: NavItem[] = [

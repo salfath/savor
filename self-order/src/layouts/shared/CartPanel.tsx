@@ -49,9 +49,12 @@ function CartPanel({
             <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pesanan Anda</h2>
             <ul className="space-y-1 text-sm">
               {order.items.map((row, idx) => (
-                <li key={`${row.item_code}-${idx}`} className="flex justify-between">
+                <li key={`${row.item_code}-${idx}`} className="flex justify-between gap-3">
                   <span>
                     {row.item_name} × {row.qty}
+                    {row.kitchen_status_label && (
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{row.kitchen_status_label}</span>
+                    )}
                   </span>
                   <span>{row.amount}</span>
                 </li>
@@ -61,6 +64,9 @@ function CartPanel({
               <span>Total</span>
               <span>{order.grand_total}</span>
             </div>
+            {order.billed && (
+              <p className="mt-2 text-xs text-muted-foreground">Tagihan sudah dicetak. Silakan bayar di kasir.</p>
+            )}
           </section>
         )}
 

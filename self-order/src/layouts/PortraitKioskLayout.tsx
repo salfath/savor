@@ -55,7 +55,7 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORY)
   const [cartExpanded, setCartExpanded] = useState(false)
   const [showIdleWarning, setShowIdleWarning] = useState(false)
-  const idleResetTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const idleResetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   function handleReset() {
     if (window.confirm('Mulai pesanan baru? Keranjang saat ini akan dikosongkan.')) {
@@ -139,8 +139,13 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
           <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pesanan Anda</h2>
           <ul className="space-y-1 text-base">
             {order.items.map((row, idx) => (
-              <li key={`${row.item_code}-${idx}`} className="flex justify-between">
-                <span>{row.item_name} × {row.qty}</span>
+              <li key={`${row.item_code}-${idx}`} className="flex justify-between gap-3">
+                <span>
+                  {row.item_name} × {row.qty}
+                  {row.kitchen_status_label && (
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{row.kitchen_status_label}</span>
+                  )}
+                </span>
                 <span>{row.amount}</span>
               </li>
             ))}
@@ -149,6 +154,9 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
             <span>Total</span>
             <span>{order.grand_total}</span>
           </div>
+          {order.billed && (
+            <p className="mt-2 text-sm text-muted-foreground">Tagihan sudah dicetak. Silakan bayar di kasir.</p>
+          )}
           {context?.capabilities.customer_payment_enabled && !order.billed && (
             <button
               className="mt-3 w-full rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
