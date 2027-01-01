@@ -12,8 +12,6 @@ import {
   unmergeTables,
   checkTableReservation,
   createTableReservation,
-  updateTableReservation,
-  updateTableReservationStatus,
   getActiveReservations,
   getBranchReservationSettings,
   type Room,
@@ -37,11 +35,9 @@ import TableMergeDialog from '../components/TableMergeDialog';
 import TableUnmergeDialog from '../components/TableUnmergeDialog';
 import TableTransferDialog from '../components/TableTransferDialog';
 import CaptainTransferDialog from '../components/CaptainTransferDialog';
-import TableCard, { TABLE_STATE_STYLES } from '../components/TableCard';
+import TableCard from '../components/TableCard';
 import MergeLinkConnector from '../components/MergeLinkConnector';
 import TableReservationDialog, { type ReservationFormData } from '../components/TableReservationDialog';
-import TableReservationEditDialog, { type EditReservationFormData } from '../components/TableReservationEditDialog';
-import TableReservationCancelDialog from '../components/TableReservationCancelDialog';
 
 const TableView = () => {
   const navigate = useNavigate();
@@ -54,7 +50,6 @@ const TableView = () => {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [tables, setTables] = useState<Table[]>([]);
-  const [allBranchTables, setAllBranchTables] = useState<Table[]>([]);
   const [tablesCache, setTablesCache] = useState<Record<string, Table[]>>({});
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [loadingTables, setLoadingTables] = useState(false);
@@ -80,10 +75,6 @@ const TableView = () => {
 
   // Reservation dialogs state
   const [reservationTable, setReservationTable] = useState<Table | null>(null);
-  const [editReservation, setEditReservation] = useState<TableReservation | null>(null);
-  const [cancelReservationTable, setCancelReservationTable] = useState<string | null>(null);
-  const [cancelReservationInfo, setCancelReservationInfo] = useState<TableReservation | null>(null);
-  const [cancelReservationLoading, setCancelReservationLoading] = useState(false);
 
   const [isLayoutView, setIsLayoutView] = useState(false);
 
@@ -133,7 +124,7 @@ const TableView = () => {
         }
       } catch (e) {
         console.error(e);
-        setError('Failed to load rooms');
+        setError('Ruang gagal dimuat');
       } finally {
         setLoadingRooms(false);
       }
@@ -214,7 +205,7 @@ const TableView = () => {
         }
       } catch (e) {
         console.error('Failed to load tables:', e);
-        setError('Failed to load tables');
+        setError('Meja gagal dimuat');
         setTables([]);
       } finally {
         setLoadingTables(false);
@@ -228,23 +219,12 @@ const TableView = () => {
     loadTables(selectedRoom);
   }, [selectedRoom, loadTables]);
 
-  // Fetch all branch tables for edit dialog dropdown
-  useEffect(() => {
-    if (!branch) return;
-    getVacantTablesForBranch(branch)
-      .then((tList) => setAllBranchTables(tList))
-      .catch(console.error);
-  }, [branch]);
   // Derived reservation maps
-  const { lockActiveReservationsByTable, upcomingReservationsByTable, allReservationsByTable } = useMemo(() => {
+  const { lockActiveReservationsByTable, upcomingReservationsByTable } = useMemo(() => {
     const lockMap = new Map<string, TableReservation>();
     const upcomingMap = new Map<string, TableReservation>();
-    const allMap = new Map<string, TableReservation>();
 
     for (const res of activeReservationsList) {
-      if (!allMap.has(res.reserved_table)) {
-        allMap.set(res.reserved_table, res);
-      }
       const isLockActive =
         isReservationLockWindowActive(res, branchSettings?.buffer_time) ||
         (res.is_lock_window_active && res.status === 'Confirmed');
@@ -260,7 +240,6 @@ const TableView = () => {
     return {
       lockActiveReservationsByTable: lockMap,
       upcomingReservationsByTable: upcomingMap,
-      allReservationsByTable: allMap,
     };
   }, [activeReservationsList, branchSettings?.buffer_time]);
 
@@ -299,7 +278,7 @@ const TableView = () => {
           notifiedLockReservationsRef.current.add(key);
           const timeStr = formatReservationTime(res.reserved_at);
           showToast.warning(
-            `Table ${res.reserved_table} is reserved for ${timeStr}. Please choose another table.`
+            `Meja ${res.reserved_table} direservasi untuk ${timeStr}. Silakan pilih meja lain.`
           );
         }
       }
@@ -313,7 +292,7 @@ const TableView = () => {
 
     // Check if user is restricted from taking table orders
     if (isUserRestrictedFromTableOrders(user, posProfile)) {
-      showToast.error(t('errors.dine_in_restricted') || 'Dine In is not available for your role');
+      showToast.error(t('errors.dine_in_restricted') || 'Makan di tempat tidak tersedia untuk peran Anda');
       return;
     }
 
@@ -347,7 +326,7 @@ const TableView = () => {
 
     if (isActiveLockRes) {
       const timeStr = formatReservationTime(activeLockRes.reserved_at);
-      showToast.error(`Table ${tableName} is reserved for ${timeStr}. Please choose another table.`);
+      showToast.error(`Meja ${tableName} direservasi untuk ${timeStr}. Silakan pilih meja lain.`);
       return;
     }
 
@@ -361,7 +340,7 @@ const TableView = () => {
 
       if (isResLocked) {
         const timeStr = formatReservationTime(reservation.reserved_at);
-        showToast.error(`Table ${tableName} is reserved for ${timeStr}. Please choose another table.`);
+        showToast.error(`Meja ${tableName} direservasi untuk ${timeStr}. Silakan pilih meja lain.`);
         return;
       }
 
@@ -388,86 +367,16 @@ const TableView = () => {
         notes: data.notes,
         branch: branch || undefined,
       });
-      showToast.success('Table reserved successfully');
+      showToast.success('Meja berhasil direservasi');
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
       setReservationTable(null);
     } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to reserve table');
+      showToast.error(error instanceof Error ? error.message : 'Meja gagal direservasi');
       throw error;
     }
   };
-
-  const handleEditReservationOpen = async (tableName: string) => {
-    try {
-      const existing = allReservationsByTable.get(tableName) || (await checkTableReservation(tableName));
-      if (!existing) {
-        showToast.error('No reservation found for this table');
-        return;
-      }
-      setEditReservation(existing);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to fetch reservation details');
-    }
-  };
-
-  const handleEditReservationConfirm = async (data: EditReservationFormData) => {
-    try {
-      await updateTableReservation({
-        reservation_name: data.reservation_name,
-        table: data.table,
-        customer: data.customer,
-        customer_name: data.customer_name,
-        customer_phone: data.customer_phone,
-        no_of_pax: data.no_of_pax,
-        reserved_at: data.reservedAt,
-        notes: data.notes,
-        branch: branch || undefined,
-      });
-      showToast.success('Reservation updated successfully');
-      if (selectedRoom) {
-        await loadTables(selectedRoom, { useCache: false });
-      }
-      setEditReservation(null);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to update reservation');
-      throw error;
-    }
-  };
-
-  const handleCancelReservation = async (tableName: string) => {
-    try {
-      const reservation = allReservationsByTable.get(tableName) || (await checkTableReservation(tableName));
-      if (!reservation) {
-        showToast.error('This table has no active reservation');
-        return;
-      }
-      setCancelReservationTable(tableName);
-      setCancelReservationInfo(reservation);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to fetch reservation details');
-    }
-  };
-
-  const handleCancelReservationConfirm = async () => {
-    if (!cancelReservationTable || !cancelReservationInfo) return;
-    setCancelReservationLoading(true);
-    try {
-      await updateTableReservationStatus(cancelReservationInfo.name, 'Cancelled');
-      showToast.success('Reservation cancelled successfully');
-      if (selectedRoom) {
-        await loadTables(selectedRoom, { useCache: false });
-      }
-      setCancelReservationTable(null);
-      setCancelReservationInfo(null);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to cancel reservation');
-    } finally {
-      setCancelReservationLoading(false);
-    }
-  };
-
 
   const handlePreviewTable = (table: Table, event?: MouseEvent<HTMLButtonElement>) => {
     event?.stopPropagation();
@@ -478,7 +387,7 @@ const TableView = () => {
     event?.stopPropagation();
 
     if (!posProfile) {
-      showToast.error('POS profile not loaded yet');
+      showToast.error('Profil kasir belum dimuat');
       return;
     }
 
@@ -488,7 +397,7 @@ const TableView = () => {
       const invoiceId = orderResponse.message?.name;
 
       if (!invoiceId) {
-        showToast.error('No active order found for this table');
+        showToast.error('Tidak ada pesanan aktif di meja ini');
         return;
       }
 
@@ -500,12 +409,12 @@ const TableView = () => {
           posProfile.print_format
         ),
       });
-      showToast.success('Printed successfully');
+      showToast.success('Berhasil dicetak');
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
     } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to print order');
+      showToast.error(error instanceof Error ? error.message : 'Pesanan gagal dicetak');
     } finally {
       setPrintingTable(null);
     }
@@ -608,13 +517,13 @@ const TableView = () => {
     if (!mergeSourceTable) return;
     try {
       await mergeTablesBatch(mergeSourceTable.name, selectedTableNames);
-      showToast.success('Tables merged successfully');
+      showToast.success('Meja berhasil digabung');
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
       setMergeSourceTable(null);
     } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to merge tables');
+      showToast.error(error instanceof Error ? error.message : 'Meja gagal digabung');
     }
   };
 
@@ -622,13 +531,13 @@ const TableView = () => {
     if (!unmergeSourceTable) return;
     try {
       await unmergeTables(unmergeSourceTable.name);
-      showToast.success('Tables unmerged successfully');
+      showToast.success('Meja berhasil dipisah');
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
       setUnmergeSourceTable(null);
     } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to unmerge tables');
+      showToast.error(error instanceof Error ? error.message : 'Meja gagal dipisah');
     }
   };
 
@@ -685,6 +594,7 @@ const TableView = () => {
         onPrint={(event) => handlePrintTable(table, event)}
         isPrinting={printingTable === table.name}
         isRestricted={isRestricted}
+        tableAttention={posProfile?.tableAttention ?? 0}
       />
     );
   };
@@ -737,14 +647,14 @@ const TableView = () => {
               <div className="flex flex-wrap gap-2">
                 {loadingRooms && (
                   <div className="flex-1 min-w-[160px]">
-                    <Spinner message="Loading rooms..." />
+                    <Spinner message="Memuat ruang..." />
                   </div>
                 )}
 
                 {!loadingRooms && !hasRooms && (
                   <div className="flex items-center gap-2 text-gray-500 text-sm">
                     <AlertTriangle className="w-4 h-4" />
-                    No rooms found for this branch
+                    Tidak ada ruang di cabang ini
                   </div>
                 )}
 
@@ -896,7 +806,7 @@ const TableView = () => {
             {isReservationEnabled && (
               <div className="flex items-center gap-2">
                 <div className="w-4 h-4 bg-primary-50 border border-primary-400 rounded"></div>
-                <span>Reserved</span>
+                <span>Direservasi</span>
               </div>
             )}
           </div>

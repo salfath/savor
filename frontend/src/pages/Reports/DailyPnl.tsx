@@ -6,6 +6,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
 import { DatePicker } from '../../components/setup/DatePicker';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface MissingPriceSection {
   label: string;
@@ -50,6 +51,26 @@ interface DailyPnlData {
 
 const HERO_KEYS = ['gross_sales', 'net_sales', 'gross_profit', 'net_profit'];
 
+const SUMMARY_LABELS_ID: Record<string, string> = {
+  gross_sales: 'Penjualan kotor',
+  cash_discount_round_off: 'Diskon dan pembulatan',
+  tax: 'Pajak',
+  net_sales: 'Penjualan bersih',
+  cogs: 'Harga pokok penjualan',
+  total_direct_expenses: 'Total biaya langsung',
+  gross_profit: 'Laba/rugi kotor',
+  total_employee_costs: 'Biaya karyawan',
+  total_indirect_expenses: 'Total biaya tidak langsung',
+  depreciation: 'Penyusutan',
+  total_other_expenses: 'Biaya lain',
+  net_profit: 'Laba/rugi bersih',
+};
+
+const MISSING_PRICE_SECTION_ID: Record<string, string> = {
+  Items: 'Bahan',
+  'Bundle Sub Items': 'Sub bahan paket',
+};
+
 function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] }) {
   const [expanded, setExpanded] = useState(false);
   const totalItems = sections.reduce((sum, s) => sum + s.items.length, 0);
@@ -62,8 +83,7 @@ function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] })
       >
         <span className="flex items-center gap-2 font-medium">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          Buying price not set for {totalItems} item{totalItems === 1 ? '' : 's'} — Cost of Goods may be
-          understated
+          Harga beli belum diatur untuk {totalItems} bahan — harga pokok penjualan mungkin terlalu rendah
         </span>
         <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
@@ -72,7 +92,7 @@ function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] })
           {sections.map((s) => (
             <div key={s.label}>
               <p className="text-xs font-semibold uppercase tracking-wide mb-1.5">
-                {s.label} ({s.items.length})
+                {MISSING_PRICE_SECTION_ID[s.label] ?? s.label} ({s.items.length})
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {s.items.map((item) => (
@@ -84,7 +104,7 @@ function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] })
             </div>
           ))}
           <p className="text-xs text-amber-700">
-            Update these item prices, then submit the document again for accurate Cost of Goods.
+            Perbarui harga bahan ini, lalu kirim dokumen lagi agar harga pokok penjualan akurat.
           </p>
         </div>
       )}
@@ -164,7 +184,7 @@ export function DailyPnl() {
       });
       setData(res.message ?? (res as unknown as DailyPnlData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -181,8 +201,8 @@ export function DailyPnl() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Daily P&amp;L</h1>
-          <p className="text-sm text-muted-foreground">Full daily profit &amp; loss breakdown</p>
+          <h1 className="text-xl font-semibold">Laba rugi harian</h1>
+          <p className="text-sm text-muted-foreground">Rincian laba rugi harian lengkap</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="w-48">
@@ -228,10 +248,10 @@ export function DailyPnl() {
       )}
 
       {isLoading ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : !data?.exists ? (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          No submitted Daily P&amp;L exists for this branch/date. It must be created and submitted in Desk first.
+          Belum ada laba rugi harian yang dikirim untuk cabang/tanggal ini. Dokumen harus dibuat dan dikirim di Desk terlebih dahulu.
         </div>
       ) : (
         <>
@@ -257,24 +277,24 @@ export function DailyPnl() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Gross Sales"
+              label="Penjualan kotor"
               value={formatCurrency(summaryMap.get('gross_sales')?.amount ?? 0)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
             <StatCard
-              label="Net Sales"
+              label="Penjualan bersih"
               value={formatCurrency(summaryMap.get('net_sales')?.amount ?? 0)}
               icon={<TrendingUp className="w-4 h-4" />}
             />
             <StatCard
-              label="Gross Profit"
+              label="Laba kotor"
               value={`${formatCurrency(summaryMap.get('gross_profit')?.amount ?? 0)} (${Number(
                 summaryMap.get('gross_profit')?.percent ?? 0
               ).toFixed(1)}%)`}
               icon={<Percent className="w-4 h-4" />}
             />
             <StatCard
-              label="Net Profit"
+              label="Laba bersih"
               value={`${formatCurrency(summaryMap.get('net_profit')?.amount ?? 0)} (${Number(
                 summaryMap.get('net_profit')?.percent ?? 0
               ).toFixed(1)}%)`}
@@ -290,12 +310,12 @@ export function DailyPnl() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">P&amp;L Statement</CardTitle>
+              <CardTitle className="text-base">Laporan laba rugi</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1">
               {rest.map((r) => (
                 <div key={r.key} className="flex items-center justify-between text-sm py-1.5 border-b last:border-0">
-                  <span>{r.label}</span>
+                  <span>{SUMMARY_LABELS_ID[r.key] ?? r.label}</span>
                   <span className="font-medium">
                     {formatCurrency(r.amount)}{' '}
                     <span className="text-xs text-muted-foreground">({Number(r.percent).toFixed(1)}%)</span>
@@ -306,10 +326,10 @@ export function DailyPnl() {
           </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <BreakupTable title="Direct Expenses" rows={data.direct_expenses_breakup ?? []} className="self-start" />
-            <BreakupTable title="Employee Costs" rows={data.employee_costs_breakup ?? []} className="self-start" />
+            <BreakupTable title="Biaya langsung" rows={data.direct_expenses_breakup ?? []} className="self-start" />
+            <BreakupTable title="Biaya karyawan" rows={data.employee_costs_breakup ?? []} className="self-start" />
             <BreakupTable
-              title="Indirect Expenses"
+              title="Biaya tidak langsung"
               rows={data.indirect_expenses_breakup ?? []}
               className="lg:col-span-2"
               twoColumn
@@ -319,17 +339,17 @@ export function DailyPnl() {
           {data.cost_of_goods && data.cost_of_goods.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Cost of Goods Sold</CardTitle>
+                <CardTitle className="text-base">Harga pokok penjualan</CardTitle>
               </CardHeader>
               <CardContent className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-muted-foreground border-b">
-                      <th className="py-1.5 pr-4">Item</th>
-                      <th className="py-1.5 pr-4">Group</th>
-                      <th className="py-1.5 pr-4">Qty</th>
-                      <th className="py-1.5 pr-4">Buying Price</th>
-                      <th className="py-1.5">Amount</th>
+                      <th className="py-1.5 pr-4">Bahan</th>
+                      <th className="py-1.5 pr-4">Kelompok</th>
+                      <th className="py-1.5 pr-4">Jumlah</th>
+                      <th className="py-1.5 pr-4">Harga beli</th>
+                      <th className="py-1.5">Nilai</th>
                     </tr>
                   </thead>
                   <tbody>

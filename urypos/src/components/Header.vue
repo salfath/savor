@@ -16,7 +16,7 @@
             "
           >
             <a href="/urypos/Table" class="flex-shrink-0">
-              <img :src="imagePath" alt="URY POS logo" class="w-32 lg:w-44" />
+              <img :src="imagePath" alt="Savor" class="h-10 w-auto" />
             </a>
           </template>
           <template v-else>
@@ -69,14 +69,14 @@
                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 @click="reload"
               >
-                Reload
+                Muat ulang
               </a>
 
               <a
                 href="#"
                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 @click="this.auth.routeToHome()"
-                >Switch To Desk
+                >Buka ruang kerja
               </a>
               <div class="border-t border-gray-200"></div>
               <a
@@ -84,7 +84,7 @@
                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 @click="this.auth.logOut"
               >
-                Log out
+                Keluar
               </a>
             </div>
           </div>
@@ -101,9 +101,10 @@
 import { useAuthStore } from "@/stores/Auth.js";
 import { posOpening } from "@/stores/posOpening.js";
 import { posClosing } from "@/stores/posClosing.js";
-import uriPosImage from "@/assets/logos/URY_POS.jpg";
 import { tabFunctions } from "@/stores/bottomTabs.js";
 import { useTableStore } from "@/stores/Table.js";
+
+const uriPosImage = "/assets/ury/savor/logo.svg";
 
 export default {
   name: "Header",

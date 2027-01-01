@@ -5,7 +5,7 @@ export const useNotificationModal = defineStore('notificationModal', {
     isOpen: false,
     title: '',
     message: '',
-    actionText: 'OK',
+    actionText: 'Oke',
     onConfirm: null,
     onCancel: null,
     showCancelButton: false
@@ -17,7 +17,7 @@ export const useNotificationModal = defineStore('notificationModal', {
       this.isOpen = true;
       this.title = options.title || '';
       this.message = options.message || '';
-      this.actionText = options.actionText || 'OK';
+      this.actionText = options.actionText || 'Oke';
       this.onConfirm = options.onConfirm;
       this.onCancel = options.onCancel;
       this.showCancelButton = options.showCancelButton || false;
@@ -28,7 +28,7 @@ export const useNotificationModal = defineStore('notificationModal', {
       setTimeout(() => {
         this.title = '';
         this.message = '';
-        this.actionText = 'OK';
+        this.actionText = 'Oke';
         this.onConfirm = null;
         this.onCancel = null;
         this.showCancelButton = false;

@@ -7,6 +7,7 @@ import { DateRangeFilter, type DateRangeValue } from '../../components/reports/D
 import { LineChartCard } from '../../components/reports/charts/LineChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface ABVRow {
   date: string;
@@ -21,10 +22,10 @@ interface AverageBillValueData {
 }
 
 const columns: DataTableColumn<ABVRow>[] = [
-  { key: 'date', header: 'Date' },
-  { key: 'bill_count', header: 'Bills', align: 'right' },
-  { key: 'total_sales', header: 'Total Sales', render: (r) => formatCurrency(r.total_sales), align: 'right' },
-  { key: 'abv', header: 'ABV', render: (r) => formatCurrency(r.abv), align: 'right' },
+  { key: 'date', header: 'Tanggal' },
+  { key: 'bill_count', header: 'Tagihan', align: 'right' },
+  { key: 'total_sales', header: 'Total penjualan', render: (r) => formatCurrency(r.total_sales), align: 'right' },
+  { key: 'abv', header: 'Rata-rata nilai tagihan', render: (r) => formatCurrency(r.abv), align: 'right' },
 ];
 
 export function AverageBillValue() {
@@ -49,7 +50,7 @@ export function AverageBillValue() {
       });
       setData(res.message ?? (res as unknown as AverageBillValueData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -63,9 +64,9 @@ export function AverageBillValue() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Average Bill Value</h1>
+          <h1 className="text-xl font-semibold">Rata-rata nilai tagihan</h1>
           <p className="text-sm text-muted-foreground">
-            Daily average bill trend {activeBranchId === 'all' ? '· All Branches' : ''}
+            Tren rata-rata tagihan harian {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -78,26 +79,26 @@ export function AverageBillValue() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <StatCard label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
+            <StatCard label="Jumlah tagihan" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
             <StatCard
-              label="Total Sales"
+              label="Total penjualan"
               value={formatCurrency(data.summary.total_sales)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
             <StatCard
-              label="Average Bill Value"
+              label="Rata-rata nilai tagihan"
               value={formatCurrency(data.summary.average_abv)}
               icon={<Gauge className="w-4 h-4" />}
             />
           </div>
 
-          <LineChartCard title="ABV Trend" data={data.data} xKey="date" yKeys={['abv']} labels={{ abv: 'Avg Bill Value' }} />
+          <LineChartCard title="Tren rata-rata nilai tagihan" data={data.data} xKey="date" yKeys={['abv']} labels={{ abv: 'Rata-rata nilai tagihan' }} />
 
-          <DataTable columns={columns} rows={data.data} isLoading={isLoading} />
+          <DataTable columns={columns} rows={data.data} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
         </>
       ) : null}
     </div>

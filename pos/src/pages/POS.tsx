@@ -35,7 +35,7 @@ export default function POS() {
   }, []);
 
   const handleItemClick = (item: any) => {
-    if (isMenuInteractionDisabled()) return;
+    if (isMenuInteractionDisabled() || item.out_of_stock) return;
     
     clickCountRef.current += 1;
     
@@ -85,13 +85,13 @@ export default function POS() {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <p className="text-xl font-semibold text-red-600 mb-2">Failed to load POS</p>
+          <p className="text-xl font-semibold text-red-600 mb-2">Kasir gagal dimuat</p>
           <p className="text-gray-600">{error}</p>
           <button 
             onClick={() => window.location.reload()}
             className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
           >
-            Retry
+            Coba lagi
           </button>
         </div>
       </div>

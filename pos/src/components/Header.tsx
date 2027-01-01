@@ -36,7 +36,7 @@ const Header = () => {
     searchValue = orderSearchInput;
     searchOnChange = (e) => setOrderSearchInput(e.target.value);
   } else if (location.pathname === '/reservations') {
-    searchPlaceholder = 'Search reservations by customer, table...';
+    searchPlaceholder = 'Cari reservasi menurut pelanggan, meja...';
     searchValue = searchQuery;
     searchOnChange = (e) => setSearchQuery(e.target.value);
   } else if (location.pathname === '/') {
@@ -121,9 +121,9 @@ const Header = () => {
         <div className="flex items-center">
         <Link to="/dashboard" className="flex items-center gap-3">
             <img
-              src="/assets/ury/pos/ury_pos.png"
-              alt="URY POS" 
-              className="h-10 w-auto"
+              src="/assets/ury/savor/logo.svg"
+              alt="Savor" 
+              className="h-11 w-auto"
             />
           </Link>
         </div>
@@ -159,7 +159,7 @@ const Header = () => {
               <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
                 <User className="w-4 h-4 text-white" />
               </div>
-              <span className="text-sm font-medium">{user?.full_name || 'User'}</span>
+              <span className="text-sm font-medium">{user?.full_name || 'Pengguna'}</span>
               <ChevronDown className="w-4 h-4" />
             </Button>
 
@@ -167,7 +167,7 @@ const Header = () => {
             {showUserMenu && (
               <div className="absolute end-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
                 <div className="p-4 border-b border-gray-200">
-                  <p className="text-sm font-medium text-gray-900">{user?.full_name || 'User'}</p>
+                  <p className="text-sm font-medium text-gray-900">{user?.full_name || 'Pengguna'}</p>
                   <p className="text-sm text-gray-500">{user?.name || ''}</p>
                 </div>
                 <div className="py-2">
@@ -185,7 +185,7 @@ const Header = () => {
                     onClick={() => window.location.href = '/ury/dashboard'}
                   >
                     <Monitor className="w-4 h-4 me-3" />
-                    Switch to Dashboard
+                    Buka dasbor manajer
                   </Button>
                   <Button
                     variant="ghost"

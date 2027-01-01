@@ -18,11 +18,11 @@ interface DatePickerProps {
 }
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
 
-const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 export function DatePicker({
   id = 'date-picker',
@@ -300,7 +300,7 @@ export function DatePicker({
             <button
               key={index}
               type="button"
-              disabled={isDisabled}
+              disabled={Boolean(isDisabled)}
               onClick={() => handleSelectDay(item.dateStr)}
               className={`text-xs py-1.5 rounded-lg font-medium transition-colors select-none ${
                 isSelected
@@ -325,7 +325,7 @@ export function DatePicker({
           onClick={handleTodayClick}
           className="text-xs font-semibold text-blue-600 hover:text-blue-700 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
         >
-          Today
+          Hari ini
         </button>
       </div>
     </div>

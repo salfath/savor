@@ -18,7 +18,7 @@ export function loadQzPrinter(host){
             }).catch((err)=>{
                 reject({
                     custom:true,
-                    title:"Error during fetching certificate",
+                    title:"Sertifikat gagal diambil",
                     message:err
                 });
             })
@@ -32,7 +32,7 @@ export function loadQzPrinter(host){
             .catch((err)=>{
                 reject({
                     custom:true,
-                    title:"Error during connection to printer",
+                    title:"Pencetak gagal dihubungkan",
                     message:String(err)
                 });
             })
@@ -81,7 +81,7 @@ export function printWithQz(host,htmlToPrint){
                         reject(
                             {
                                 custom: true,
-                                title: "Print failed",
+                                title: "Cetak gagal",
                                 message: String(e)
                             }
                         );
@@ -91,7 +91,7 @@ export function printWithQz(host,htmlToPrint){
                     qz.websocket.disconnect();
                     reject({
                         custom:true,
-                        title:"Error looking up for printer",
+                        title:"Pencetak tidak ditemukan",
                         message:String(err)
                     })
             })

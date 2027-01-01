@@ -15,6 +15,9 @@ interface UserDoc {
 export const getLoggedUser = async (): Promise<LoggedUserResponse> => {
   try {
     const response = await auth.getLoggedInUser();
+    if (!response || response === 'Guest') {
+      return null;
+    }
     return response as LoggedUserResponse;
   } catch (error) {
     console.error('Error getting logged user:', error);

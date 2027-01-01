@@ -6,12 +6,18 @@ import type { Table, TableReservation } from '../lib/table-api';
 import { Badge } from '@ury/ui';
 import { TableShapeIcon } from './TableShapeIcon';
 import TableActionsMenu from './TableActionsMenu';
-import { formatReservationTime, isReservationLockWindowActive } from '../lib/table-utils';
+import { formatReservationTime, isReservationLockWindowActive, isTableAttentionNeeded } from '../lib/table-utils';
 import { t } from '../i18n';
+
+function formatTableInvoiceTime(timestamp: string | null): string {
+  const formatted = formatInvoiceTime(timestamp);
+  return formatted === 'No bill activity yet' ? 'Belum ada aktivitas tagihan' : formatted;
+}
 
 export const TABLE_STATE_STYLES = {
   available: 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-400',
   occupied: 'border-amber-400 bg-amber-50 text-amber-900',
+  attention: 'border-rose-500 bg-rose-50 text-rose-950',
   reserved: 'border-primary-400 bg-primary-50 text-primary-950 hover:border-primary-500',
   restricted: 'border-emerald-300 bg-emerald-50 text-emerald-900 opacity-60 cursor-not-allowed',
 } as const;
@@ -37,6 +43,7 @@ interface TableCardProps {
   isPrinting: boolean;
   onReserve?: () => void;
   isRestricted?: boolean;
+  tableAttention?: number;
 }
 
 const TableCard = ({
@@ -60,8 +67,10 @@ const TableCard = ({
   isPrinting,
   onReserve,
   isRestricted = false,
+  tableAttention = 0,
 }: TableCardProps) => {
   const isOccupied = table.occupied === 1;
+  const needsAttention = isTableAttentionNeeded(table, tableAttention);
   const isLockedByReservation =
     isReserved &&
     !!activeReservation &&
@@ -80,7 +89,9 @@ const TableCard = ({
       className={cn(
         'relative flex min-h-[15.5rem] flex-col rounded-lg border-2 bg-white p-4 transition-colors',
         isOccupied
-          ? TABLE_STATE_STYLES.occupied
+          ? needsAttention
+            ? TABLE_STATE_STYLES.attention
+            : TABLE_STATE_STYLES.occupied
           : isLockedByReservation
             ? cn(TABLE_STATE_STYLES.reserved, 'cursor-pointer hover:shadow-md')
             : isRestricted
@@ -99,7 +110,9 @@ const TableCard = ({
                 className={cn(
                   'h-5 w-5',
                   isOccupied
-                    ? 'text-amber-600'
+                    ? needsAttention
+                      ? 'text-rose-600'
+                      : 'text-amber-600'
                     : isLockedByReservation
                     ? 'text-primary-600'
                     : 'text-gray-600'
@@ -113,15 +126,15 @@ const TableCard = ({
           <div className="flex shrink-0 items-center gap-1">
             {isOccupied ? (
               <>
-                <Badge variant="warning" className="whitespace-nowrap">
-                  {t('tables.occupied')}
+                <Badge variant={needsAttention ? 'destructive' : 'warning'} className="whitespace-nowrap">
+                  {needsAttention ? t('tables.attention') : t('tables.occupied')}
                 </Badge>
                 {isLockedByReservation && (
                   <Badge
                     variant="outline"
                     className="whitespace-nowrap text-xs border-primary-200 bg-primary-100 text-primary-800 font-medium"
                   >
-                    Reserved
+                    Direservasi
                   </Badge>
                 )}
               </>
@@ -130,7 +143,7 @@ const TableCard = ({
                 variant="outline"
                 className="whitespace-nowrap text-xs border-primary-200 bg-primary-100 text-primary-800 font-medium"
               >
-                Reserved
+                Direservasi
               </Badge>
             ) : (
               <Badge variant="success" className="whitespace-nowrap">
@@ -175,7 +188,7 @@ const TableCard = ({
           </div>
           <div className="flex min-h-[1.25rem] items-center justify-between">
             <span className="font-medium">{t('tables.started_at')}</span>
-            <span>{isOccupied ? formatInvoiceTime(table.latest_invoice_time) : '—'}</span>
+            <span>{isOccupied ? formatTableInvoiceTime(table.latest_invoice_time) : '—'}</span>
           </div>
           {typeof table.no_of_seats === 'number' && (
             <div className="flex items-center justify-between">
@@ -188,14 +201,14 @@ const TableCard = ({
           )}
           {table.is_take_away === 1 && (
             <Badge variant="pending" className="mt-2">
-              Take away
+              Bawa pulang
             </Badge>
           )}
           {isLockedByReservation && (
             <div className="mt-2 flex items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1.5 text-xs font-medium text-primary-950">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary-600" />
               <span className="truncate">
-                Reserved for {formatReservationTime(activeReservation?.reserved_at)}
+                Direservasi untuk {formatReservationTime(activeReservation?.reserved_at)}
               </span>
             </div>
           )}
@@ -205,7 +218,7 @@ const TableCard = ({
       <div
         className={cn(
           'mt-auto flex min-h-[2.75rem] gap-2 border-t pt-3',
-          isOccupied ? 'border-amber-200' : 'border-transparent'
+          isOccupied ? (needsAttention ? 'border-rose-200' : 'border-amber-200') : 'border-transparent'
         )}
       >
         {isOccupied ? (
@@ -219,7 +232,7 @@ const TableCard = ({
               )}
             >
               <Eye className="h-3 w-3" />
-              Preview
+              Lihat
             </button>
             <button
               onClick={onPrint}
@@ -229,12 +242,12 @@ const TableCard = ({
               {isPrinting ? (
                 <>
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  Printing...
+                  Mencetak...
                 </>
               ) : (
                 <>
                   <Printer className="h-3 w-3" />
-                  Print
+                  Cetak
                 </>
               )}
             </button>

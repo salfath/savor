@@ -7,6 +7,7 @@ import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { DatePicker } from '../../components/setup/DatePicker';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { formatHourLabelId, REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface IntervalRow {
   interval_label: string;
@@ -33,11 +34,11 @@ interface TimeWiseSalesData {
 }
 
 const columns: DataTableColumn<IntervalRow>[] = [
-  { key: 'interval_label', header: 'Time Interval' },
-  { key: 'sales', header: 'Sales', render: (r) => formatCurrency(r.sales), align: 'right' },
-  { key: 'bills', header: 'Bills', align: 'right' },
-  { key: 'pct_of_daily_total', header: '% of Day', render: (r) => `${r.pct_of_daily_total}%`, align: 'right' },
-  { key: 'avg_transaction_value', header: 'Avg / Bill', render: (r) => formatCurrency(r.avg_transaction_value), align: 'right' },
+  { key: 'interval_label', header: 'Rentang waktu', render: (r) => formatHourLabelId(r.interval_label) },
+  { key: 'sales', header: 'Penjualan', render: (r) => formatCurrency(r.sales), align: 'right' },
+  { key: 'bills', header: 'Tagihan', align: 'right' },
+  { key: 'pct_of_daily_total', header: '% dari hari', render: (r) => `${r.pct_of_daily_total}%`, align: 'right' },
+  { key: 'avg_transaction_value', header: 'Rata-rata / tagihan', render: (r) => formatCurrency(r.avg_transaction_value), align: 'right' },
 ];
 
 const BUCKET_OPTIONS = [1, 2, 4];
@@ -62,7 +63,7 @@ export function TimeWiseSales() {
       });
       setData(res.message ?? (res as unknown as TimeWiseSalesData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -76,9 +77,9 @@ export function TimeWiseSales() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Time Wise Sales</h1>
+          <h1 className="text-xl font-semibold">Penjualan per jam</h1>
           <p className="text-sm text-muted-foreground">
-            Sales by time of day {activeBranchId === 'all' ? '· All Branches' : ''}
+            Penjualan menurut jam {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -89,7 +90,7 @@ export function TimeWiseSales() {
               onChange={(_, val) => setBucketSize(Number(val))}
               options={BUCKET_OPTIONS.map((b) => ({
                 value: String(b),
-                label: `${b}-hour buckets`,
+                label: `Kelompok ${b} jam`,
               }))}
               strict
             />
@@ -111,24 +112,24 @@ export function TimeWiseSales() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Total Sales"
+              label="Total penjualan"
               value={formatCurrency(data.summary.total_sales)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
-            <StatCard label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
+            <StatCard label="Jumlah tagihan" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
             <StatCard
-              label="Avg / Bill"
+              label="Rata-rata / tagihan"
               value={formatCurrency(data.summary.avg_sale_per_bill)}
               icon={<TrendingUp className="w-4 h-4" />}
             />
             <StatCard
-              label="Peak Interval"
-              value={data.summary.peak_interval ?? '—'}
+              label="Jam puncak"
+              value={data.summary.peak_interval ? formatHourLabelId(data.summary.peak_interval) : '—'}
               delta={
                 data.summary.peak_interval
                   ? { value: formatCurrency(data.summary.peak_interval_sales), direction: 'up' }
@@ -139,14 +140,14 @@ export function TimeWiseSales() {
           </div>
 
           <BarChartCard
-            title="Sales by Time of Day"
-            data={data.intervals}
+            title="Penjualan menurut jam"
+            data={data.intervals.map((row) => ({ ...row, interval_label: formatHourLabelId(row.interval_label) }))}
             xKey="interval_label"
             yKeys={['sales']}
-            labels={{ sales: 'Sales' }}
+            labels={{ sales: 'Penjualan' }}
           />
 
-          <DataTable columns={columns} rows={data.intervals} isLoading={isLoading} />
+          <DataTable columns={columns} rows={data.intervals} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
         </>
       ) : null}
     </div>

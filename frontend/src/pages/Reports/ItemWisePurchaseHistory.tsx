@@ -6,6 +6,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface PurchaseItemRow {
   item_code: string;
@@ -23,12 +24,12 @@ interface ItemWisePurchaseHistoryData {
 }
 
 const columns: DataTableColumn<PurchaseItemRow>[] = [
-  { key: 'item_name', header: 'Item' },
-  { key: 'qty', header: 'Qty Purchased', align: 'right' },
-  { key: 'avg_rate', header: 'Avg Rate', render: (r) => formatCurrency(r.avg_rate), align: 'right' },
-  { key: 'amount', header: 'Total Spend', render: (r) => formatCurrency(r.amount), align: 'right' },
-  { key: 'purchase_count', header: '# Purchases', align: 'right' },
-  { key: 'supplier_count', header: '# Suppliers', align: 'right' },
+  { key: 'item_name', header: 'Bahan' },
+  { key: 'qty', header: 'Jumlah dibeli', align: 'right' },
+  { key: 'avg_rate', header: 'Harga rata-rata', render: (r) => formatCurrency(r.avg_rate), align: 'right' },
+  { key: 'amount', header: 'Total belanja', render: (r) => formatCurrency(r.amount), align: 'right' },
+  { key: 'purchase_count', header: 'Jumlah pembelian', align: 'right' },
+  { key: 'supplier_count', header: 'Jumlah pemasok', align: 'right' },
 ];
 
 export function ItemWisePurchaseHistory() {
@@ -52,7 +53,7 @@ export function ItemWisePurchaseHistory() {
       );
       setData(res.message ?? (res as unknown as ItemWisePurchaseHistoryData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -66,9 +67,9 @@ export function ItemWisePurchaseHistory() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Item-wise Purchase History</h1>
+          <h1 className="text-xl font-semibold">Riwayat pembelian per bahan</h1>
           <p className="text-sm text-muted-foreground">
-            Procurement by item {activeBranchId === 'all' ? '· All Branches' : ''}
+            Pengadaan per bahan {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -82,9 +83,9 @@ export function ItemWisePurchaseHistory() {
 
       {data && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <StatCard label="Total Qty Purchased" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
+          <StatCard label="Jumlah dibeli" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
           <StatCard
-            label="Total Spend"
+            label="Total belanja"
             value={formatCurrency(data.summary.total_amount)}
             icon={<IndianRupee className="w-4 h-4" />}
           />
@@ -95,7 +96,7 @@ export function ItemWisePurchaseHistory() {
         columns={columns}
         rows={data?.items ?? []}
         isLoading={isLoading}
-        emptyMessage="No purchase records in this range — Purchase Invoices are created via standard ERPNext Desk, not a URY-specific workflow, so this may legitimately be sparse."
+        emptyMessage="Belum ada catatan pembelian pada rentang ini."
       />
     </div>
   );

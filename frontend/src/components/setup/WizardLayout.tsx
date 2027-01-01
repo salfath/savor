@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Button } from '@ury/ui';
 import { Check } from 'lucide-react';
-import uryLogo from '../../../Public/photo_2026-08-19_13-24-09.jpg';
+const uryLogo = '/assets/ury/savor/logo.svg';
 
 interface WizardLayoutProps {
   step: 1 | 2;
@@ -22,7 +22,7 @@ export function WizardLayout({
   children,
   onNext,
   onPrev,
-  nextLabel = 'Next',
+  nextLabel = 'Lanjut',
   isNextDisabled,
   isNextLoading,
   secondaryAction,
@@ -35,15 +35,15 @@ export function WizardLayout({
       <header className="w-full border-b border-border bg-card">
         <div className={`${SHELL_WIDTH} h-16 flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-3">
-            <img src={uryLogo} alt="URY Logo" className="h-7 w-auto" />
-            <span className="text-sm font-semibold text-foreground leading-none">Let's get your restaurant ready</span>
+            <img src={uryLogo} alt="Savor" className="h-9 w-auto" />
+            <span className="text-sm font-semibold text-foreground leading-none">Mari siapkan restoran Anda</span>
           </div>
 
           {/* 2-step breadcrumb (Setup, Configure) */}
           <div className="hidden sm:flex items-center gap-2">
-            <BreadcrumbStep label="Setup" state={step === 1 ? 'active' : 'done'} />
+            <BreadcrumbStep label="Pengaturan" stepNumber={1} state={step === 1 ? 'active' : 'done'} />
             <div className={`w-8 h-px ${step === 2 ? 'bg-primary' : 'bg-border'}`} />
-            <BreadcrumbStep label="Configure" state={step === 2 ? 'active' : 'upcoming'} />
+            <BreadcrumbStep label="Konfigurasi" stepNumber={2} state={step === 2 ? 'active' : 'upcoming'} />
           </div>
         </div>
       </header>
@@ -59,7 +59,7 @@ export function WizardLayout({
           <div className="flex items-center h-full">
             {step === 2 && onPrev && (
               <Button variant="outline" onClick={onPrev}>
-                Previous
+                Sebelumnya
               </Button>
             )}
           </div>
@@ -67,18 +67,18 @@ export function WizardLayout({
           <div className="flex items-center gap-4 h-full">
             {secondaryAction}
             <Button variant="default" onClick={onNext} disabled={isNextDisabled || isNextLoading} className="px-6">
-              {isNextLoading ? 'Working...' : nextLabel}
+              {isNextLoading ? 'Memproses...' : nextLabel}
             </Button>
           </div>
         </div>
       </footer>
 
-      <div className="py-3 text-center text-xs text-muted-foreground">URY · {version}</div>
+      <div className="py-3 text-center text-xs text-muted-foreground">Savor · {version}</div>
     </div>
   );
 }
 
-function BreadcrumbStep({ label, state }: { label: string; state: 'active' | 'done' | 'upcoming' }) {
+function BreadcrumbStep({ label, stepNumber, state }: { label: string; stepNumber: number; state: 'active' | 'done' | 'upcoming' }) {
   return (
     <div className="flex items-center gap-2">
       {state === 'done' ? (
@@ -91,7 +91,7 @@ function BreadcrumbStep({ label, state }: { label: string; state: 'active' | 'do
             state === 'active' ? 'bg-primary text-white ring-4 ring-primary/15' : 'bg-muted text-muted-foreground'
           }`}
         >
-          {label === 'Setup' ? 1 : 2}
+          {stepNumber}
         </div>
       )}
       <span className={`text-sm ${state === 'active' ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>

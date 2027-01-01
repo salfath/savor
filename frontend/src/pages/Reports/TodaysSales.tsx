@@ -5,6 +5,7 @@ import { Receipt, IndianRupee, Percent, Sigma, Equal, BadgePercent } from 'lucid
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
 import { DatePicker } from '../../components/setup/DatePicker';
+import { formatWeekdayId, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface TodaySalesData {
   branch: string | null;
@@ -38,7 +39,7 @@ export function TodaysSales() {
       });
       setData(res.message ?? (res as unknown as TodaySalesData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -60,10 +61,10 @@ export function TodaysSales() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Today's Sales</h1>
+          <h1 className="text-xl font-semibold">Penjualan hari ini</h1>
           <p className="text-sm text-muted-foreground">
-            {data ? `${data.day_of_week}, ${data.query_date}` : 'Live sales snapshot'}
-            {activeBranchId === 'all' ? ' · All Branches' : ''}
+            {data ? `${formatWeekdayId(data.day_of_week)}, ${data.query_date}` : 'Ringkasan penjualan langsung'}
+            {activeBranchId === 'all' ? ' · Semua cabang' : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -76,7 +77,7 @@ export function TodaysSales() {
           />
           {data && (
             <span className="text-xs text-muted-foreground">
-              Updated {new Date(data.last_updated_at).toLocaleTimeString()}
+              Diperbarui {new Date(data.last_updated_at).toLocaleTimeString('id-ID')}
             </span>
           )}
         </div>
@@ -89,38 +90,38 @@ export function TodaysSales() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : data ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <StatCard label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
+          <StatCard label="Jumlah tagihan" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
           <StatCard
-            label="Item Total"
+            label="Total menu"
             value={formatCurrency(data.item_total)}
             icon={<IndianRupee className="w-4 h-4" />}
           />
           <StatCard
-            label="Total Taxes & Charges"
+            label="Total pajak dan biaya"
             value={formatCurrency(data.total_taxes_and_charges)}
             icon={<Percent className="w-4 h-4" />}
           />
           <StatCard
-            label="Grand Total"
+            label="Total akhir"
             value={formatCurrency(data.grand_total)}
             icon={<Sigma className="w-4 h-4" />}
             className="border-primary-200"
           />
           <StatCard
-            label="Round Off"
+            label="Pembulatan"
             value={formatCurrency(data.round_off)}
             icon={<Equal className="w-4 h-4" />}
           />
           <StatCard
-            label="Cash Discounts"
+            label="Diskon tunai"
             value={formatCurrency(data.cash_discounts)}
             icon={<BadgePercent className="w-4 h-4" />}
             delta={
               data.cash_discounts !== 0
-                ? { value: data.cash_discounts < 0 ? 'given away' : 'owed to house', direction: data.cash_discounts < 0 ? 'down' : 'up' }
+                ? { value: data.cash_discounts < 0 ? 'diberikan' : 'menjadi milik rumah makan', direction: data.cash_discounts < 0 ? 'down' : 'up' }
                 : undefined
             }
           />

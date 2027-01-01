@@ -6,7 +6,6 @@ import {
   endOfWeek,
   startOfMonth,
   endOfMonth,
-  format,
 } from 'date-fns';
 
 export interface DateRangeValue {
@@ -26,11 +25,17 @@ interface DatePickerProps {
 }
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
 
-const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function formatRangeDate(date: Date) {
+  return `${date.getDate()} ${MONTH_SHORT[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+const WEEKDAYS = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
 
 function useDropdownPosition(
   isOpen: boolean,
@@ -347,7 +352,7 @@ export function DatePicker({
               onClick={handleTodayClick}
               className="text-sm font-medium text-gray-700 hover:text-primary transition-colors"
             >
-              Today
+              Hari ini
             </button>
           </div>
         </div>
@@ -413,21 +418,21 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
 
   const presets = [
     {
-      label: 'Today',
+      label: 'Hari ini',
       getRange: (): DateRangeValue => {
         const today = new Date();
         return { from: startOfDay(today), to: endOfDay(today) };
       },
     },
     {
-      label: 'This Week',
+      label: 'Minggu ini',
       getRange: (): DateRangeValue => {
         const today = new Date();
         return { from: startOfWeek(today), to: endOfWeek(today) };
       },
     },
     {
-      label: 'This Month',
+      label: 'Bulan ini',
       getRange: (): DateRangeValue => {
         const today = new Date();
         return { from: startOfMonth(today), to: endOfMonth(today) };
@@ -509,7 +514,7 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
     }
   };
 
-  const labelText = `${format(value.from, 'MMM d, yyyy')} - ${format(value.to, 'MMM d, yyyy')}`;
+  const labelText = `${formatRangeDate(value.from)} - ${formatRangeDate(value.to)}`;
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className ?? ''}`}>

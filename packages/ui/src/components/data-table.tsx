@@ -20,7 +20,7 @@ export function DataTable<T>({
   columns,
   rows,
   isLoading,
-  emptyMessage = "No results found.",
+  emptyMessage = "Tidak ada data.",
   className,
 }: DataTableProps<T>) {
   return (
@@ -45,7 +45,7 @@ export function DataTable<T>({
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="p-8 text-center text-muted-foreground">
-                Loading…
+                Memuat…
               </td>
             </tr>
           ) : rows.length === 0 ? (

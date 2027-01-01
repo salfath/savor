@@ -1,0 +1,137 @@
+:root {
+  --savor-ink: #1c1410;
+  --savor-muted: #6d5c52;
+  --savor-cream: #f7f1ea;
+  --savor-paper: #fffaf5;
+  --savor-line: #eadfd4;
+  --savor-copper: #c45c26;
+  --savor-copper-dark: #9a4318;
+  --savor-olive: #3f5344;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body.savor-site {
+  font-family: Outfit, "Segoe UI", sans-serif;
+  color: var(--savor-ink);
+  background: var(--savor-cream);
+}
+a { color: inherit; }
+.savor-wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+.savor-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 0;
+}
+.savor-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.savor-brand img { height: 40px; width: auto; }
+.savor-brand img[src$="icon.png"] { width: 40px; height: 40px; border-radius: 10px; }
+.savor-brand span { font-family: Fraunces, Georgia, serif; font-size: 22px; }
+.savor-login-aside .savor-brand span { color: #f7f1ea; }
+.savor-nav-links { display: flex; gap: 22px; align-items: center; }
+.savor-nav-links a { text-decoration: none; color: var(--savor-muted); font-size: 15px; }
+.savor-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; padding: 12px 20px;
+  background: var(--savor-copper); color: #fff; text-decoration: none;
+  font: 600 15px Outfit, sans-serif; cursor: pointer;
+}
+.savor-btn:hover { background: var(--savor-copper-dark); }
+.savor-btn.ghost {
+  background: transparent; color: var(--savor-ink);
+  border: 1px solid var(--savor-line);
+}
+.savor-hero {
+  display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px;
+  align-items: center; padding: 36px 0 72px;
+}
+.savor-kicker {
+  color: var(--savor-copper); font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; font-size: 12px; margin: 0 0 14px;
+}
+.savor-hero h1 {
+  font-family: Fraunces, Georgia, serif; font-weight: 560;
+  font-size: clamp(42px, 6vw, 72px); line-height: 0.98; margin: 0 0 18px;
+}
+.savor-hero p { font-size: 18px; line-height: 1.6; color: var(--savor-muted); margin: 0 0 28px; max-width: 34rem; }
+.savor-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.savor-stage {
+  background: #241a16; color: #f7f1ea; border-radius: 28px; padding: 22px;
+  box-shadow: 0 30px 80px rgba(28, 20, 16, 0.18); min-height: 420px;
+}
+.savor-stage-top { display: flex; justify-content: space-between; color: #d7c4b6; font-size: 13px; margin-bottom: 18px; }
+.savor-tables { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.savor-table {
+  border-radius: 16px; padding: 14px; background: #31241e; min-height: 84px;
+}
+.savor-table strong { display: block; font-size: 15px; }
+.savor-table span { color: #d7c4b6; font-size: 12px; }
+.savor-table.busy { background: #c45c26; }
+.savor-table.ready { background: #3f5344; }
+.savor-ticket {
+  margin-top: 14px; background: #fffaf5; color: #1c1410; border-radius: 16px; padding: 14px 16px;
+}
+.savor-ticket div { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; }
+.savor-section { padding: 28px 0 72px; }
+.savor-section h2 {
+  font-family: Fraunces, Georgia, serif; font-size: 36px; margin: 0 0 10px;
+}
+.savor-section > p { color: var(--savor-muted); margin: 0 0 28px; }
+.savor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.savor-card {
+  background: var(--savor-paper); border: 1px solid var(--savor-line);
+  border-radius: 22px; padding: 22px;
+}
+.savor-card h3 { margin: 0 0 8px; font-size: 20px; }
+.savor-card p { margin: 0; color: var(--savor-muted); line-height: 1.55; }
+.savor-footer {
+  border-top: 1px solid var(--savor-line); padding: 22px 0 36px;
+  color: var(--savor-muted); display: flex; justify-content: space-between; gap: 12px;
+}
+.savor-login {
+  min-height: 100vh; display: grid; grid-template-columns: 1.1fr 0.9fr;
+}
+.savor-login-aside {
+  background: #241a16; color: #f7f1ea; padding: 48px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.savor-login-aside h1 {
+  font-family: Fraunces, Georgia, serif; font-size: 52px; line-height: 1; margin: 24px 0 12px;
+}
+.savor-login-panel {
+  display: flex; align-items: center; justify-content: center; padding: 32px;
+}
+.savor-login-card { width: min(420px, 100%); }
+.savor-login-card h2 { font-family: Fraunces, Georgia, serif; font-size: 34px; margin: 0 0 8px; }
+.savor-login-card p { color: var(--savor-muted); margin: 0 0 24px; }
+.savor-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.savor-field label { font-size: 14px; font-weight: 600; }
+.savor-field input {
+  border: 1px solid var(--savor-line); border-radius: 14px; padding: 13px 14px;
+  font: 15px Outfit, sans-serif; background: #fff;
+}
+.savor-password { position: relative; }
+.savor-password input { width: 100%; padding-right: 52px; }
+.savor-password-toggle {
+  position: absolute; top: 0; right: 0; height: 100%; width: 46px;
+  border: 0; background: transparent; color: #6d5c52; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.savor-password-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.savor-password-toggle .icon-hide { display: none; }
+.savor-password-toggle.is-visible .icon-show { display: none; }
+.savor-password-toggle.is-visible .icon-hide { display: block; }
+.savor-password-toggle:focus-visible { outline: 2px solid var(--savor-copper); outline-offset: -4px; border-radius: 12px; }
+.savor-error { color: #9a3412; min-height: 20px; font-size: 14px; margin: 0 0 12px; }
+.savor-hub { padding: 28px 0 64px; }
+.savor-hub h1 { font-family: Fraunces, Georgia, serif; font-size: 42px; margin: 8px 0; }
+.savor-hub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 28px; }
+.savor-hub a.savor-card { text-decoration: none; display: block; }
+.savor-hub a.savor-card:hover { border-color: var(--savor-copper); }
+@media (max-width: 860px) {
+  .savor-hero, .savor-grid, .savor-login, .savor-hub-grid { grid-template-columns: 1fr; }
+  .savor-hero { gap: 28px; padding-top: 12px; }
+  .savor-hero h1 { font-size: 42px; }
+  .savor-stage { min-height: 0; }
+  .savor-login-aside { min-height: 220px; padding: 28px; }
+  .savor-nav-links a:not(.savor-btn) { display: none; }
+}

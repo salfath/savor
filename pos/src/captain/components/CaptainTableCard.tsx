@@ -4,6 +4,7 @@ import { Badge } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
 import type { Table } from '../../lib/table-api';
 import type { ActiveTableOrder } from '../lib/captain-table-api';
+import { isTableAttentionNeeded } from '../../lib/table-utils';
 
 export type CaptainTableOwnership = 'free' | 'mine' | 'other' | 'occupied-unknown';
 
@@ -14,6 +15,7 @@ export interface CaptainTableCardProps {
   ownerName?: string;
   /** Names of other tables merged into this one's cluster (excludes `table.name` itself). */
   mergePartners?: string[];
+  tableAttention?: number;
   onTap: () => void;
 }
 
@@ -23,11 +25,11 @@ const elapsedLabel = (isoTimestamp: string | null): string | null => {
   if (Number.isNaN(started)) return null;
 
   const minutes = Math.max(0, Math.round((Date.now() - started) / 60000));
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) return 'baru saja';
+  if (minutes < 60) return `${minutes} mnt`;
   const hours = Math.floor(minutes / 60);
   const remainder = minutes % 60;
-  return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+  return remainder ? `${hours} jam ${remainder} mnt` : `${hours} jam`;
 };
 
 /**
@@ -37,9 +39,8 @@ const elapsedLabel = (isoTimestamp: string | null): string | null => {
  * target, per PLAN.md §5/§6.
  *
  * Visual states implemented: Free, Mine, Occupied-by-another-Captain,
- * Billed/locked, Merged. "Attention" is intentionally not implemented — see
- * report; the data it would need (a time threshold) isn't exposed by
- * `get_captain_context()` today.
+ * Billed/locked, Merged, and Attention when the bill age exceeds
+ * `table_attention_time`.
  */
 const CaptainTableCard = ({
   table,
@@ -47,38 +48,46 @@ const CaptainTableCard = ({
   ownership,
   ownerName,
   mergePartners,
+  tableAttention = 0,
   onTap,
 }: CaptainTableCardProps) => {
   const isOccupied = table.occupied === 1;
   const isBilled = Boolean(order?.invoicePrinted);
   const hasMergePartners = Boolean(mergePartners && mergePartners.length > 0);
   const elapsed = isOccupied ? elapsedLabel(table.latest_invoice_time) : null;
+  const needsAttention = isTableAttentionNeeded(table, tableAttention);
 
-  const colorClasses = isBilled
-    ? 'border-slate-400 bg-slate-100 text-slate-900'
-    : ownership === 'mine'
-      ? 'border-sky-400 bg-sky-50 text-sky-900'
-      : ownership === 'free'
-        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-        : 'border-amber-400 bg-amber-50 text-amber-900';
+  const colorClasses = needsAttention
+    ? 'border-rose-500 bg-rose-50 text-rose-950'
+    : isBilled
+      ? 'border-slate-400 bg-slate-100 text-slate-900'
+      : ownership === 'mine'
+        ? 'border-sky-400 bg-sky-50 text-sky-900'
+        : ownership === 'free'
+          ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+          : 'border-amber-400 bg-amber-50 text-amber-900';
 
-  const statusLabel = isBilled
-    ? 'Billed'
-    : ownership === 'mine'
-      ? 'Mine'
-      : ownership === 'free'
-        ? 'Free'
-        : ownerName
-          ? ownerName
-          : 'Occupied';
+  const statusLabel = needsAttention
+    ? 'Perhatian'
+    : isBilled
+      ? 'Sudah ditagih'
+      : ownership === 'mine'
+        ? 'Meja saya'
+        : ownership === 'free'
+          ? 'Kosong'
+          : ownerName
+            ? ownerName
+            : 'Terisi';
 
-  const statusBadgeVariant = isBilled
-    ? 'secondary'
-    : ownership === 'mine'
-      ? 'info'
-      : ownership === 'free'
-        ? 'success'
-        : 'warning';
+  const statusBadgeVariant = needsAttention
+    ? 'destructive'
+    : isBilled
+      ? 'secondary'
+      : ownership === 'mine'
+        ? 'info'
+        : ownership === 'free'
+          ? 'success'
+          : 'warning';
 
   return (
     <button
@@ -93,13 +102,13 @@ const CaptainTableCard = ({
         <span className="truncate text-lg font-bold" title={table.name}>
           {table.name}
         </span>
-        {isBilled && <Lock className="h-4 w-4 shrink-0" aria-label="Billed / locked" />}
+        {isBilled && <Lock className="h-4 w-4 shrink-0" aria-label="Sudah ditagih / terkunci" />}
       </div>
 
       {hasMergePartners && (
         <span
           className="mt-0.5 truncate text-xs font-medium opacity-80"
-          title={`Merged with ${mergePartners!.join(', ')}`}
+          title={`Digabung dengan ${mergePartners!.join(', ')}`}
         >
           + {mergePartners!.join(', ')}
         </span>

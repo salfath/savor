@@ -65,6 +65,18 @@ const POSOpeningDialog = ({
       title: t('errors.posOpening.permission_denied'),
       description: t('pos.opening.contact_manager'),
     },
+    cashierSessionRequired: {
+      icon: <UserX className="h-8 w-8 text-amber-600" />,
+      iconBg: 'bg-amber-100',
+      iconColor: 'text-amber-600',
+      title: t('pos.opening.cashier_session_required_title'),
+      description: t('pos.opening.cashier_session_required'),
+      primaryAction: {
+        label: t('pos.opening.retry'),
+        icon: <RefreshCw className="w-5 h-5 mr-2" />,
+        onClick: onRetry,
+      },
+    },
     dailyClosePending: {
       icon: <CalendarX className="h-8 w-8 text-orange-600" />,
       iconBg: 'bg-orange-100',

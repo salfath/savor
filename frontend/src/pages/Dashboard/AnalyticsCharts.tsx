@@ -20,7 +20,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
   })) || [];
 
   const maxTrendSales = Math.max(...trendData.map(d => d.sales), 1);
-  const peakTrend = trendData.reduce((max, d) => d.sales > max.sales ? d : max, { time: 'No data', sales: 0 });
+  const peakTrend = trendData.reduce((max, d) => d.sales > max.sales ? d : max, { time: 'Tidak ada data', sales: 0 });
 
   // Hourly distribution data
   const hourlyData = chartsData?.hourly_sales?.map(d => ({
@@ -43,6 +43,15 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
   })) || [];
   const maxBranchRevenue = Math.max(...branchData.map(b => b.revenue), 1);
 
+  const displayPaymentMethod = (value?: string) => {
+    if (!value) return 'Tidak diketahui';
+    if (value === 'Cash') return 'Tunai';
+    if (value === 'Card' || value === 'Credit Card') return 'Kartu';
+    if (value === 'Debit Card') return 'Kartu debit';
+    if (value === 'Bank Transfer' || value === 'Wire Transfer') return 'Transfer bank';
+    return value;
+  };
+
   // Payment method distribution
   const colors = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
   const totalPayment = chartsData?.payment_methods?.reduce((sum, pm) => sum + (pm.total || 0), 0) || 0;
@@ -56,7 +65,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
     const dashOffset = (-currentOffset).toFixed(1);
     currentOffset += strokeVal;
     return {
-      type: pm.method || 'Unknown',
+      type: displayPaymentMethod(pm.method),
       percentage,
       amount,
       color,
@@ -68,6 +77,15 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
   // Order type distribution
   const totalOrdersCount = chartsData?.order_types?.reduce((sum, ot) => sum + (ot.count || 0), 0) || 0;
   let otOffset = 0;
+  const displayOrderType = (value?: string) => {
+    if (!value) return 'Tidak diketahui';
+    if (value === 'Dine In') return 'Makan di tempat';
+    if (value === 'Take Away' || value === 'Takeaway') return 'Bawa pulang';
+    if (value === 'Delivery') return 'Pengantaran';
+    if (value === 'Phone In') return 'Pesan telepon';
+    return value;
+  };
+
   const orderTypes = chartsData?.order_types?.map((ot, index) => {
     const count = ot.count || 0;
     const percentage = totalOrdersCount > 0 ? Math.round((count / totalOrdersCount) * 100) : 0;
@@ -77,7 +95,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
     const dashOffset = (-otOffset).toFixed(1);
     otOffset += strokeVal;
     return {
-      type: ot.order_type || 'Unknown',
+      type: displayOrderType(ot.order_type),
       percentage,
       count,
       color,
@@ -91,7 +109,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
   const topItems = chartsData?.top_items?.map((item, index) => ({
     rank: index + 1,
     name: item.item_name,
-    category: 'Sales Item',
+    category: 'Item penjualan',
     count: item.total_qty || 0,
     revenue: item.total_amount || 0,
     percentage: Math.round(((item.total_qty || 0) / maxTopQty) * 100)
@@ -127,22 +145,22 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
           <CardHeader className="p-0 pb-4">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-bold text-gray-900">Sales Trend</CardTitle>
-                <p className="text-xs text-gray-500 mt-1">Real-time revenue flow throughout operating hours</p>
+                <CardTitle className="text-lg font-bold text-gray-900">Tren penjualan</CardTitle>
+                <p className="text-xs text-gray-500 mt-1">Aliran pendapatan sepanjang jam operasional</p>
               </div>
               <Badge variant="outline" className="border-purple-200 bg-purple-50 text-purple-700 font-medium">
-                Peak: {peakTrend.time} ({formatCurrency(peakTrend.sales)})
+                Puncak: {peakTrend.time} ({formatCurrency(peakTrend.sales)})
               </Badge>
             </div>
           </CardHeader>
           <CardContent className="p-0 pt-2">
             {loading ? (
               <div className="h-64 flex items-center justify-center">
-                <Spinner className="w-6 h-6 text-primary" />
+                <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
               </div>
             ) : trendData.length === 0 ? (
               <div className="h-64 flex items-center justify-center border border-dashed border-gray-200 rounded-lg text-gray-400 text-xs">
-                No sales trend data available
+                Tidak ada data tren penjualan
               </div>
             ) : (
               <>
@@ -197,20 +215,20 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
           <CardHeader className="p-0 pb-4">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-bold text-gray-900">Peak Sales Distribution</CardTitle>
-                <p className="text-xs text-gray-500 mt-1">Hourly order volume density</p>
+                <CardTitle className="text-lg font-bold text-gray-900">Distribusi puncak penjualan</CardTitle>
+                <p className="text-xs text-gray-500 mt-1">Kepadatan volume pesanan per jam</p>
               </div>
-              <span className="text-xs font-semibold text-purple-600 bg-purple-50 px-2 py-1 rounded">Hourly Peak</span>
+              <span className="text-xs font-semibold text-purple-600 bg-purple-50 px-2 py-1 rounded">Puncak per jam</span>
             </div>
           </CardHeader>
           <CardContent className="p-0 pt-2">
             {loading ? (
               <div className="h-52 flex items-center justify-center">
-                <Spinner className="w-6 h-6 text-primary" />
+                <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
               </div>
             ) : hourlyDataWithPeak.length === 0 ? (
               <div className="h-52 flex items-center justify-center border border-dashed border-gray-200 rounded-lg text-gray-400 text-xs">
-                No hourly data available
+                Tidak ada data per jam
               </div>
             ) : (
               <div className="flex items-end justify-between gap-1 h-52 pt-4">
@@ -258,22 +276,22 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
         {/* Revenue by Branch Comparative Bar Chart */}
         <Card className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm lg:col-span-5">
           <CardHeader className="p-0 pb-4">
-            <CardTitle className="text-lg font-bold text-gray-900">Revenue by Branch</CardTitle>
-            <p className="text-xs text-gray-500 mt-1">Comparative performance across outlets</p>
+            <CardTitle className="text-lg font-bold text-gray-900">Pendapatan per cabang</CardTitle>
+            <p className="text-xs text-gray-500 mt-1">Perbandingan kinerja antar cabang</p>
           </CardHeader>
           <CardContent className="p-0 pt-2 space-y-4">
             {loading ? (
               <div className="py-8 flex items-center justify-center">
-                <Spinner className="w-6 h-6 text-primary" />
+                <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
               </div>
             ) : branchData.length === 0 ? (
               <div className="py-8 flex items-center justify-center border border-dashed border-gray-200 rounded-lg text-gray-400 text-xs">
-                No branch data available
+                Tidak ada data cabang
               </div>
             ) : (
               branchData.map((branch, i) => {
                 const widthPct = Math.round((branch.revenue / maxBranchRevenue) * 100);
-                const isSelected = selectedBranch === 'All Branches' || selectedBranch === branch.name;
+                const isSelected = selectedBranch === 'all' || selectedBranch === branch.name;
                 return (
                   <div key={i} className={`space-y-1.5 ${!isSelected ? 'opacity-40' : ''}`}>
                     <div className="flex items-center justify-between text-xs font-semibold">
@@ -287,7 +305,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
                       />
                     </div>
                     <div className="flex justify-between text-[11px] text-gray-400">
-                      <span>{branch.share}% total revenue</span>
+                      <span>{branch.share}% dari total pendapatan</span>
                     </div>
                   </div>
                 );
@@ -299,13 +317,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
         {/* Payment Method Distribution Donut Chart */}
         <Card className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm lg:col-span-3">
           <CardHeader className="p-0 pb-4">
-            <CardTitle className="text-lg font-bold text-gray-900">Payment Breakdown</CardTitle>
-            <p className="text-xs text-gray-500 mt-1">Collection by payment mode</p>
+            <CardTitle className="text-lg font-bold text-gray-900">Rincian pembayaran</CardTitle>
+            <p className="text-xs text-gray-500 mt-1">Penerimaan menurut metode pembayaran</p>
           </CardHeader>
           <CardContent className="p-0 pt-2 flex flex-col items-center">
             {loading ? (
               <div className="py-8 flex items-center justify-center">
-                <Spinner className="w-6 h-6 text-primary" />
+                <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
               </div>
             ) : paymentMethods.length === 0 ? (
               <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-xs gap-2">
@@ -314,7 +332,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
                     <circle cx="50" cy="50" r="38" fill="none" stroke="hsl(var(--gray-100))" strokeWidth="14" />
                   </svg>
                 </div>
-                <span>No data</span>
+                <span>Tidak ada data</span>
               </div>
             ) : (
               <>
@@ -363,13 +381,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
         {/* Order Type Distribution Donut Chart */}
         <Card className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm lg:col-span-4">
           <CardHeader className="p-0 pb-4">
-            <CardTitle className="text-lg font-bold text-gray-900">Order Type Split</CardTitle>
-            <p className="text-xs text-gray-500 mt-1">Dine In vs Takeaway vs Delivery</p>
+            <CardTitle className="text-lg font-bold text-gray-900">Pembagian jenis pesanan</CardTitle>
+            <p className="text-xs text-gray-500 mt-1">Makan di tempat vs bawa pulang vs pengantaran</p>
           </CardHeader>
           <CardContent className="p-0 pt-2 flex flex-col items-center">
             {loading ? (
               <div className="py-8 flex items-center justify-center">
-                <Spinner className="w-6 h-6 text-primary" />
+                <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
               </div>
             ) : orderTypes.length === 0 ? (
               <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-xs gap-2">
@@ -378,7 +396,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
                     <circle cx="50" cy="50" r="38" fill="none" stroke="hsl(var(--gray-100))" strokeWidth="14" />
                   </svg>
                 </div>
-                <span>No data</span>
+                <span>Tidak ada data</span>
               </div>
             ) : (
               <>
@@ -403,7 +421,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                     <span className="text-xl font-bold text-gray-900">{totalOrdersCount}</span>
-                    <span className="text-[10px] uppercase font-semibold text-gray-400">Total Orders</span>
+                    <span className="text-[10px] uppercase font-semibold text-gray-400">Total pesanan</span>
                   </div>
                 </div>
 
@@ -416,7 +434,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
                         <span className="font-semibold text-gray-800">{ot.type}</span>
                       </div>
                       <div className="text-right">
-                        <span className="font-bold text-gray-900 mr-2">{ot.count} orders</span>
+                        <span className="font-bold text-gray-900 mr-2">{ot.count} pesanan</span>
                         <span className="text-gray-500 font-medium">({ot.percentage}%)</span>
                       </div>
                     </div>
@@ -433,22 +451,22 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
         <CardHeader className="p-0 pb-4">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-lg font-bold text-gray-900">Top Selling Menu Items</CardTitle>
-              <p className="text-xs text-gray-500 mt-1">Highest grossing items ranked by order count & volume</p>
+              <CardTitle className="text-lg font-bold text-gray-900">Item menu terlaris</CardTitle>
+              <p className="text-xs text-gray-500 mt-1">Item dengan penjualan tertinggi berdasarkan jumlah pesanan</p>
             </div>
             <Badge variant="outline" className="border-purple-200 bg-purple-50 text-purple-700">
-              Ranked Top {topItems.length}
+              Peringkat {topItems.length} teratas
             </Badge>
           </div>
         </CardHeader>
         <CardContent className="p-0 pt-2">
           {loading ? (
             <div className="py-12 flex items-center justify-center">
-              <Spinner className="w-6 h-6 text-primary" />
+              <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
             </div>
           ) : topItems.length === 0 ? (
             <div className="py-12 flex items-center justify-center border border-dashed border-gray-200 rounded-lg text-gray-400 text-xs">
-              No top items data available
+              Tidak ada data item terlaris
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
@@ -479,8 +497,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ chartsData, lo
                       />
                     </div>
                     <div className="flex justify-between text-[11px] text-gray-400">
-                      <span>Category: {item.category}</span>
-                      <span>{item.count} items ordered</span>
+                      <span>Kategori: {item.category}</span>
+                      <span>{item.count} item dipesan</span>
                     </div>
                   </div>
                 </div>

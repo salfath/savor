@@ -2,25 +2,25 @@
   "fields": [
     {
       "id": "company_name",
-      "label": "Company Name",
+      "label": "Nama perusahaan",
       "type": "text",
-      "placeholder": "e.g. URY Restaurant",
+      "placeholder": "Contoh: Dapur Savor",
       "required": true,
       "validations": ["required", "minLength:3"],
       "triggers": ["company_abbr"]
     },
     {
       "id": "company_abbr",
-      "label": "Company Abbreviation",
+      "label": "Singkatan perusahaan",
       "type": "text",
-      "placeholder": "e.g. URY",
+      "placeholder": "Contoh: SVR",
       "required": true,
       "validations": ["required", "maxLength:5"],
-      "description": "Used as a short prefix for your invoice numbers. Auto-filled from your company name — edit if you'd like something different."
+      "description": "Dipakai sebagai awalan singkat nomor tagihan. Terisi otomatis dari nama perusahaan — ubah jika ingin yang berbeda."
     },
     {
       "id": "language",
-      "label": "Your Language",
+      "label": "Bahasa Anda",
       "type": "select",
       "optionsKey": "languages",
       "required": true,
@@ -28,7 +28,7 @@
     },
     {
       "id": "country",
-      "label": "Your Country",
+      "label": "Negara Anda",
       "type": "select",
       "optionsKey": "countries",
       "required": true,
@@ -37,7 +37,7 @@
     },
     {
       "id": "timezone",
-      "label": "Timezone",
+      "label": "Zona waktu",
       "type": "select",
       "optionsKey": "timezones",
       "required": true,
@@ -45,7 +45,7 @@
     },
     {
       "id": "currency",
-      "label": "Currency",
+      "label": "Mata uang",
       "type": "select",
       "optionsKey": "currencies",
       "required": true,
@@ -53,32 +53,32 @@
     },
     {
       "id": "chart_of_accounts",
-      "label": "Chart of Accounts",
+      "label": "Bagan akun",
       "type": "select",
       "optionsKey": "charts_of_accounts",
       "required": false,
       "validations": [],
-      "description": "A template for how your income and expenses get categorized. We've picked one for your country — you usually don't need to change this."
+      "description": "Templat pengelompokan pemasukan dan pengeluaran. Kami sudah memilihkan yang sesuai negara Anda — biasanya tidak perlu diubah."
     },
     {
       "id": "fy_start_date",
-      "label": "Financial Year Begins On",
+      "label": "Tahun buku dimulai pada",
       "type": "date",
       "required": true,
       "validations": ["required"],
-      "description": "When your financial year starts. Most businesses use the default for their country — change this only if your accountant asks you to."
+      "description": "Kapan tahun buku Anda dimulai. Kebanyakan usaha memakai bawaan negaranya — ubah hanya jika akuntan Anda meminta."
     }
   ],
   "installationTypes": [
     {
       "id": "minimal",
-      "title": "Minimal Installation",
-      "description": "We'll walk you through setting up your branch, tables, menu and user in a moment. (Recommended for first-time setup)."
+      "title": "Instalasi minimal",
+      "description": "Kami akan memandu pengaturan cabang, meja, menu, dan pengguna. (Disarankan untuk pengaturan pertama kali)."
     },
     {
       "id": "advanced",
-      "title": "Advanced Installation",
-      "description": "Skip the walkthrough and configure everything yourself in the full admin panel."
+      "title": "Instalasi lanjutan",
+      "description": "Lewati panduan dan atur semuanya sendiri di panel admin lengkap."
     }
   ]
 }

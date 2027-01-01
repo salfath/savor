@@ -7,6 +7,7 @@ import { DateRangeFilter, type DateRangeValue } from '../../components/reports/D
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface DayRow {
   date: string;
@@ -27,11 +28,11 @@ interface RepeatedCustomersData {
 }
 
 const columns: DataTableColumn<DayRow>[] = [
-  { key: 'date', header: 'Date' },
+  { key: 'date', header: 'Tanggal' },
   { key: 'total_customers', header: 'Total', align: 'right' },
-  { key: 'new_customers', header: 'New', align: 'right' },
-  { key: 'repeat_customers', header: 'Repeat', align: 'right' },
-  { key: 'repeat_rate_percent', header: 'Repeat Rate', render: (r) => `${r.repeat_rate_percent}%`, align: 'right' },
+  { key: 'new_customers', header: 'Baru', align: 'right' },
+  { key: 'repeat_customers', header: 'Berulang', align: 'right' },
+  { key: 'repeat_rate_percent', header: 'Tingkat berulang', render: (r) => `${r.repeat_rate_percent}%`, align: 'right' },
 ];
 
 export function RepeatedCustomers() {
@@ -56,7 +57,7 @@ export function RepeatedCustomers() {
       });
       setData(res.message ?? (res as unknown as RepeatedCustomersData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -70,9 +71,9 @@ export function RepeatedCustomers() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Repeated Customers</h1>
+          <h1 className="text-xl font-semibold">Pelanggan berulang</h1>
           <p className="text-sm text-muted-foreground">
-            New vs. repeat visits {activeBranchId === 'all' ? '· All Branches' : ''}
+            Kunjungan baru dan berulang {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -85,29 +86,29 @@ export function RepeatedCustomers() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Total Visits" value={data.summary.total_customers} icon={<Users className="w-4 h-4" />} />
-            <StatCard label="New Customers" value={data.summary.new_customers} icon={<UserPlus className="w-4 h-4" />} />
-            <StatCard label="Repeat Visits" value={data.summary.repeat_customers} icon={<Repeat className="w-4 h-4" />} />
+            <StatCard label="Jumlah kunjungan" value={data.summary.total_customers} icon={<Users className="w-4 h-4" />} />
+            <StatCard label="Pelanggan baru" value={data.summary.new_customers} icon={<UserPlus className="w-4 h-4" />} />
+            <StatCard label="Kunjungan berulang" value={data.summary.repeat_customers} icon={<Repeat className="w-4 h-4" />} />
             <StatCard
-              label="Avg Repeat Rate"
+              label="Rata-rata tingkat berulang"
               value={`${data.summary.avg_repeat_rate_percent}%`}
               icon={<Percent className="w-4 h-4" />}
             />
           </div>
 
           <BarChartCard
-            title="New vs Repeat Visits"
+            title="Kunjungan baru dan berulang"
             data={data.rows}
             xKey="date"
             yKeys={['new_customers', 'repeat_customers']}
-            labels={{ new_customers: 'New Customers', repeat_customers: 'Repeat Customers' }}
+            labels={{ new_customers: 'Pelanggan baru', repeat_customers: 'Pelanggan berulang' }}
           />
 
-          <DataTable columns={columns} rows={data.rows} isLoading={isLoading} />
+          <DataTable columns={columns} rows={data.rows} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
         </>
       ) : null}
     </div>

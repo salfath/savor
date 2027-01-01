@@ -156,7 +156,7 @@ export const ProductionUnitPage: React.FC = () => {
     e.preventDefault();
     const prodName = newUnit.production_unit_name.trim();
     if (!prodName) {
-      showToast.error('Production Unit Name is required');
+      showToast.error('Nama unit dapur wajib diisi');
       return;
     }
 
@@ -165,13 +165,13 @@ export const ProductionUnitPage: React.FC = () => {
       .filter(g => g);
 
     if (selectedGroups.length === 0) {
-      showToast.error('Please select at least one Item Group');
+      showToast.error('Pilih setidaknya satu kelompok item');
       return;
     }
 
     const hasDup = selectedGroups.some((group, idx) => selectedGroups.indexOf(group) !== idx);
     if (hasDup) {
-      showToast.error('Duplicate Item Groups are not allowed');
+      showToast.error('Kelompok item tidak boleh duplikat');
       return;
     }
 
@@ -187,7 +187,7 @@ export const ProductionUnitPage: React.FC = () => {
         item_groups: [...selectedGroups].sort(),
       };
       if (JSON.stringify(original) === JSON.stringify(current)) {
-        showToast.warning('No changes in document');
+        showToast.warning('Tidak ada perubahan pada dokumen');
         return;
       }
     }
@@ -221,10 +221,10 @@ export const ProductionUnitPage: React.FC = () => {
       }
       fetchUnits();
       setIsDrawerOpen(false);
-      showToast.success(`Production Unit ${editingUnit ? 'updated' : 'added'} successfully`);
+      showToast.success(editingUnit ? 'Unit dapur berhasil diperbarui' : 'Unit dapur berhasil ditambahkan');
     } catch (err: any) {
       console.error('Failed to save Production Unit', err);
-      let errorMessage = 'Failed to save Production Unit';
+      let errorMessage = 'Gagal menyimpan unit dapur';
       if (err._server_messages) {
         try {
           const messages = JSON.parse(err._server_messages);
@@ -253,29 +253,29 @@ export const ProductionUnitPage: React.FC = () => {
           className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Production Unit</span>
+          <span>Tambah unit dapur</span>
         </Button>
       </div>
 
       {loading ? (
         <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
+          <Spinner className="w-8 h-8 text-primary" message="Memuat..." />
         </div>
       ) : units.length === 0 ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <Factory className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Production Units Configured</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada unit dapur</h3>
           <p className="text-gray-500 mb-6 max-w-sm">
-            Add production units to organize kitchen routing for item groups.
+            Tambahkan unit dapur untuk mengatur rute masakan berdasarkan kelompok item.
           </p>
           <Button
             onClick={openAddDrawer}
             className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Production Unit</span>
+            <span>Tambah unit dapur</span>
           </Button>
         </Card>
       ) : (
@@ -283,10 +283,10 @@ export const ProductionUnitPage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">Production Unit</th>
-                <th className="px-6 py-4">Branch</th>
-                <th className="px-6 py-4">Item Groups</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">Unit dapur</th>
+                <th className="px-6 py-4">Cabang</th>
+                <th className="px-6 py-4">Kelompok item</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -300,7 +300,7 @@ export const ProductionUnitPage: React.FC = () => {
                 return (
                   <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
                     <td className="px-6 py-4 font-semibold text-gray-900">{unit.production || unit.production_unit_name || unit.name}</td>
-                    <td className="px-6 py-4">{unit.branch || 'Main'}</td>
+                    <td className="px-6 py-4">{unit.branch || 'Utama'}</td>
                     <td className="px-6 py-4">{itemGroupsStr || '-'}</td>
                     <td className="px-6 py-4 text-right">
                       <Button
@@ -308,7 +308,7 @@ export const ProductionUnitPage: React.FC = () => {
                         size="sm"
                         onClick={() => openEditDrawer(unit)}
                         className="text-gray-500 hover:text-primary"
-                        title="Edit Production Unit"
+                        title="Ubah unit dapur"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>
@@ -325,31 +325,31 @@ export const ProductionUnitPage: React.FC = () => {
       <SideDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        title={editingUnit ? 'Edit Production Unit' : 'Add Production Unit'}
+        title={editingUnit ? 'Ubah unit dapur' : 'Tambah unit dapur'}
       >
         <form onSubmit={handleSaveUnit} className="space-y-5 text-sm">
           <div>
             <label className="block font-semibold text-gray-700 mb-1.5">
-              Production Unit Name <span className="text-red-500">*</span>
+              Nama unit dapur <span className="text-red-500">*</span>
             </label>
             <Input
               value={newUnit.production_unit_name}
               onChange={(e) => setNewUnit({ ...newUnit, production_unit_name: e.target.value })}
               required
-              placeholder="e.g. Main Kitchen, Bar"
+              placeholder="mis. Dapur utama, Bar"
             />
           </div>
 
           <div>
             <label className="block font-semibold text-gray-700 mb-1.5">
-              Branch <span className="text-red-500">*</span>
+              Cabang <span className="text-red-500">*</span>
             </label>
             <SearchableSelect
               id="branch"
               value={newUnit.branch}
               onChange={(_, val) => setNewUnit({ ...newUnit, branch: val })}
               options={branches.map(b => ({ value: b.name, label: b.name }))}
-              placeholder="Select Branch..."
+              placeholder="Pilih cabang..."
             />
           </div>
 
@@ -357,7 +357,7 @@ export const ProductionUnitPage: React.FC = () => {
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
               <label className="block font-semibold text-gray-700 text-sm">
-                Item Groups <span className="text-red-500">*</span>
+                Kelompok item <span className="text-red-500">*</span>
               </label>
             </div>
 
@@ -383,11 +383,11 @@ export const ProductionUnitPage: React.FC = () => {
                         id={`item-group-${index}`}
                         value={row.item_group}
                         options={filteredOptions}
-                        placeholder="Select Item Group..."
+                        placeholder="Pilih kelompok item..."
                         onChange={(_, value) => {
                           const isDup = itemGroupRows.some((r, rIdx) => r.item_group === value && rIdx !== index);
                           if (isDup) {
-                            showToast.error('This Item Group is already selected');
+                            showToast.error('Kelompok item ini sudah dipilih');
                             return;
                           }
                           const updatedRows = [...itemGroupRows];
@@ -405,7 +405,7 @@ export const ProductionUnitPage: React.FC = () => {
                           setItemGroupRows(itemGroupRows.filter((_, idx) => idx !== index));
                         }}
                         className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 h-auto shrink-0"
-                        title="Delete Row"
+                        title="Hapus baris"
                       >
                         <Trash2 className="w-5 h-5" />
                       </Button>
@@ -424,7 +424,7 @@ export const ProductionUnitPage: React.FC = () => {
               className="w-full py-2 border-dashed border-primary text-primary hover:bg-primary/5 flex items-center justify-center gap-1.5 text-xs font-semibold mt-2"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Item Group</span>
+              <span>Tambah kelompok item</span>
             </Button>
           </div>
 
@@ -436,14 +436,14 @@ export const ProductionUnitPage: React.FC = () => {
               disabled={saving}
               className="font-semibold"
             >
-              Cancel
+              Batal
             </Button>
             <Button
               type="submit"
               disabled={saving}
               className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span>{editingUnit ? 'Save Changes' : 'Save Unit'}</span>
+              <span>{editingUnit ? 'Simpan perubahan' : 'Simpan unit'}</span>
             </Button>
           </div>
         </form>

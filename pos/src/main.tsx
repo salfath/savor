@@ -5,7 +5,7 @@ import App from './App.tsx'
 import { initI18n } from './i18n'
 import { initPrinting } from '@ury/core'
 
-initPrinting({ signKey: '' })
+initPrinting()
 
 initI18n().then(() => {
   createRoot(document.getElementById('root')!).render(

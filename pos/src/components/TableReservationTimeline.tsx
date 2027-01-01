@@ -214,27 +214,27 @@ export default function TableReservationTimeline({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'Confirmed':
-        return <Badge variant="success">Confirmed</Badge>;
+        return <Badge variant="success">Dikonfirmasi</Badge>;
       case 'Active':
-        return <Badge variant="warning">Active</Badge>;
+        return <Badge variant="warning">Aktif</Badge>;
       case 'Requested':
-        return <Badge variant="outline">Requested</Badge>;
+        return <Badge variant="outline">Diminta</Badge>;
       case 'Completed':
-        return <Badge variant="completed">Completed</Badge>;
+        return <Badge variant="completed">Selesai</Badge>;
       case 'Cancelled':
       case 'Canceled':
-        return <Badge variant="cancelled">Cancelled</Badge>;
+        return <Badge variant="cancelled">Dibatalkan</Badge>;
       case 'No Show':
-        return <Badge variant="noshow">No Show</Badge>;
+        return <Badge variant="noshow">Tidak hadir</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="outline">{status === 'Canceled' ? 'Dibatalkan' : status}</Badge>;
     }
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-80 text-gray-500 text-sm">
-        Loading timeline view...
+        Memuat tampilan linimasa...
       </div>
     );
   }
@@ -291,8 +291,8 @@ export default function TableReservationTimeline({
                 <div className="p-3 bg-gray-100/80 rounded-full text-gray-400 mb-2">
                   <BookLock className="w-6 h-6" />
                 </div>
-                <p className="text-sm font-semibold text-gray-700">No Reservations for this Date</p>
-                <p className="text-xs text-gray-400 mt-0.5">Reservations will appear along the time axis.</p>
+                <p className="text-sm font-semibold text-gray-700">Tidak ada reservasi untuk tanggal ini</p>
+                <p className="text-xs text-gray-400 mt-0.5">Reservasi akan muncul di sepanjang sumbu waktu.</p>
               </div>
             )}
 
@@ -300,7 +300,7 @@ export default function TableReservationTimeline({
             {positionedReservations.items.map((item) => {
               const res = item.reservation;
               const isHovered = hoveredId === res.name;
-              const resTable = res.reserved_table || (res as any).table || 'Table';
+              const resTable = res.reserved_table || (res as any).table || 'Meja';
               const isCancelled = res.status === 'Cancelled' || (res.status as string) === 'Canceled';
 
               return (

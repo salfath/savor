@@ -3,6 +3,7 @@ import json
 from frappe import _
 from datetime import date, datetime, timedelta
 from frappe.utils import validate_phone_number
+from ury.ury.api.menu_stock import describe_item_stock
 
 
 #GetTable  decripted temporarily
@@ -94,6 +95,7 @@ def resolve_restaurant_menu(branch, room=None, order_type=None, cashier=False):
             "item_image": frappe.db.get_value("Item", item.item, "image"),
             "course": item.course,
             "course_label": _(item.course) if item.course else item.course,
+            **describe_item_stock(item.item, frappe.db.get_value("POS Profile", {"branch": branch}, "warehouse") if branch else None),
         }
         for item in menu_items
     ]
@@ -710,6 +712,17 @@ def getCashier(room):
     
 
 @frappe.whitelist()
+def get_production_units_for_branch():
+	branch = getBranch()
+	units = frappe.get_all(
+		"URY Production Unit",
+		filters={"branch": branch},
+		pluck="name",
+	)
+	return {"production_units": units}
+
+
+@frappe.whitelist()
 def getPosProfile():
     branchName = getBranch()
     waiter = frappe.session.user
@@ -718,6 +731,7 @@ def getPosProfile():
     printer = None
     cashier = None
     owner = None
+    bill_mode = "Pay Later"
     posProfile = frappe.db.exists("POS Profile", {"branch": branchName})
     pos_profiles = frappe.get_doc("POS Profile", posProfile)
     global_defaults = frappe.get_single('Global Defaults')
@@ -737,6 +751,7 @@ def getPosProfile():
         multiple_cashier = pos_profiles.custom_enable_multiple_cashier
         edit_order_type = pos_profiles.custom_edit_order_type
         enable_kot_reprint = pos_profiles.custom_enable_kot_reprint
+        bill_mode = pos_profiles.get("custom_bill_mode") or "Pay Later"
         if multiple_cashier:
             details = getBranchRoom()
             room = details[0].get('name') 
@@ -814,7 +829,8 @@ def getPosProfile():
         "multiple_cashier":multiple_cashier,
         "owner":owner,
         "edit_order_type":edit_order_type,
-        "enable_kot_reprint":enable_kot_reprint
+        "enable_kot_reprint":enable_kot_reprint,
+        "billMode": bill_mode
 
     }
 
@@ -1287,6 +1303,29 @@ def get_pos_opening_screen_data() -> dict:
         order_by="period_start_date desc",
     )
 
+    # Captains and other floor roles cannot open a cashier session, but they
+    # still need to work while the branch session opened by a cashier is active.
+    shared_open_entries = []
+    if pos_profile_name:
+        shared_open_entries = frappe.get_all(
+            "POS Opening Entry",
+            filters={
+                "pos_profile": pos_profile_name,
+                "docstatus": 1,
+                "status": "Open",
+            },
+            fields=[
+                "name",
+                "company",
+                "pos_profile",
+                "period_start_date",
+                "branch",
+                "status",
+                "user",
+            ],
+            order_by="period_start_date desc",
+        )
+
     # Currency information for display.
     company_currency = None
     currency_symbol = None
@@ -1322,6 +1361,7 @@ def get_pos_opening_screen_data() -> dict:
         "multi_cashier": multi_cashier,
         "permissions": {"create": can_create, "submit": can_submit},
         "open_entries": open_entries,
+        "shared_open_entries": shared_open_entries,
     }
 
 

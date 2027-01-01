@@ -144,7 +144,7 @@ export const createConfigSlice: StateCreator<
 
     // If no access, we could redirect or show an error message
     if (!hasAccess) {
-      set({ error: 'You do not have permission to access this application.' });
+      set({ error: 'Anda tidak berhak mengakses aplikasi ini.' });
     }
   },
 

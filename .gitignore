@@ -22,3 +22,6 @@ ury/www/mosaic.html
 build
 
 *.lock
+
+# Arsip lokal clone Savor lama; tidak ikut ke repo baru
+/savor/

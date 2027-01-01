@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   checkPOSOpening,
+  getPOSOpeningContext,
   parseFrappeError,
   validatePOSClose,
   POSOpeningEntryRef,
@@ -21,6 +22,7 @@ interface POSOpeningProviderProps {
 
 export type OpeningBlockingState =
   | 'permissionDenied'
+  | 'cashierSessionRequired'
   | 'dailyClosePending'
   | 'mainCashierNotOpen'
   | 'crossCompanyOpen'
@@ -99,8 +101,33 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
     try {
       const response = await checkPOSOpening(user?.name);
 
-      // No open entry for this user -> show the native opening screen.
-      if (response.message === 1) {
+      // No open entry for this user. Cashiers open their own session.
+      // Floor roles such as captains join the session a cashier already opened.
+      // ERPNext returns 1 or an empty list when this user has no open entry.
+      const noPersonalOpening =
+        response.message === 1 ||
+        (Array.isArray(response.message) && response.message.length === 0);
+      if (noPersonalOpening) {
+        const openingContext = await getPOSOpeningContext(posProfile.name);
+        const canOpenSession =
+          openingContext.permissions.create && openingContext.permissions.submit;
+
+        if (!canOpenSession) {
+          const sharedEntry = (openingContext.shared_open_entries || []).find(
+            (entry) =>
+              entry.pos_profile === posProfile.name &&
+              entry.company === posProfile.company
+          );
+          if (!sharedEntry) {
+            setBlockingState('cashierSessionRequired');
+            setIsLoading(false);
+            return;
+          }
+          setExistingEntry(sharedEntry);
+          setIsLoading(false);
+          return;
+        }
+
         if (posProfile.custom_daily_pos_close === 1) {
           const closeResponse = await validatePOSClose(posProfile.name);
           if (closeResponse.message === 'Failed') {

@@ -1,21 +1,21 @@
 from . import __version__ as app_version
 
 app_name = "ury"
-app_title = "URY"
-app_publisher = "Tridz Technologies Pvt. Ltd"
-app_description = "A Complete Restaurant Order Taking Software"
-app_email = "info@tridz.com"
+app_title = "Savor"
+app_publisher = "Savor"
+app_description = "Sistem kasir restoran"
+app_email = "hello@savor.gcg.web.id"
 app_license = "agpl-3.0"
-app_logo_url = "/assets/ury/Images/ury-logo.jpg"
-app_icon_title = "URY"
+app_logo_url = "/assets/ury/savor/logo.svg"
+app_icon_title = "Savor"
 required_apps = ["erpnext"]
 # Includes in <head>
 # ------------------
 add_to_apps_screen = [
   {
     "name": "ury",
-    "logo": "/assets/ury/Images/ury.png",
-    "title": "URY",
+    "logo": "/assets/ury/savor/icon.png",
+    "title": "Savor",
     "route": "/ury",
     "has_permission": "ury.permission.check_app_permission"
   }
@@ -51,7 +51,7 @@ page_js = {"point-of-sale": ["public/js/pos_extend.js"]}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
 # Splash Image in Website Settings
-website_context = {"splash_image": "/assets/ury/Images/ury-logo.jpg"}
+website_context = {"splash_image": "/assets/ury/savor/icon.png"}
 
 website_route_rules = [
     {"from_route": "/urypos/<path:app_path>", "to_route": "urypos"},
@@ -105,7 +105,7 @@ ury_demo_transaction_doctypes = [
 # ----------
 
 # application home page (will override Website Settings)
-# home_page = "login"
+home_page = "savor"
 
 # website user home page (by Role)
 # role_home_page = {
@@ -275,7 +275,22 @@ website_redirects = [
         "source": "/setup-wizard",
         "target": "/ury/setup-wizard/0",
         "redirect_http_status": 302,
-    }
+    },
+    {
+        "source": "/apps",
+        "target": "/kerja",
+        "redirect_http_status": 302,
+    },
+    {
+        "source": "/app",
+        "target": "/kerja",
+        "redirect_http_status": 302,
+    },
+    {
+        "source": "/desk",
+        "target": "/kerja",
+        "redirect_http_status": 302,
+    },
 ]
 
 extend_bootinfo = [

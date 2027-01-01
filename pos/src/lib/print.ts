@@ -19,7 +19,7 @@ export async function printOrder({ orderId, posProfile, printFormat }: PrintOrde
 
   if (print_type === 'qz') {
     if (!qz_host) {
-      throw new Error('QZ host is not set');
+      throw new Error('Host pencetak belum diatur');
     }
     const html = await getInvoicePrintHtml(orderId, format as string);
     await printWithQz(qz_host, html);
@@ -35,7 +35,7 @@ export async function printOrder({ orderId, posProfile, printFormat }: PrintOrde
     return 'network';
   } else {
     // Redirect to printview page
-    const url = `/printview?doctype=POS Invoice&name=${orderId}&format=${format}&no_letterhead=1&settings={}&letterhead=No Letterhead&trigger_print=1&_lang=en`;
+    const url = `/printview?doctype=POS Invoice&name=${orderId}&format=${format}&no_letterhead=1&settings={}&letterhead=No Letterhead&trigger_print=1&_lang=id`;
     window.open(url, '_blank', 'noopener,noreferrer');
     await updatePrintStatus(orderId);
     return 'socket';

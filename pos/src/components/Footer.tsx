@@ -47,7 +47,7 @@ const Footer = () => {
     { icon: LayoutGrid, label: t('footer.pos'), path: '/pos' },
     { icon: Table, label: t('footer.tables'), path: '/tables' },
     ...(reservationEnabled
-      ? [{ icon: BookLock, label: t('footer.reservations') || 'Reservations', path: '/reservations' }]
+      ? [{ icon: BookLock, label: t('footer.reservations') || 'Reservasi', path: '/reservations' }]
       : []),
     { icon: ClipboardList, label: t('footer.orders'), path: '/orders' },
     { icon: Settings, label: t('footer.settings'), path: '/settings', hidden: true },

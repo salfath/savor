@@ -117,7 +117,7 @@ export const useCaptainContext = (): UseCaptainContextResult => {
       const result = await getCaptainContext();
       setContext(result);
     } catch (err) {
-      setError((err as Error).message || 'Failed to load captain context.');
+      setError((err as Error).message || 'Konteks kapten gagal dimuat.');
       setContext(null);
     } finally {
       setIsLoading(false);

@@ -64,7 +64,7 @@ const KotAlertListener: React.FC = () => {
     const message =
       (payload?.message as string) ||
       (payload?.error as string) ||
-      'An unknown KOT error occurred';
+      'Terjadi kesalahan pesanan dapur yang tidak diketahui';
 
     showToast.error(message);
   }, []);

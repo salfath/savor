@@ -1,7 +1,7 @@
 import frappe
 
 # Paths that must keep working during setup (wizard SPA, APIs, static files, login).
-_SKIP_PREFIXES = ("ury", "api", "assets", "files", "private", "login")
+_SKIP_PREFIXES = ("ury", "api", "assets", "files", "private", "login", "savor", "kerja")
 
 # Desk / default landing paths that should send an incomplete site to the URY wizard.
 # PathResolver strips leading slashes, so these are first-segment matches.
@@ -80,6 +80,7 @@ def on_session_creation(login_manager=None):
     home_page afterwards; website_path_resolver is the real intercept.
     """
     if is_ury_setup_complete():
+        frappe.local.response["home_page"] = "/kerja"
         return
     frappe.local.response["message"] = "Logged In"
     frappe.local.response["home_page"] = _setup_wizard_target()

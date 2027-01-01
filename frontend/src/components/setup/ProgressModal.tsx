@@ -44,7 +44,7 @@ export function ProgressModal({
   error,
   steps = PROGRESS_STEPS,
   eventName = 'setup_task',
-  description = 'Setting things up, this usually takes less than a minute.',
+  description = 'Sedang menyiapkan, biasanya kurang dari satu menit.',
   onStepChange,
   onReady,
   onComplete,
@@ -68,7 +68,7 @@ export function ProgressModal({
       const payload = unwrapPayload(data);
 
       if (payload.fail_msg || payload.status === 'fail') {
-        onFailRef.current?.(payload.fail_msg || 'Setup failed');
+        onFailRef.current?.(payload.fail_msg || 'Pengaturan gagal');
         return;
       }
 
@@ -117,7 +117,7 @@ export function ProgressModal({
         </div>
 
         <div className="px-10 pb-8">
-          <h2 className="text-2xl font-semibold text-foreground mb-1">Setting up your restaurant</h2>
+          <h2 className="text-2xl font-semibold text-foreground mb-1">Menyiapkan restoran Anda</h2>
           <p className="text-sm text-muted-foreground mb-6">
             {description}
           </p>

@@ -85,6 +85,16 @@ def get_custom_fields():
 					"read_only": 1,
 				},
 				{
+					"fieldname": "custom_bill_mode",
+					"fieldtype": "Select",
+					"label": "Bill Mode",
+					"options": "Pay Later\nPay Now",
+					"default": "Pay Later",
+					"insert_after": "invoice_printed",
+					"read_only": 1,
+					"translatable": 0,
+				},
+				{
 					"fieldname": "invoice_created",
 					"fieldtype": "Check",
 					"label": "Invoice Created",
@@ -358,6 +368,15 @@ def get_custom_fields():
 				"fieldtype": "Data",
 				"insert_after": "qz_print",
 				"label": "QZ Host",
+				"translatable": 0,
+			},
+			{
+				"fieldname": "custom_bill_mode",
+				"fieldtype": "Select",
+				"label": "Bill Mode",
+				"options": "Pay Later\nPay Now",
+				"default": "Pay Later",
+				"insert_after": "qz_host",
 				"translatable": 0,
 			}
 		],

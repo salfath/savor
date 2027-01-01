@@ -6,6 +6,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface CustomerRow {
   customer_id: string;
@@ -22,11 +23,11 @@ interface DaywiseCustomerDetailsData {
 }
 
 const columns: DataTableColumn<CustomerRow>[] = [
-  { key: 'customer_name', header: 'Name' },
-  { key: 'mobile_number', header: 'Mobile', render: (r) => r.mobile_number || '—' },
-  { key: 'visit_count', header: 'Visits', align: 'right' },
-  { key: 'first_visit', header: 'First Visit' },
-  { key: 'last_visit', header: 'Last Visit' },
+  { key: 'customer_name', header: 'Nama' },
+  { key: 'mobile_number', header: 'Nomor HP', render: (r) => r.mobile_number || '—' },
+  { key: 'visit_count', header: 'Kunjungan', align: 'right' },
+  { key: 'first_visit', header: 'Kunjungan pertama' },
+  { key: 'last_visit', header: 'Kunjungan terakhir' },
 ];
 
 export function DaywiseCustomerDetails() {
@@ -50,7 +51,7 @@ export function DaywiseCustomerDetails() {
       );
       setData(res.message ?? (res as unknown as DaywiseCustomerDetailsData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -62,7 +63,7 @@ export function DaywiseCustomerDetails() {
 
   const exportCsv = () => {
     if (!data) return;
-    const header = 'Customer Name,Mobile,Visits,First Visit,Last Visit\n';
+    const header = 'Nama pelanggan,Nomor HP,Kunjungan,Kunjungan pertama,Kunjungan terakhir\n';
     const body = data.customers
       .map((c) => `"${c.customer_name}",${c.mobile_number ?? ''},${c.visit_count},${c.first_visit},${c.last_visit}`)
       .join('\n');
@@ -79,9 +80,9 @@ export function DaywiseCustomerDetails() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Daywise Customer Details</h1>
+          <h1 className="text-xl font-semibold">Detail pelanggan harian</h1>
           <p className="text-sm text-muted-foreground">
-            Customer contact list {activeBranchId === 'all' ? '· All Branches' : ''}
+            Daftar kontak pelanggan {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -90,7 +91,7 @@ export function DaywiseCustomerDetails() {
             disabled={!data || data.customers.length === 0}
             className="text-sm px-3 py-1.5 border border-input rounded-md hover:bg-accent disabled:opacity-50"
           >
-            Export CSV
+            Unduh CSV
           </button>
           <DateRangeFilter value={range} onChange={setRange} />
         </div>
@@ -102,9 +103,9 @@ export function DaywiseCustomerDetails() {
         </div>
       )}
 
-      {data && <StatCard label="Unique Customers" value={data.total_count} icon={<Users className="w-4 h-4" />} />}
+      {data && <StatCard label="Pelanggan unik" value={data.total_count} icon={<Users className="w-4 h-4" />} />}
 
-      <DataTable columns={columns} rows={data?.customers ?? []} isLoading={isLoading} />
+      <DataTable columns={columns} rows={data?.customers ?? []} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
     </div>
   );
 }

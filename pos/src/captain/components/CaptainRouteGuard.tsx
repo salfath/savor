@@ -32,7 +32,7 @@ const CaptainRouteGuard: React.FC<Props> = ({ children }) => {
   if (isLoading) {
     return (
       <div className="min-h-screen">
-        <Spinner message="Loading captain context..." />
+        <Spinner message="Memuat konteks kapten..." />
       </div>
     );
   }
@@ -42,7 +42,7 @@ const CaptainRouteGuard: React.FC<Props> = ({ children }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="text-red-600 text-xl mb-4">⚠️</div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">Unable to load Captain context</h2>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">Konteks kapten gagal dimuat</h2>
           <p className="text-gray-600">{error}</p>
         </div>
       </div>
@@ -54,9 +54,9 @@ const CaptainRouteGuard: React.FC<Props> = ({ children }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="text-amber-600 text-xl mb-4">🔒</div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">Not permitted</h2>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">Tidak diizinkan</h2>
           <p className="text-gray-600">
-            You do not have permission to take table orders.
+            Anda tidak berhak mengambil pesanan meja.
           </p>
         </div>
       </div>

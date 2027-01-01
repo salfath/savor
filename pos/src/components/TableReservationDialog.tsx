@@ -89,39 +89,39 @@ const TableReservationDialog = ({
     setValidationError(null);
 
     if (!customer) {
-      setValidationError('Please select a customer.');
+      setValidationError('Pilih pelanggan terlebih dahulu.');
       return;
     }
 
     if (!customerPhone.trim()) {
-      setValidationError("Please enter the customer's phone number.");
+      setValidationError('Masukkan nomor telepon pelanggan.');
       return;
     }
 
     if (!noOfPax || noOfPax < 1) {
-      setValidationError('Please enter a valid number of persons (minimum 1).');
+      setValidationError('Masukkan jumlah tamu yang valid (minimal 1).');
       return;
     }
 
     if (table?.no_of_seats && Number(noOfPax) > table.no_of_seats) {
-      setValidationError(`Number of persons cannot exceed the table capacity of ${table.no_of_seats}.`);
+      setValidationError(`Jumlah tamu tidak boleh melebihi kapasitas meja (${table.no_of_seats}).`);
       return;
     }
 
     if (!reservationDate) {
-      setValidationError('Please select a reservation date.');
+      setValidationError('Pilih tanggal reservasi.');
       return;
     }
 
     if (!reservationTime) {
-      setValidationError('Please select a reservation time.');
+      setValidationError('Pilih waktu reservasi.');
       return;
     }
 
     const selectedDt = new Date(`${reservationDate}T${reservationTime}:00`);
     const nowMargin = new Date(Date.now() - 60000); // 1-min grace margin
     if (!isNaN(selectedDt.getTime()) && selectedDt < nowMargin) {
-      setValidationError('Reservation date and time cannot be in the past.');
+      setValidationError('Tanggal dan waktu reservasi tidak boleh di masa lalu.');
       return;
     }
 
@@ -141,7 +141,7 @@ const TableReservationDialog = ({
 
       onOpenChange(false);
     } catch (err: any) {
-      setValidationError(extractErrorMessage(err, 'Failed to reserve table.'));
+      setValidationError(extractErrorMessage(err, 'Meja gagal direservasi.'));
     } finally {
       setLoading(false);
     }
@@ -167,7 +167,7 @@ const TableReservationDialog = ({
               </DialogTitle>
 
               <DialogDescription className="mt-0.5 text-sm font-medium text-gray-500">
-                {table.no_of_seats ?? 2} seats
+                {table.no_of_seats ?? 2} kursi
               </DialogDescription>
             </div>
           </div>
@@ -187,7 +187,7 @@ const TableReservationDialog = ({
               {/* Customer */}
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
-                  Customer <span className="text-red-500">*</span>
+                  Pelanggan <span className="text-red-500">*</span>
                 </label>
 
                 <CustomerPicker
@@ -201,7 +201,7 @@ const TableReservationDialog = ({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-gray-700">
-                    Phone Number <span className="text-red-500">*</span>
+                    Nomor telepon <span className="text-red-500">*</span>
                   </label>
 
                   <div className="relative">
@@ -209,7 +209,7 @@ const TableReservationDialog = ({
                     <Input
                       className="pl-10"
                       type="tel"
-                      placeholder="e.g. +1 555-0199"
+                      placeholder="contoh: 0812-3456-7890"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       disabled={loading}
@@ -219,7 +219,7 @@ const TableReservationDialog = ({
 
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-gray-700">
-                    Number of Persons <span className="text-red-500">*</span>
+                    Jumlah tamu <span className="text-red-500">*</span>
                   </label>
 
                   <div className="relative">
@@ -240,7 +240,7 @@ const TableReservationDialog = ({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-gray-700">
-                    Reservation Date <span className="text-red-500">*</span>
+                    Tanggal reservasi <span className="text-red-500">*</span>
                   </label>
 
                   <DatePicker
@@ -254,7 +254,7 @@ const TableReservationDialog = ({
 
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-gray-700">
-                    Reservation Time <span className="text-red-500">*</span>
+                    Waktu reservasi <span className="text-red-500">*</span>
                   </label>
 
                   <div className="relative">
@@ -274,14 +274,14 @@ const TableReservationDialog = ({
               {/* Notes */}
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
-                  Notes / Special Requests
+                  Catatan / permintaan khusus
                 </label>
 
                 <Textarea
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Special requests, occasion, dietary requirements..."
+                  placeholder="Permintaan khusus, acara, pantangan makanan..."
                   disabled={loading}
                 />
               </div>
@@ -296,14 +296,14 @@ const TableReservationDialog = ({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            Cancel
+            Batal
           </Button>
 
           <Button
             onClick={handleSubmit}
             disabled={loading || !customer || !customerPhone.trim()}
           >
-            Reserve Table
+            Reservasi meja
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,7 +1,7 @@
 <template>
   <header class="bg-white p-4 flex justify-between items-center border-b border-gray-200">
     <router-link to="/" class="flex items-center cursor-pointer">
-      <img :src="imagePath" alt="Logo" class="ml-20 w-40 h-15 mr-2">
+      <img :src="imagePath" alt="Savor" class="ml-20 h-10 w-auto mr-2">
     </router-link>
     <div class="flex items-center gap-4">
       <button 
@@ -46,7 +46,7 @@
                 <line x1="8" x2="16" y1="21" y2="21"/>
                 <line x1="12" x2="12" y1="17" y2="21"/>
               </svg>
-              Switch to Dashboard
+              Buka dasbor manajer
             </button>
             
             <button
@@ -58,7 +58,7 @@
                 <polyline points="16 17 21 12 16 7"/>
                 <line x1="21" x2="9" y1="12" y2="12"/>
               </svg>
-              Logout
+              Keluar
             </button>
           </div>
         </div>
@@ -68,7 +68,7 @@
 </template>
 
 <script>
-import urimosaicImage from "@/assets/logos/mosaic.jpg";
+const urimosaicImage = "/assets/ury/savor/logo.svg";
 
 export default {
   name: "Header",
@@ -76,8 +76,8 @@ export default {
     return {
       imagePath: urimosaicImage,
       showUserMenu: false,
-      userName: "User",
-      userId: "user@example.com"
+      userName: "Pengguna",
+      userId: ""
     };
   },
   methods: {
@@ -109,7 +109,7 @@ export default {
       try {
         const res = await fetch('/api/method/frappe.auth.get_logged_user');
         const data = await res.json();
-        if (data.message) {
+        if (data.message && data.message !== "Guest") {
           this.userId = data.message;
           const userRes = await fetch(`/api/method/frappe.client.get_value?doctype=User&filters={"name":"${data.message}"}&fieldname=full_name`);
           const userData = await userRes.json();

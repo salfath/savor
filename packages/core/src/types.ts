@@ -58,4 +58,5 @@ export interface PosProfileCombined {
   remove_items?: number;
   show_image?: number;
   custom_enable_kot_reprint?: number;
+  billMode?: string;
 }

@@ -1,6 +1,5 @@
 import { StateCreator } from 'zustand';
 import { OrderType } from '../../data/order-types';
-import { call } from '@ury/core';
 import { getPOSInvoices, getPOSInvoiceItems, getSplitGroup, mapSplitGroupInvoiceToPOSInvoice, POSInvoiceItem, POSInvoiceTax } from '../../lib/invoice-api';
 import { searchPosInvoice } from '../../lib/invoice-api';
 
@@ -52,7 +51,6 @@ export interface OrdersState {
 
 export interface OrdersActions {
   fetchOrders: (page?: number) => Promise<void>;
-  updateOrderStatus: (orderId: string, status: POSInvoice['status']) => Promise<void>;
   goToNextPage: () => Promise<void>;
   goToPreviousPage: () => Promise<void>;
   setSelectedStatus: (status: POSInvoice['status']) => Promise<void>;
@@ -133,7 +131,7 @@ export const createOrdersSlice: StateCreator<
       });
     } catch (error) {
       set({ 
-        error: error instanceof Error ? error.message : 'Failed to fetch orders',
+        error: error instanceof Error ? error.message : 'Pesanan gagal dimuat',
         orderLoading: false 
       });
     }
@@ -189,7 +187,7 @@ export const createOrdersSlice: StateCreator<
       }));
     } catch (error) {
       set({ 
-        selectedOrderError: error instanceof Error ? error.message : 'Failed to fetch order details',
+        selectedOrderError: error instanceof Error ? error.message : 'Detail pesanan gagal dimuat',
         selectedOrderLoading: false 
       });
     }
@@ -202,27 +200,6 @@ export const createOrdersSlice: StateCreator<
       selectedOrderTaxes: [],
       selectedOrderError: null 
     });
-  },
-
-  updateOrderStatus: async (orderId: string, status: POSInvoice['status']) => {
-    try {
-      set({ orderLoading: true, error: null });
-
-      await call.post('ury.ury_pos.api.updatePosInvoiceStatus', {
-        invoice: orderId,
-        status,
-      });
-
-      // Refresh the orders list after status update
-      await get().fetchOrders(get().pagination.currentPage);
-      
-      set({ orderLoading: false });
-    } catch (error) {
-      set({ 
-        error: error instanceof Error ? error.message : 'Failed to update order status',
-        orderLoading: false 
-      });
-    }
   },
 
   setOrderSearchQuery: (query) => set({ orderSearchQuery: query }),

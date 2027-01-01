@@ -7,6 +7,7 @@ import { DateRangeFilter, type DateRangeValue } from '../../components/reports/D
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface EmployeeRow {
   employee_id: string;
@@ -24,10 +25,10 @@ interface EmployeeSalesData {
 
 const columns: DataTableColumn<EmployeeRow>[] = [
   { key: 'rank', header: '#' },
-  { key: 'employee_name', header: 'Employee' },
-  { key: 'total_invoices', header: 'Invoices', align: 'right' },
-  { key: 'sales_amount', header: 'Sales Amount', render: (r) => formatCurrency(r.sales_amount), align: 'right' },
-  { key: 'average_invoice_value', header: 'Avg / Invoice', render: (r) => formatCurrency(r.average_invoice_value), align: 'right' },
+  { key: 'employee_name', header: 'Karyawan' },
+  { key: 'total_invoices', header: 'Tagihan', align: 'right' },
+  { key: 'sales_amount', header: 'Nilai penjualan', render: (r) => formatCurrency(r.sales_amount), align: 'right' },
+  { key: 'average_invoice_value', header: 'Rata-rata / tagihan', render: (r) => formatCurrency(r.average_invoice_value), align: 'right' },
 ];
 
 export function EmployeeSales() {
@@ -52,7 +53,7 @@ export function EmployeeSales() {
       });
       setData(res.message ?? (res as unknown as EmployeeSalesData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -68,9 +69,9 @@ export function EmployeeSales() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Employee Sales</h1>
+          <h1 className="text-xl font-semibold">Penjualan karyawan</h1>
           <p className="text-sm text-muted-foreground">
-            Staff leaderboard {activeBranchId === 'all' ? '· All Branches' : ''}
+            Peringkat karyawan {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -85,14 +86,14 @@ export function EmployeeSales() {
       {data && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <StatCard label="Staff" value={data.summary.total_employees} icon={<Users className="w-4 h-4" />} />
+            <StatCard label="Karyawan" value={data.summary.total_employees} icon={<Users className="w-4 h-4" />} />
             <StatCard
-              label="Total Invoices"
+              label="Jumlah tagihan"
               value={data.summary.period_total_invoices}
               icon={<Receipt className="w-4 h-4" />}
             />
             <StatCard
-              label="Total Sales"
+              label="Total penjualan"
               value={formatCurrency(data.summary.period_total_sales)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
@@ -100,17 +101,17 @@ export function EmployeeSales() {
 
           {top10.length >= 2 && (
             <BarChartCard
-              title={`Top ${Math.min(10, top10.length)} by Sales`}
+              title={`${Math.min(10, top10.length)} teratas berdasarkan penjualan`}
               data={top10}
               xKey="employee_name"
               yKeys={['sales_amount']}
-              labels={{ sales_amount: 'Sales Amount' }}
+              labels={{ sales_amount: 'Nilai penjualan' }}
             />
           )}
         </>
       )}
 
-      <DataTable columns={columns} rows={data?.employees ?? []} isLoading={isLoading} />
+      <DataTable columns={columns} rows={data?.employees ?? []} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
     </div>
   );
 }

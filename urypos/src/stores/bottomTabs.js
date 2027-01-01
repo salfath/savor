@@ -25,9 +25,9 @@ export const tabFunctions = defineStore("tabClick", {
       if (!this.table.selectedTable) {
         this.alert
           .createAlert(
-            "No Active Table",
-            "You have not selected an active table",
-            "Ok"
+            "Tidak ada meja aktif",
+            "Anda belum memilih meja aktif",
+            "Oke"
           )
           .then(() => {
             router.push("/Table");
@@ -38,9 +38,9 @@ export const tabFunctions = defineStore("tabClick", {
       if (!this.auth.cashier && !this.table.selectedTable) {
         this.alert
           .createAlert(
-            "No Active Table",
-            "You have not selected an active table",
-            "Ok"
+            "Tidak ada meja aktif",
+            "Anda belum memilih meja aktif",
+            "Oke"
           )
           .then(() => {
             router.push("/Table");
@@ -49,9 +49,9 @@ export const tabFunctions = defineStore("tabClick", {
       if (this.auth.cashier && !this.menu.selectedOrderType) {
         this.alert
           .createAlert(
-            "No Order Type",
-            "Please select an Order Type",
-            "Ok"
+            "Jenis pesanan belum dipilih",
+            "Pilih jenis pesanan",
+            "Oke"
           )
           .then(() => {
             router.push("/Table");
@@ -63,7 +63,7 @@ export const tabFunctions = defineStore("tabClick", {
         !this.menu.selectedAggregator
       ) {
         this.alert
-          .createAlert("No Aggregator", "Please select an Aggregator", "Ok")
+          .createAlert("Agregator belum dipilih", "Pilih agregator", "Oke")
           .then(() => {
             router.push("/Table");
           });

@@ -9,6 +9,19 @@ interface Props {
   children: React.ReactNode;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  Administrator: 'Administrator',
+  'System Manager': 'Manajer sistem',
+  'Desk User': 'Pengguna ruang kerja',
+  'URY Captain': 'Kapten',
+  'URY Cashier': 'Kasir',
+  'URY Manager': 'Manajer',
+};
+
+function formatRoleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? role;
+}
+
 const AuthGuard: React.FC<Props> = ({ children }) => {
   const { 
     checkAuth, 
@@ -52,7 +65,7 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="text-red-600 text-xl mb-4">⚠️</div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">Access Denied</h2>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">Akses ditolak</h2>
           <p className="text-gray-600">{authError || configError}</p>
         </div>
       </div>
@@ -69,8 +82,8 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="text-amber-600 text-xl mb-4">⚠️</div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">Configuration Error</h2>
-          <p className="text-gray-600">POS Profile not found or not configured.</p>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">Kesalahan konfigurasi</h2>
+          <p className="text-gray-600">Profil kasir tidak ditemukan atau belum dikonfigurasi.</p>
         </div>
       </div>
     );
@@ -81,9 +94,9 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="text-amber-600 text-xl mb-4">🔒</div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">Permission Required</h2>
-          <p className="text-gray-600">You do not have permission to access this application.</p>
-          <p className="text-sm text-gray-500 mt-2">Required roles: {allowedRoles.join(', ')}</p>
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">Izin diperlukan</h2>
+          <p className="text-gray-600">Anda tidak berhak mengakses aplikasi ini.</p>
+          <p className="text-sm text-gray-500 mt-2">Peran yang diperlukan: {allowedRoles.map(formatRoleLabel).join(', ')}</p>
           <Button 
             variant="outline"
             className="mt-4"
@@ -97,7 +110,7 @@ const AuthGuard: React.FC<Props> = ({ children }) => {
             }}
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            Recheck Permissions
+            Periksa ulang izin
           </Button>
         </div>
       </div>
