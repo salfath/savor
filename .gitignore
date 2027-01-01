@@ -16,12 +16,9 @@ ury/public/order
 ury/www/order.html
 ury/public/node_modules
 urypos/yarn.lock
-mosaic/yarn.lock
 ury/www/urypos.html
 ury/www/mosaic.html
 build
-
-*.lock
 
 # Arsip lokal clone Savor lama; tidak ikut ke repo baru
 /savor/

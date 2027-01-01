@@ -1568,7 +1568,7 @@ def sync_order(
     if isinstance(items, str):
         items = json.loads(items)
 
-    assert_menu_stock_available(items, posprofile, past_item)
+    assert_menu_stock_available(items, posprofile, past_item, invoice=invoice.name)
 
     # Reduction/removal permission: gate any decrease in a previously-sent
     # item's quantity (including full removal) by POS Profile `remove_items`,
@@ -2058,6 +2058,8 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
 
     order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
     invoice = get_order_invoice(table, invoice, order_type, "Payments")
+    from ury.ury.api.access import assert_invoice_access
+    assert_invoice_access(invoice.name)
 
     if table:
         restaurant = get_restaurant_and_menu_name(table)

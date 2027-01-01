@@ -53,8 +53,12 @@ page_js = {"point-of-sale": ["public/js/pos_extend.js"]}
 # Splash Image in Website Settings
 website_context = {"splash_image": "/assets/ury/savor/icon.png"}
 
+website_redirects = [
+    {"source": "/urypos", "target": "/pos"},
+    {"source": r"/urypos/(.*)", "target": "/pos"},
+]
+
 website_route_rules = [
-    {"from_route": "/urypos/<path:app_path>", "to_route": "urypos"},
     {"from_route": "/mosaic/<path:app_path>", "to_route": "mosaic"},
     {"from_route": "/ury/<path:app_path>", "to_route": "ury"},
     {"from_route": "/setup-wizard", "to_route": "ury"},
@@ -213,7 +217,8 @@ scheduler_events = {
     "cron":{
 		"* * * * *":[
 			"ury.ury.api.ury_kot_validation.kotValidationThread",
-			"ury.ury.api.reservation_scheduler.process_reservation_no_shows"
+			"ury.ury.api.reservation_scheduler.process_reservation_no_shows",
+			"ury.ury.api.bill_mode.retry_pending_kitchen_tickets"
 		]
 	}
 # 	"all": [

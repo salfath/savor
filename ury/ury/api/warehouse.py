@@ -30,8 +30,9 @@ def classify_stock(qty):
 
 
 def _warehouse_for_branch(branch):
-	if not branch or branch == "all":
-		frappe.throw(_("Pilih cabang terlebih dahulu"))
+	from ury.ury.api.access import assert_branch_access
+
+	assert_branch_access(branch)
 	warehouse = frappe.db.get_value("POS Profile", {"branch": branch}, "warehouse")
 	if not warehouse:
 		frappe.throw(_("Lokasi stok cabang belum diatur pada pengaturan kasir"))

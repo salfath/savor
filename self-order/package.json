@@ -8,7 +8,8 @@
     "build": "vite build --base=/assets/ury/order/ && yarn copy-html-entry",
     "copy-html-entry": "cp ../ury/public/order/index.html ../ury/www/order.html",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
     "@ury/core": "*",
