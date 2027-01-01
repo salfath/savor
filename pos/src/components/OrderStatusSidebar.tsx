@@ -10,17 +10,42 @@ interface OrderStatusSidebarProps {
   selectedStatus: OrderStatusType;
   setSelectedStatus: (status: OrderStatusType) => void;
   getStatusCount?: (status: OrderStatusType) => number;
+  compact?: boolean;
 }
 
 const OrderStatusSidebar = ({ 
   disabled,
   selectedStatus,
   setSelectedStatus,
+  compact = false,
 }: OrderStatusSidebarProps) => {
   const { posProfile } = usePOSStore();
   
   // Get the appropriate status types based on POS profile settings
   const statusTypes = getOrderStatusTypes(posProfile?.view_all_status, posProfile?.paid_limit);
+
+  if (compact) {
+    return (
+      <div className={cn("flex gap-2", disabled && "opacity-50 pointer-events-none")}>
+        {statusTypes.map((status) => (
+          <Button
+            key={status.value}
+            onClick={() => setSelectedStatus(status.value as OrderStatusType)}
+            variant="ghost"
+            className={cn(
+              'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium',
+              selectedStatus === status.value
+                ? 'bg-blue-100 text-blue-700'
+                : 'bg-gray-100 text-gray-700'
+            )}
+            disabled={disabled}
+          >
+            {t(`order_status_types.${status.value.toLowerCase().replace(/ /g, '_')}`)}
+          </Button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className={cn(

@@ -288,11 +288,11 @@ export const MenuPage: React.FC = () => {
     // 2. Fallback: call upload_file RPC using base64 with explicit file_name
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.onerror = () => reject(new Error('Gagal membaca berkas gambar'));
       reader.onload = async (event) => {
         const dataUrl = event.target?.result as string;
         if (!dataUrl) {
-          reject(new Error('Failed to read image data'));
+          reject(new Error('Gagal membaca data gambar'));
           return;
         }
         try {
@@ -307,7 +307,7 @@ export const MenuPage: React.FC = () => {
           if (url) {
             resolve(url);
           } else {
-            reject(new Error('Upload response did not contain a valid file URL'));
+            reject(new Error('Unggahan tidak menghasilkan alamat berkas yang valid'));
           }
         } catch (err: any) {
           reject(err);
@@ -322,7 +322,7 @@ export const MenuPage: React.FC = () => {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      showToast.error('Image size must be under 5MB');
+      showToast.error('Ukuran gambar harus di bawah 5MB');
       return;
     }
 
@@ -334,10 +334,10 @@ export const MenuPage: React.FC = () => {
         image: fileUrl,
         image_name: file.name,
       }));
-      showToast.success('Image uploaded successfully');
+      showToast.success('Gambar berhasil diunggah');
     } catch (err: any) {
       console.error('Failed to upload image', err);
-      showToast.error(`Failed to upload image: ${err.message || 'Server error'}`);
+      showToast.error(`Gagal mengunggah gambar: ${err.message || 'Kesalahan server'}`);
       e.target.value = '';
     } finally {
       setUploadingImage(false);
@@ -383,7 +383,7 @@ export const MenuPage: React.FC = () => {
     // Ensure image is a valid URL and not raw base64 data
     const sanitizedImage = newItem.image ? newItem.image.trim() : '';
     if (sanitizedImage.startsWith('data:') || sanitizedImage.startsWith('blob:')) {
-      showToast.error('Invalid image data. Please upload the image again.');
+      showToast.error('Data gambar tidak valid. Unggah ulang gambar.');
       return;
     }
 
@@ -412,7 +412,7 @@ export const MenuPage: React.FC = () => {
         const menuDoc = res.message || res;
         const rowIndex = menuDoc.items.findIndex((row: any) => row.name === editingItem.name);
         if (rowIndex === -1) {
-          showToast.error('Could not find the item to update');
+          showToast.error('Item yang akan diubah tidak ditemukan');
           return;
         }
         menuDoc.items[rowIndex].item_name = newItem.item_name;
@@ -492,13 +492,13 @@ export const MenuPage: React.FC = () => {
         creatingItemForRowIndex === null ? fetchMenuItems(selectedMenu) : Promise.resolve(),
       ]);
 
-      showToast.success('Item saved');
+      showToast.success('Item berhasil disimpan');
       if (creatingItemForRowIndex === null) {
         closeDrawer();
       }
     } catch (err) {
       console.error('Failed to save Item', err);
-      showToast.error('Failed to save item');
+      showToast.error('Gagal menyimpan item');
     } finally {
       setSavingItem(false);
     }
@@ -507,13 +507,13 @@ export const MenuPage: React.FC = () => {
   const handleSaveMenu = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMenu.menu_name || !newMenu.branch) {
-      showToast.error('Menu Name and Branch are required fields');
+      showToast.error('Nama menu dan cabang wajib diisi');
       return;
     }
 
     const validRows = newMenuRows.filter(r => r.item);
     if (validRows.length === 0) {
-      showToast.error('Please add at least one item to the menu');
+      showToast.error('Tambahkan setidaknya satu item ke menu');
       return;
     }
 
@@ -541,18 +541,18 @@ export const MenuPage: React.FC = () => {
       });
       await fetchMenus();
       setSelectedMenu(createdMenuName);
-      showToast.success('Menu saved');
+      showToast.success('Menu berhasil disimpan');
       closeDrawer();
     } catch (err) {
       console.error('Failed to create URY Menu', err);
-      showToast.error('Failed to save menu');
+      showToast.error('Gagal menyimpan menu');
     } finally {
       setSavingMenu(false);
     }
   };
 
   const handleBulkUploadParsed = async (parsedRows: { name: string; course: string; price: number }[]) => {
-    showToast.info('Processing uploaded items...');
+    showToast.info('Memproses item yang diunggah...');
     const resolvedRows: MenuItemRow[] = [];
     let updatedAllItems = [...allItems];
     let createdCount = 0;
@@ -634,13 +634,13 @@ export const MenuPage: React.FC = () => {
       setNewMenuRows([...cleanedInitialRows, ...resolvedRows]);
       
       if (createdCount > 0) {
-        showToast.success(`Successfully processed ${parsedRows.length} items (${createdCount} new items created).`);
+        showToast.success(`Berhasil memproses ${parsedRows.length} item (${createdCount} item baru dibuat).`);
       } else {
-        showToast.success(`Successfully processed ${parsedRows.length} items.`);
+        showToast.success(`Berhasil memproses ${parsedRows.length} item.`);
       }
     } catch (err) {
       console.error('Error processing bulk upload', err);
-      showToast.error('Failed to process some uploaded items');
+      showToast.error('Gagal memproses beberapa item yang diunggah');
     }
   };
 
@@ -658,7 +658,7 @@ export const MenuPage: React.FC = () => {
         },
       });
       await fetchCourses();
-      showToast.success('Course saved');
+      showToast.success('Kategori berhasil disimpan');
       if (returnToAddItemFromCourse) {
         setNewItem(prev => ({ ...prev, course: createdCourse }));
         setReturnToAddItemFromCourse(false);
@@ -668,7 +668,7 @@ export const MenuPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to create Course', err);
-      showToast.error('Failed to save course');
+      showToast.error('Gagal menyimpan kategori');
     } finally {
       setSavingCourse(false);
     }
@@ -689,10 +689,10 @@ export const MenuPage: React.FC = () => {
 
 
   const drawerTitle =
-    drawerMode === 'add-item' ? 'Add Menu Item'
-    : drawerMode === 'edit-item' ? 'Edit Menu Item'
-    : drawerMode === 'add-menu' ? 'Add New Menu'
-    : drawerMode === 'add-course' ? 'Add New Course'
+    drawerMode === 'add-item' ? 'Tambah item menu'
+    : drawerMode === 'edit-item' ? 'Ubah item menu'
+    : drawerMode === 'add-menu' ? 'Tambah menu baru'
+    : drawerMode === 'add-course' ? 'Tambah kategori baru'
     : '';
 
   return (
@@ -706,10 +706,10 @@ export const MenuPage: React.FC = () => {
               id="selected-menu"
               value={selectedMenu}
               options={[
-                { value: 'all', label: 'All Menu Items' },
+                { value: 'all', label: 'Semua item menu' },
                 ...menus.map((m) => ({ value: m.name, label: m.menu_name || m.name }))
               ]}
-              placeholder="Select Menu..."
+              placeholder="Pilih menu..."
               onChange={(_, val) => setSelectedMenu(val)}
             />
           </div>
@@ -719,10 +719,10 @@ export const MenuPage: React.FC = () => {
               id="category-filter"
               value={categoryFilter}
               options={[
-                { value: 'all', label: 'All Courses' },
+                { value: 'all', label: 'Semua kategori' },
                 ...categories.map((c) => ({ value: c, label: c }))
               ]}
-              placeholder="Select Course..."
+              placeholder="Pilih kategori..."
               onChange={(_, val) => setCategoryFilter(val)}
             />
           </div>
@@ -748,7 +748,7 @@ export const MenuPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
               type="text"
-              placeholder="Search items..."
+              placeholder="Cari item..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 bg-gray-50 border-gray-200 w-full"
@@ -761,7 +761,7 @@ export const MenuPage: React.FC = () => {
             className="border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Course</span>
+            <span>Tambah kategori</span>
           </Button>
 
           <Button
@@ -770,7 +770,7 @@ export const MenuPage: React.FC = () => {
             className="border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Menu</span>
+            <span>Tambah menu</span>
           </Button>
 
           <Button
@@ -779,7 +779,7 @@ export const MenuPage: React.FC = () => {
             className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Item</span>
+            <span>Tambah item</span>
           </Button>
         </div>
       </div>
@@ -787,18 +787,18 @@ export const MenuPage: React.FC = () => {
       {/* Content Area */}
       {loading ? (
         <div className="py-24 flex items-center justify-center bg-white rounded-xl border border-gray-100 shadow-sm">
-          <Spinner className="w-8 h-8 text-primary" />
+          <Spinner className="w-8 h-8 text-primary" message="Memuat..." />
         </div>
       ) : filteredItems.length === 0 ? (
         <Card className="p-16 flex flex-col items-center justify-center text-center rounded-xl border border-gray-100 shadow-sm bg-white">
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-5">
             <Utensils className="w-8 h-8 text-primary" />
           </div>
-          <h3 className="text-xl font-bold text-gray-900 mb-2">No Items Found</h3>
+          <h3 className="text-xl font-bold text-gray-900 mb-2">Tidak ada item</h3>
           <p className="text-gray-500 mb-8 max-w-sm">
             {search || categoryFilter !== 'all'
-              ? "We couldn't find any items matching your filters."
-              : 'Your menu is empty. Start adding delicious items for your customers!'}
+              ? "Tidak ada item yang cocok dengan filter Anda."
+              : 'Menu masih kosong. Mulai tambahkan hidangan untuk pelanggan Anda!'}
           </p>
           <Button
             onClick={openAddItemDrawer}
@@ -806,7 +806,7 @@ export const MenuPage: React.FC = () => {
             className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs px-6"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Menu Item</span>
+            <span>Tambah item menu</span>
           </Button>
         </Card>
       ) : viewMode === 'grid' ? (
@@ -820,7 +820,7 @@ export const MenuPage: React.FC = () => {
                     alt={item.item_name}
                     className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
                     onClick={() => setPreviewImageUrl(getItemImage(item) || null)}
-                    title="Click to preview image"
+                    title="Klik untuk melihat gambar"
                   />
                 ) : (
                   <div className="w-full h-full bg-gray-200 flex items-center justify-center text-2xl text-gray-400 font-medium select-none">
@@ -842,7 +842,7 @@ export const MenuPage: React.FC = () => {
                   <button
                     onClick={(e) => { e.stopPropagation(); openEditItemDrawer(item); }}
                     className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-colors -mr-1.5 -mb-1.5"
-                    title="Edit Item"
+                    title="Ubah item"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
@@ -856,12 +856,12 @@ export const MenuPage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600 min-w-[600px]">
             <thead className="bg-gray-50/80 border-b border-gray-100 text-xs uppercase text-gray-500 font-bold tracking-wider">
               <tr>
-                <th className="px-6 py-4">Item Name</th>
-                <th className="px-6 py-4">Course</th>
-                <th className="px-6 py-4">Standard Rate</th>
-                <th className="px-6 py-4 text-center">Special</th>
-                <th className="px-6 py-4 text-center">Disabled</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">Nama item</th>
+                <th className="px-6 py-4">Kategori</th>
+                <th className="px-6 py-4">Harga standar</th>
+                <th className="px-6 py-4 text-center">Spesial</th>
+                <th className="px-6 py-4 text-center">Nonaktif</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -876,7 +876,7 @@ export const MenuPage: React.FC = () => {
                             alt={item.item_name}
                             className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
                             onClick={() => setPreviewImageUrl(getItemImage(item) || null)}
-                            title="Click to preview image"
+                            title="Klik untuk melihat gambar"
                           />
                         ) : (
                           <Utensils className="w-4 h-4 text-gray-400" />
@@ -887,7 +887,7 @@ export const MenuPage: React.FC = () => {
                   </td>
                   <td className="px-6 py-4">
                     <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-600 text-xs font-medium">
-                      {item.course || 'None'}
+                      {item.course || 'Tidak ada'}
                     </Badge>
                   </td>
                   <td className="px-6 py-4 font-bold text-primary">{formatCurrency(item.rate || 0)}</td>
@@ -922,7 +922,7 @@ export const MenuPage: React.FC = () => {
         <form onSubmit={handleSaveItem} className="space-y-5 text-sm">
           {creatingItemForRowIndex === null && (
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Target Menu <span className="text-red-500">*</span></label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Menu tujuan <span className="text-red-500">*</span></label>
               <SearchableSelect
                 id="target_menu"
                 value={newItem.target_menu}
@@ -936,7 +936,7 @@ export const MenuPage: React.FC = () => {
           <div className="flex items-end gap-3">
             <div className="flex-1">
               <label className="block font-semibold text-gray-700 mb-1.5">
-                Item Name <span className="text-red-500">*</span>
+                Nama item <span className="text-red-500">*</span>
               </label>
               <Input
                 value={newItem.item_name}
@@ -961,7 +961,7 @@ export const MenuPage: React.FC = () => {
                     type="button"
                     onClick={() => setNewItem(prev => ({ ...prev, image: '', image_name: '' }))}
                     className="p-0.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-200/60 transition-colors shrink-0"
-                    title="Remove image"
+                    title="Hapus gambar"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -969,11 +969,11 @@ export const MenuPage: React.FC = () => {
               ) : (
                 <label
                   className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-gray-600 hover:text-primary cursor-pointer transition-colors rounded-md hover:bg-primary/5 focus-within:ring-2 focus-within:ring-primary/20 shrink-0 group ${uploadingImage ? 'pointer-events-none opacity-60' : ''}`}
-                  title="Upload Image"
+                  title="Unggah gambar"
                 >
-                  <span>{uploadingImage ? 'Uploading...' : 'Upload Image'}</span>
+                  <span>{uploadingImage ? 'Mengunggah...' : 'Unggah gambar'}</span>
                   {uploadingImage ? (
-                    <Spinner className="w-3.5 h-3.5 text-primary shrink-0" />
+                    <Spinner className="w-3.5 h-3.5 text-primary shrink-0" hideMessage />
                   ) : (
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -1004,7 +1004,7 @@ export const MenuPage: React.FC = () => {
 
           {/* Course field */}
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Course</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Kategori</label>
             <SearchableSelect
               id="course"
               value={newItem.course}
@@ -1016,15 +1016,15 @@ export const MenuPage: React.FC = () => {
                 }
               }}
               options={[
-                { value: '', label: 'None' },
+                { value: '', label: 'Tidak ada' },
                 ...availableCourses.map(c => ({ value: c.name, label: c.name })),
-                { value: 'CREATE_NEW_COURSE', label: '+ Create New Course' }
+                { value: 'CREATE_NEW_COURSE', label: '+ Buat kategori baru' }
               ]}
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Standard Rate (₹) <span className="text-red-500">*</span></label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Harga standar (Rp) <span className="text-red-500">*</span></label>
             <Input
               type="number"
               value={newItem.rate}
@@ -1045,7 +1045,7 @@ export const MenuPage: React.FC = () => {
                 />
                 <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
               </div>
-              <span className="text-sm font-medium text-gray-700">Special Dish</span>
+              <span className="text-sm font-medium text-gray-700">Hidangan spesial</span>
             </label>
             
             <label className="flex items-center gap-3 cursor-pointer">
@@ -1058,14 +1058,14 @@ export const MenuPage: React.FC = () => {
                 />
                 <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
               </div>
-              <span className="text-sm font-medium text-gray-700">Disabled</span>
+              <span className="text-sm font-medium text-gray-700">Nonaktif</span>
             </label>
           </div>
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">
-            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingItem}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingItem}>Batal</Button>
             <Button type="submit" disabled={savingItem} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs flex items-center gap-2">
-              {editingItem ? 'Save Changes' : 'Create Item'}
+              {editingItem ? 'Simpan perubahan' : 'Buat item'}
             </Button>
           </div>
         </form>
@@ -1075,11 +1075,11 @@ export const MenuPage: React.FC = () => {
       <SideDrawer
         isOpen={drawerMode === 'add-menu'}
         onClose={closeDrawer}
-        title="Add New Menu"
+        title="Tambah menu baru"
       >
         <form onSubmit={handleSaveMenu} className="space-y-5 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Menu Name <span className="text-red-500">*</span></label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Nama menu <span className="text-red-500">*</span></label>
             <Input
               value={newMenu.menu_name}
               onChange={(e) => setNewMenu({ ...newMenu, menu_name: e.target.value })}
@@ -1089,13 +1089,13 @@ export const MenuPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Branch <span className="text-red-500">*</span></label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Cabang <span className="text-red-500">*</span></label>
             <SearchableSelect
               id="branch"
               value={newMenu.branch}
               onChange={(_, value) => setNewMenu({ ...newMenu, branch: value })}
               options={branchOptions.map(b => ({ value: b.name, label: b.title || b.name }))}
-              placeholder="Select Branch..."
+              placeholder="Pilih cabang..."
             />
           </div>
 
@@ -1103,10 +1103,10 @@ export const MenuPage: React.FC = () => {
           <div className="space-y-4 pt-2">
             <div className="flex flex-col">
               <label className="block font-semibold text-gray-700 text-sm">
-                Menu Items <span className="text-red-500">*</span>
+                Item menu <span className="text-red-500">*</span>
               </label>
               <span className="text-xs text-gray-500 mt-0.5">
-                Add items and set custom price for this menu
+                Tambahkan item dan atur harga khusus untuk menu ini
               </span>
             </div>
 
@@ -1114,14 +1114,14 @@ export const MenuPage: React.FC = () => {
               {/* Header Row */}
               <div className="flex gap-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 <div className="flex-[3]">Item</div>
-                <div className="flex-[1.5]">Price (₹)</div>
+                <div className="flex-[1.5]">Harga (Rp)</div>
                 {newMenuRows.length > 1 && <div className="w-9 shrink-0"></div>}
               </div>
 
               {newMenuRows.map((row, index) => {
                 const options = [
                   ...allItems.map(i => ({ value: i.name, label: i.item_name || i.name })),
-                  { value: 'CREATE_NEW_ITEM', label: '+ Create New Item' }
+                  { value: 'CREATE_NEW_ITEM', label: '+ Buat item baru' }
                 ];
 
                 return (
@@ -1131,7 +1131,7 @@ export const MenuPage: React.FC = () => {
                         id={`row-item-${index}`}
                         value={row.item}
                         options={options}
-                        placeholder="Select Item..."
+                        placeholder="Pilih item..."
                         onChange={(_, value) => {
                           if (value === 'CREATE_NEW_ITEM') {
                             setCreatingItemForRowIndex(index);
@@ -1151,7 +1151,7 @@ export const MenuPage: React.FC = () => {
                           } else {
                             const isDup = newMenuRows.some((r, rIdx) => r.item === value && rIdx !== index);
                             if (isDup) {
-                              showToast.error("This item is already added to this menu");
+                              showToast.error("Item ini sudah ada di menu");
                               return;
                             }
                             
@@ -1196,7 +1196,7 @@ export const MenuPage: React.FC = () => {
                           setNewMenuRows(newMenuRows.filter((_, idx) => idx !== index));
                         }}
                         className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 h-auto shrink-0"
-                        title="Delete Row"
+                        title="Hapus baris"
                       >
                         <Trash2 className="w-5 h-5" />
                       </Button>
@@ -1213,7 +1213,7 @@ export const MenuPage: React.FC = () => {
               className="w-full py-2 border-dashed border-primary text-primary hover:bg-primary/5 flex items-center justify-center gap-1.5 text-xs font-semibold"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Item</span>
+              <span>Tambah item</span>
             </Button>
           </div>
 
@@ -1221,15 +1221,15 @@ export const MenuPage: React.FC = () => {
           <div className="pt-4 border-t border-gray-100">
             <MenuBulkUpload
               onItemsParsed={handleBulkUploadParsed}
-              title="Bulk Upload (Optional)"
-              subtitle="Import items from a CSV file"
+              title="Unggah massal (opsional)"
+              subtitle="Impor item dari berkas CSV"
             />
           </div>
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">
-            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingMenu}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingMenu}>Batal</Button>
             <Button type="submit" disabled={savingMenu} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs flex items-center gap-2">
-              Create Menu
+              Buat menu
             </Button>
           </div>
         </form>
@@ -1239,11 +1239,11 @@ export const MenuPage: React.FC = () => {
       <SideDrawer
         isOpen={drawerMode === 'add-course'}
         onClose={closeDrawer}
-        title="Add New Course"
+        title="Tambah kategori baru"
       >
         <form onSubmit={handleSaveCourse} className="space-y-5 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Course Name <span className="text-red-500">*</span></label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Nama kategori <span className="text-red-500">*</span></label>
             <Input
               value={newCourseName}
               onChange={(e) => setNewCourseName(e.target.value)}
@@ -1253,32 +1253,32 @@ export const MenuPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Icon</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Ikon</label>
             <SearchableSelect
               id="course-icon"
               value={newCourseIcon}
               onChange={(_, value) => setNewCourseIcon(value)}
-              placeholder="Select Icon..."
+              placeholder="Pilih ikon..."
               options={[
-                { value: '', label: 'None' },
-                { value: 'Utensils', label: 'Utensils' },
-                { value: 'Coffee', label: 'Coffee' },
-                { value: 'IceCream', label: 'Ice Cream' },
+                { value: '', label: 'Tidak ada' },
+                { value: 'Utensils', label: 'Alat makan' },
+                { value: 'Coffee', label: 'Kopi' },
+                { value: 'IceCream', label: 'Es krim' },
                 { value: 'Salad', label: 'Salad' },
                 { value: 'Pizza', label: 'Pizza' },
-                { value: 'Beef', label: 'Beef' },
-                { value: 'Fish', label: 'Fish' },
-                { value: 'Wine', label: 'Wine' },
-                { value: 'Soup', label: 'Soup' },
-                { value: 'Sandwich', label: 'Sandwich' },
+                { value: 'Beef', label: 'Daging' },
+                { value: 'Fish', label: 'Ikan' },
+                { value: 'Wine', label: 'Anggur' },
+                { value: 'Soup', label: 'Sup' },
+                { value: 'Sandwich', label: 'Roti lapis' },
               ]}
             />
           </div>
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">
-            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingCourse}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingCourse}>Batal</Button>
             <Button type="submit" disabled={savingCourse} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs flex items-center gap-2">
-              Create Course
+              Buat kategori
             </Button>
           </div>
         </form>
@@ -1298,13 +1298,13 @@ export const MenuPage: React.FC = () => {
               type="button"
               onClick={() => setPreviewImageUrl(null)}
               className="absolute top-3 right-3 p-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full transition-colors shadow-md z-10 cursor-pointer"
-              title="Close preview"
+              title="Tutup pratinjau"
             >
               <X className="w-5 h-5" />
             </button>
             <img
               src={previewImageUrl}
-              alt="Image Preview"
+              alt="Pratinjau gambar"
               className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl select-none"
             />
           </div>

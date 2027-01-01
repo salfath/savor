@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import router from "../router";
 import moment from "moment";
+import "moment/locale/id";
 import { useMenuStore } from "./Menu.js";
 import { useCustomerStore } from "./Customer.js";
 import { useNotifications } from "./Notification.js";
@@ -92,7 +93,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
         let orderNo = this.draftInvoice || this.invoiceData.invoiceNumber;
         return orderNo;
       } else {
-        return "New";
+        return "Baru";
       }
     },
     totalAmount() {
@@ -221,7 +222,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
     },
     getFormattedTime(postingTime) {
       const dateTime = moment(postingTime, "HH:mm:ss.SSSSSS");
-      const formattedDateTime = dateTime.format("h:mma");
+      const formattedDateTime = dateTime.format("HH:mm");
       return formattedDateTime;
     },
 
@@ -248,7 +249,8 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
       this.selectedTable = recentOrder.restaurant_table;
       const dateTimeString = `${recentOrder.posting_date}`;
       const dateTime = moment(dateTimeString, "YYYY-MM-DD");
-      this.postingDate = dateTime.format("Do MMMM");
+      moment.locale("id");
+      this.postingDate = dateTime.locale("id").format("D MMMM");
       this.invoicePrinted = recentOrder.invoice_printed;
       const getPosInvoiceItems = {
         invoice: this.invoiceNumber,
@@ -388,7 +390,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
             if (error._server_messages) {
               const messages = JSON.parse(error._server_messages);
               const message = JSON.parse(messages[0]);
-              this.alert.createAlert("Message", message.message, "OK");
+              this.alert.createAlert("Pesan", message.message, "Oke");
             }
           });
       }
@@ -423,9 +425,9 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
           this.table = this.pastOrder.restaurant_table;
           if (this.invoicePrinted === 0) {
             this.alert.createAlert(
-              "Alert",
-              "Please Print Invoice before Payment",
-              "OK"
+              "Peringatan",
+              "Cetak tagihan sebelum menerima pembayaran",
+              "Oke"
             );
             this.isLoading = false;
             this.showPayment = false;
@@ -515,7 +517,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
       let r_total = this.grandTotal;
       let diff = r_total - amount;
       if (diff > 5 && !this.percentage) {
-        this.alert.createAlert("Message", "Round Off Limit Exceeded", "OK");
+        this.alert.createAlert("Pesan", "Batas pembulatan terlampaui", "Oke");
         this.isLoading = false;
       } else {
         this.call
@@ -524,7 +526,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
             invoicePayment
           )
           .then(() => {
-            this.notification.createNotification("Payment Completed");
+            this.notification.createNotification("Pembayaran selesai");
             this.getPosInvoice(this.selectedStatus, 10, 0);
             this.clearData();
           })
@@ -532,7 +534,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
             this.isLoading = false;
             const messages = JSON.parse(error._server_messages);
             const message = JSON.parse(messages[0]);
-            this.alert.createAlert("Message", message.message, "OK");
+            this.alert.createAlert("Pesan", message.message, "Oke");
           });
       }
     },
@@ -575,9 +577,9 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
             this.cancelReason = "";
           } else {
             this.alert.createAlert(
-              "Message",
-              "You don't Have Permission to Cancel ",
-              "OK"
+              "Pesan",
+              "Anda tidak berhak membatalkan",
+              "Oke"
             );
             this.cancelInvoiceFlag = false;
             this.cancelReason = "";
@@ -596,7 +598,7 @@ export const usetoggleRecentOrder = defineStore("recentOrders", {
       this.call
         .post("ury.ury.doctype.ury_order.ury_order.cancel_order", updatedFields)
         .then(() => {
-          this.notification.createNotification("Invoice Cancelled");
+          this.notification.createNotification("Tagihan dibatalkan");
           window.location.reload();
         })
         .catch((error) => console.error(error));

@@ -3,7 +3,6 @@ import { useBranchContext } from '../../context/BranchContext';
 import { Users, Plus, ShieldCheck, Edit2 } from 'lucide-react';
 import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
-import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
 import { call } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
@@ -48,7 +47,14 @@ export const UserPage: React.FC = () => {
     }
   };
 
-  const URY_ROLES = ['URY Manager', 'URY Waiter', 'URY Cashier'];
+  const ROLE_LABELS: Record<string, string> = {
+    'URY Manager': 'Manajer',
+    'URY Waiter': 'Pelayan',
+    'URY Cashier': 'Kasir',
+    'URY Captain': 'Kapten / pelayan',
+    'URY Kitchen User': 'Dapur',
+    User: 'Pengguna',
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -73,6 +79,8 @@ export const UserPage: React.FC = () => {
     }
     return 'User';
   };
+
+  const displayRole = (role: string) => ROLE_LABELS[role] || role;
 
   const openAddDrawer = () => {
     setEditingUser(null);
@@ -132,7 +140,7 @@ export const UserPage: React.FC = () => {
         enabled: newUser.enabled ? 1 : 0,
       };
       if (JSON.stringify(original) === JSON.stringify(current)) {
-        showToast.warning('No changes in document');
+        showToast.warning('Tidak ada perubahan pada dokumen');
         return;
       }
     }
@@ -182,10 +190,10 @@ export const UserPage: React.FC = () => {
       }
       fetchUsers();
       setIsDrawerOpen(false);
-      showToast.success(`User ${editingUser ? 'updated' : 'added'} successfully`);
+      showToast.success(editingUser ? 'Pengguna berhasil diperbarui' : 'Pengguna berhasil ditambahkan');
     } catch (err: any) {
       console.error('Failed to save User', err);
-      let errorMessage = 'Failed to save User';
+      let errorMessage = 'Gagal menyimpan pengguna';
       if (err._server_messages) {
         try {
           const messages = JSON.parse(err._server_messages);
@@ -199,7 +207,7 @@ export const UserPage: React.FC = () => {
       } else if (err.message) {
         errorMessage = err.message;
       } else if (err.exc) {
-        errorMessage = 'Duplicate entry or server error occurred.';
+        errorMessage = 'Data duplikat atau terjadi kesalahan server.';
       }
       showToast.error(errorMessage);
     } finally {
@@ -216,29 +224,29 @@ export const UserPage: React.FC = () => {
           className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
         >
           <Plus className="w-4 h-4" />
-          <span>Add User</span>
+          <span>Tambah pengguna</span>
         </Button>
       </div>
 
       {loading ? (
         <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
+          <Spinner className="w-8 h-8 text-primary" message="Memuat..." />
         </div>
       ) : users.length === 0 ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <Users className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Users Configured</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada pengguna</h3>
           <p className="text-gray-500 mb-6 max-w-sm">
-            Add staff users and assign them roles for this branch.
+            Tambahkan staf dan tetapkan peran mereka untuk cabang ini.
           </p>
           <Button
             onClick={openAddDrawer}
             className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            <span>Add User</span>
+            <span>Tambah pengguna</span>
           </Button>
         </Card>
       ) : (
@@ -246,10 +254,10 @@ export const UserPage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">User</th>
-                <th className="px-6 py-4">User ID</th>
-                <th className="px-6 py-4">Role</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">Pengguna</th>
+                <th className="px-6 py-4">ID pengguna</th>
+                <th className="px-6 py-4">Peran</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -271,7 +279,7 @@ export const UserPage: React.FC = () => {
                   <td className="px-6 py-4">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       <ShieldCheck className="w-3 h-3 mr-1" />
-                      {getDisplayRole(user)}
+                      {displayRole(getDisplayRole(user))}
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right">
@@ -290,12 +298,12 @@ export const UserPage: React.FC = () => {
       <SideDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        title={editingUser ? 'Edit User' : 'Add User'}
+        title={editingUser ? 'Ubah pengguna' : 'Tambah pengguna'}
       >
         <form onSubmit={handleSaveUser} className="space-y-5 text-sm">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">First Name</label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Nama depan</label>
               <Input
                 value={newUser.first_name}
                 onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })}
@@ -303,7 +311,7 @@ export const UserPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Last Name</label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Nama belakang</label>
               <Input
                 value={newUser.last_name}
                 onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })}
@@ -312,7 +320,7 @@ export const UserPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">User ID</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">ID pengguna</label>
             <Input
               type="email"
               value={newUser.email}
@@ -323,18 +331,18 @@ export const UserPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Role</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Peran</label>
             <SearchableSelect
               id="role"
               value={newUser.role}
               onChange={(_, value) => setNewUser({ ...newUser, role: value })}
               options={
                 allRoles.length > 0 
-                  ? allRoles.map(r => ({ value: r.name, label: r.name }))
+                  ? allRoles.map(r => ({ value: r.name, label: ROLE_LABELS[r.name] || r.name }))
                   : [
-                      { value: 'URY Cashier', label: 'URY Cashier' },
-                      { value: 'URY Waiter', label: 'URY Waiter' },
-                      { value: 'URY Manager', label: 'URY Manager' },
+                      { value: 'URY Cashier', label: 'Kasir' },
+                      { value: 'URY Waiter', label: 'Pelayan' },
+                      { value: 'URY Manager', label: 'Manajer' },
                     ]
               }
             />
@@ -342,10 +350,10 @@ export const UserPage: React.FC = () => {
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-4 border-gray-100">
             <Button type="button" variant="outline" onClick={() => setIsDrawerOpen(false)} disabled={saving}>
-              Cancel
+              Batal
             </Button>
             <Button type="submit" className="bg-primary hover:bg-primary/90 text-white px-6 flex items-center gap-2" disabled={saving}>
-              {editingUser ? 'Save Changes' : 'Create User'}
+              {editingUser ? 'Simpan perubahan' : 'Buat pengguna'}
             </Button>
           </div>
         </form>

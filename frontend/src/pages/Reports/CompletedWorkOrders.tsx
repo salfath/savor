@@ -5,6 +5,7 @@ import { Factory, Package } from 'lucide-react';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { subMonths, endOfDay } from 'date-fns';
+import { REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface WorkOrderRow {
   name: string;
@@ -22,11 +23,11 @@ interface CompletedWorkOrdersData {
 }
 
 const columns: DataTableColumn<WorkOrderRow>[] = [
-  { key: 'name', header: 'Work Order' },
-  { key: 'item_name', header: 'Item', render: (r) => r.item_name || r.production_item },
-  { key: 'qty', header: 'Planned Qty', align: 'right' },
-  { key: 'produced_qty', header: 'Produced Qty', align: 'right' },
-  { key: 'actual_end_date', header: 'Completed', render: (r) => r.actual_end_date || r.planned_end_date || '—' },
+  { key: 'name', header: 'Pesanan produksi' },
+  { key: 'item_name', header: 'Produk', render: (r) => r.item_name || r.production_item },
+  { key: 'qty', header: 'Jumlah rencana', align: 'right' },
+  { key: 'produced_qty', header: 'Jumlah diproduksi', align: 'right' },
+  { key: 'actual_end_date', header: 'Selesai', render: (r) => r.actual_end_date || r.planned_end_date || '—' },
 ];
 
 export function CompletedWorkOrders() {
@@ -51,7 +52,7 @@ export function CompletedWorkOrders() {
       );
       setData(res.message ?? (res as unknown as CompletedWorkOrdersData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -65,8 +66,8 @@ export function CompletedWorkOrders() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Completed Work Orders</h1>
-          <p className="text-sm text-muted-foreground">Manufacturing production history</p>
+          <h1 className="text-xl font-semibold">Pesanan produksi selesai</h1>
+          <p className="text-sm text-muted-foreground">Riwayat produksi dapur</p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
@@ -79,8 +80,8 @@ export function CompletedWorkOrders() {
 
       {data && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <StatCard label="Completed" value={data.summary.total_completed} icon={<Factory className="w-4 h-4" />} />
-          <StatCard label="Qty Produced" value={data.summary.total_qty_produced} icon={<Package className="w-4 h-4" />} />
+          <StatCard label="Selesai" value={data.summary.total_completed} icon={<Factory className="w-4 h-4" />} />
+          <StatCard label="Jumlah diproduksi" value={data.summary.total_qty_produced} icon={<Package className="w-4 h-4" />} />
         </div>
       )}
 
@@ -88,7 +89,7 @@ export function CompletedWorkOrders() {
         columns={columns}
         rows={data?.work_orders ?? []}
         isLoading={isLoading}
-        emptyMessage="No completed work orders in this range."
+        emptyMessage="Belum ada pesanan produksi selesai pada rentang ini."
       />
     </div>
   );

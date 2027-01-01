@@ -7,6 +7,7 @@ import { DateRangeFilter, type DateRangeValue } from '../../components/reports/D
 import { PieChartCard } from '../../components/reports/charts/PieChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { formatOrderTypeId, REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface ServiceRow {
   order_type: string;
@@ -22,11 +23,11 @@ interface ServiceWiseSalesData {
 }
 
 const columns: DataTableColumn<ServiceRow>[] = [
-  { key: 'order_type', header: 'Order Type' },
-  { key: 'order_count', header: '# Orders', align: 'right' },
-  { key: 'revenue', header: 'Revenue', render: (r) => formatCurrency(r.revenue), align: 'right' },
-  { key: 'avg_order_value', header: 'Avg Order Value', render: (r) => formatCurrency(r.avg_order_value), align: 'right' },
-  { key: 'percentage_of_total', header: '% of Total', render: (r) => `${r.percentage_of_total}%`, align: 'right' },
+  { key: 'order_type', header: 'Jenis pesanan', render: (r) => formatOrderTypeId(r.order_type) },
+  { key: 'order_count', header: 'Jumlah pesanan', align: 'right' },
+  { key: 'revenue', header: 'Pendapatan', render: (r) => formatCurrency(r.revenue), align: 'right' },
+  { key: 'avg_order_value', header: 'Rata-rata nilai pesanan', render: (r) => formatCurrency(r.avg_order_value), align: 'right' },
+  { key: 'percentage_of_total', header: '% dari total', render: (r) => `${r.percentage_of_total}%`, align: 'right' },
 ];
 
 export function ServiceWiseSales() {
@@ -51,7 +52,7 @@ export function ServiceWiseSales() {
       });
       setData(res.message ?? (res as unknown as ServiceWiseSalesData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -65,9 +66,9 @@ export function ServiceWiseSales() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Service Wise Sales</h1>
+          <h1 className="text-xl font-semibold">Penjualan per jenis layanan</h1>
           <p className="text-sm text-muted-foreground">
-            Revenue by order type {activeBranchId === 'all' ? '· All Branches' : ''}
+            Pendapatan per jenis pesanan {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -80,18 +81,18 @@ export function ServiceWiseSales() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
-              label="Total Revenue"
+              label="Total pendapatan"
               value={formatCurrency(data.summary.total_revenue)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
-            <StatCard label="Total Orders" value={data.summary.total_orders} icon={<Receipt className="w-4 h-4" />} />
+            <StatCard label="Jumlah pesanan" value={data.summary.total_orders} icon={<Receipt className="w-4 h-4" />} />
             <StatCard
-              label="Avg Order Value"
+              label="Rata-rata nilai pesanan"
               value={formatCurrency(data.summary.avg_order_value)}
               icon={<TrendingUp className="w-4 h-4" />}
             />
@@ -100,14 +101,14 @@ export function ServiceWiseSales() {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
             <div className="lg:col-span-2">
               <PieChartCard
-                title="Revenue by Order Type"
-                data={data.by_service_type}
+                title="Pendapatan per jenis pesanan"
+                data={data.by_service_type.map((row) => ({ ...row, order_type: formatOrderTypeId(row.order_type) }))}
                 dataKey="revenue"
                 nameKey="order_type"
               />
             </div>
             <div className="lg:col-span-3">
-              <DataTable columns={columns} rows={data.by_service_type} isLoading={isLoading} />
+              <DataTable columns={columns} rows={data.by_service_type} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
             </div>
           </div>
         </>

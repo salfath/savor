@@ -1,0 +1,16 @@
+{
+  "name": "savor-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shell Android Savor untuk kasir, kapten, dan dapur.",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android",
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  }
+}

@@ -1,9 +1,9 @@
 <template>
-  <header class="bg-white p-4 flex justify-between items-center border-b border-gray-200">
+  <header class="bg-white px-3 py-3 lg:p-4 flex justify-between items-center border-b border-gray-200">
     <router-link to="/" class="flex items-center cursor-pointer">
-      <img :src="imagePath" alt="Logo" class="ml-20 w-40 h-15 mr-2">
+      <img :src="imagePath" alt="Savor" class="h-9 lg:h-10 w-auto mr-2">
     </router-link>
-    <div class="flex items-center gap-4">
+    <div class="flex items-center gap-2 lg:gap-4">
       <button 
         class="flex justify-center items-center h-12 w-12 rounded-xl hover:bg-slate-200 transition-colors text-blue-800" 
         @click="reloadKOT"
@@ -25,7 +25,7 @@
               <circle cx="12" cy="7" r="4"/>
             </svg>
           </div>
-          <span class="text-sm font-semibold">{{ userName }}</span>
+          <span class="hidden sm:inline text-sm font-semibold">{{ userName }}</span>
           <svg class="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
           </svg>
@@ -46,7 +46,7 @@
                 <line x1="8" x2="16" y1="21" y2="21"/>
                 <line x1="12" x2="12" y1="17" y2="21"/>
               </svg>
-              Switch to Dashboard
+              Buka dasbor manajer
             </button>
             
             <button
@@ -58,7 +58,7 @@
                 <polyline points="16 17 21 12 16 7"/>
                 <line x1="21" x2="9" y1="12" y2="12"/>
               </svg>
-              Logout
+              Keluar
             </button>
           </div>
         </div>
@@ -68,7 +68,7 @@
 </template>
 
 <script>
-import urimosaicImage from "@/assets/logos/mosaic.jpg";
+const urimosaicImage = "/assets/ury/savor/logo.svg";
 
 export default {
   name: "Header",
@@ -76,8 +76,8 @@ export default {
     return {
       imagePath: urimosaicImage,
       showUserMenu: false,
-      userName: "User",
-      userId: "user@example.com"
+      userName: "Pengguna",
+      userId: ""
     };
   },
   methods: {
@@ -109,7 +109,7 @@ export default {
       try {
         const res = await fetch('/api/method/frappe.auth.get_logged_user');
         const data = await res.json();
-        if (data.message) {
+        if (data.message && data.message !== "Guest") {
           this.userId = data.message;
           const userRes = await fetch(`/api/method/frappe.client.get_value?doctype=User&filters={"name":"${data.message}"}&fieldname=full_name`);
           const userData = await userRes.json();

@@ -198,7 +198,7 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
       {
         id: nextId('user'),
         email: 'cashier@example.com',
-        name: 'Cashier',
+        name: 'Kasir',
         passwordPlaceholder: generateRandomPassword(),
         role: 'URY Cashier',
       },
@@ -525,7 +525,7 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
 export function useConfigure() {
   const context = useContext(ConfigureContext);
   if (!context) {
-    throw new Error('useConfigure must be used within a ConfigureProvider');
+    throw new Error('useConfigure harus dipakai di dalam ConfigureProvider');
   }
   return context;
 }

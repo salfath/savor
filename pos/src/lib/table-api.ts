@@ -1,7 +1,7 @@
 import { DOCTYPES } from '../data/doctypes';
 import { db, call } from '@ury/core';
 
-export function extractErrorMessage(error: any, fallback = 'Failed to process reservation.'): string {
+export function extractErrorMessage(error: any, fallback = 'Reservasi gagal diproses.'): string {
   if (!error) return fallback;
 
   if (typeof error === 'object' && error !== null) {

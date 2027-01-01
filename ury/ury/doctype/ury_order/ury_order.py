@@ -10,6 +10,8 @@ from erpnext.controllers.queries import item_query
 from ury.ury_pos.api import getBranch, getBranchRoom, getRoom, posOpening
 from ury.ury.api.ury_kot_generate import kot_execute
 from ury.ury.api.ury_kot_generate import process_items_for_cancel_kot
+from ury.ury.api.bill_mode import get_bill_mode, invoice_requires_payment_before_kitchen, fire_pending_kot_after_payment
+from ury.ury.api.menu_stock import assert_menu_stock_available
 
 from frappe import cache
 
@@ -1526,6 +1528,7 @@ def sync_order(
 
     invoice.custom_aggregator_id = aggregator_id
     invoice.custom_restaurant_room =room
+    invoice.custom_bill_mode = get_bill_mode(posprofile)
     if not invoice.restaurant_table:
         invoice.restaurant_table = table
 
@@ -1564,6 +1567,8 @@ def sync_order(
     # - 'ury_pos': Already formatted list, hence using else
     if isinstance(items, str):
         items = json.loads(items)
+
+    assert_menu_stock_available(items, posprofile, past_item)
 
     # Reduction/removal permission: gate any decrease in a previously-sent
     # item's quantity (including full removal) by POS Profile `remove_items`,
@@ -1607,13 +1612,16 @@ def sync_order(
         frappe.throw(f"Error while updating order: {e}")   
 
 
-    try:
-        kot_execute(invoice.name, customer, table, items, past_item, comments)
+    if invoice_requires_payment_before_kitchen(invoice):
+        pass
+    else:
+        try:
+            kot_execute(invoice.name, customer, table, items, past_item, comments)
 
-    except Exception as e:
-        # If an exception occurs (e.g., "kot" app not found), it will be caught here without affect the code execution.
-        error_msg = f"KOT Creation Failes {str(e)}"            
-        frappe.log_error(error_msg, "KOT Error")
+        except Exception as e:
+            # If an exception occurs (e.g., "kot" app not found), it will be caught here without affect the code execution.
+            error_msg = f"KOT Creation Failes {str(e)}"            
+            frappe.log_error(error_msg, "KOT Error")
 
     # table status
     if invoice.invoice_printed == 0:
@@ -2126,6 +2134,8 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
         invoice.submit()
     except Exception as e:
         frappe.throw(f"Error while settling order: {e}")
+
+    fire_pending_kot_after_payment(invoice)
         
     # Free the table when no other open drafts remain on this table group
 

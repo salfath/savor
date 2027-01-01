@@ -1,8 +1,8 @@
 import json
 import frappe
 from ury.ury_pos.api import getBranch
-from frappe.utils import get_datetime
 from frappe import _
+from ury.ury.api.kitchen_status import mark_kot_served
 
 # Function to set order status in a KOT document
 @frappe.whitelist(methods=["POST"])
@@ -14,17 +14,7 @@ def serve_kot(name, time=None):
     if not frappe.has_permission("URY KOT", "write", doc=kot_doc):
         frappe.throw(_("Not permitted to serve this KOT"), frappe.PermissionError)
 
-    current_time = get_datetime()
-    creation_time = kot_doc.creation
-
-    production_time = current_time - creation_time
-    production_time_minutes = production_time.total_seconds() / 60
-    
-    server_time_str = current_time.strftime("%H:%M:%S")
-    
-    frappe.db.set_value("URY KOT", name, "start_time_serv", server_time_str)
-    frappe.db.set_value("URY KOT", name, "production_time", production_time_minutes)
-    frappe.db.set_value("URY KOT", name, "order_status", "Served")
+    mark_kot_served(kot_doc)
 
 
 # Function to mark it as verified in a cancel type KOT.

@@ -6,6 +6,8 @@ import frappe.sessions
 from frappe import _
 from frappe.utils.telemetry import capture
 
+from ury.ury.login_redirect import guest_login_location
+
 no_cache = 1
 
 SCRIPT_TAG_PATTERN = re.compile(r"\<script[^<]*\</script\>")
@@ -13,6 +15,10 @@ CLOSING_SCRIPT_TAG_PATTERN = re.compile(r"</script\>")
 
 
 def get_context(context):
+	if frappe.session.user == "Guest":
+		frappe.local.flags.redirect_location = guest_login_location("/pos", ("/pos",))
+		raise frappe.Redirect
+
 	csrf_token = frappe.sessions.get_csrf_token()
 	# Manually commit the CSRF token here
 	frappe.db.commit()  # nosemgrep

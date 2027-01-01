@@ -47,7 +47,7 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
   const idleResetTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   function handleReset() {
-    if (window.confirm('Start a new order? Current cart will be cleared.')) {
+    if (window.confirm('Mulai pesanan baru? Keranjang saat ini akan dikosongkan.')) {
       resetSession()
     }
   }
@@ -75,7 +75,7 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-xl text-muted-foreground">
-        Loading menu…
+        Memuat menu…
       </div>
     )
   }
@@ -92,13 +92,13 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
     <div className="flex h-screen flex-col overflow-hidden text-lg">
       <header className="flex items-center justify-between border-b bg-background/95 px-10 py-6">
         <h1 className="text-3xl font-semibold">
-          {context?.table ? `Table ${context.table}` : 'Order for Pickup'}
+          {context?.table ? `Meja ${context.table}` : 'Pesan untuk diambil'}
         </h1>
         <button
           onClick={handleReset}
           className="rounded-md border px-4 py-2 text-base font-medium text-muted-foreground"
         >
-          New Order
+          Pesanan baru
         </button>
       </header>
 
@@ -140,14 +140,14 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
       <Dialog open={showIdleWarning} onOpenChange={(open) => !open && handleStillHere()}>
         <DialogContent onClose={handleStillHere}>
           <DialogHeader>
-            <DialogTitle>Still there?</DialogTitle>
+            <DialogTitle>Masih di sini?</DialogTitle>
           </DialogHeader>
           <DialogFooter>
             <button
               onClick={handleStillHere}
               className="w-full rounded-md bg-primary py-3 text-base font-medium text-primary-foreground"
             >
-              I'm still here
+              Saya masih di sini
             </button>
           </DialogFooter>
         </DialogContent>

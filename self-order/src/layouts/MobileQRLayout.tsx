@@ -30,7 +30,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
   } = useOrderingSession(initialContext)
 
   function handleStartOver() {
-    if (window.confirm('Start over? Your current cart will be cleared.')) {
+    if (window.confirm('Mulai ulang? Keranjang Anda akan dikosongkan.')) {
       resetSession()
     }
   }
@@ -38,7 +38,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Loading menu…
+        Memuat menu…
       </div>
     )
   }
@@ -60,13 +60,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
     <div className="min-h-screen pb-28">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur">
         <h1 className="text-lg font-semibold">
-          {isPickup ? 'Order for Pickup' : context?.table ? `Table ${context.table}` : 'Order'}
+          {isPickup ? 'Pesan untuk diambil' : context?.table ? `Meja ${context.table}` : 'Pesanan'}
         </h1>
         <button
           onClick={handleStartOver}
           className="rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground"
         >
-          Start Over
+          Mulai ulang
         </button>
       </header>
 
@@ -76,10 +76,10 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
 
       {order && order.items.length > 0 && (
         <section className="mx-4 mt-4 rounded-lg border p-3">
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Your order so far</h2>
+          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pesanan Anda</h2>
           {isPickup && order.pickup_code && (
             <p className="mb-2 rounded-md bg-muted p-2 text-center text-sm font-semibold">
-              Pickup code: {order.pickup_code}
+              Kode pengambilan: {order.pickup_code}
             </p>
           )}
           <ul className="space-y-1 text-sm">
@@ -100,13 +100,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
               disabled={payingOnline}
               onClick={payOnline}
             >
-              {payingOnline ? 'Starting payment…' : 'Pay Online'}
+              {payingOnline ? 'Memulai pembayaran…' : 'Bayar daring'}
             </button>
           )}
           {paymentRequest && !paymentRequest.payment_url && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Payment request created ({paymentRequest.amount} {paymentRequest.currency}) — a staff
-              member will assist with payment.
+              Permintaan pembayaran dibuat ({paymentRequest.amount} {paymentRequest.currency}) — staf
+              akan membantu pembayaran.
             </p>
           )}
           {!isPickup && context?.capabilities.request_bill_enabled && !order.billed && (
@@ -115,7 +115,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
               disabled={billRequested}
               onClick={handleRequestBill}
             >
-              {billRequested ? 'Bill requested — staff notified' : 'Request Bill'}
+              {billRequested ? 'Tagihan diminta — staf sudah diberi tahu' : 'Minta tagihan'}
             </button>
           )}
         </section>
@@ -135,7 +135,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
               <div className="text-sm font-medium">{item.item_name}</div>
               <div className="text-sm text-muted-foreground tabular-nums">{formatCurrency(item.rate)}</div>
               {cart[item.item] && (
-                <div className="mt-1 text-xs font-semibold text-primary">In cart: {cart[item.item].qty}</div>
+                <div className="mt-1 text-xs font-semibold text-primary">Di keranjang: {cart[item.item].qty}</div>
               )}
             </div>
           </button>
@@ -152,7 +152,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
                   <button
                     onClick={() => decrementCart(entry.item.item)}
                     className="h-6 w-6 rounded-full border text-xs leading-none"
-                    aria-label={`Remove one ${entry.item.item_name}`}
+                    aria-label={`Kurangi satu ${entry.item.item_name}`}
                   >
                     −
                   </button>
@@ -160,7 +160,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
                   <button
                     onClick={() => addToCart(entry.item)}
                     className="h-6 w-6 rounded-full border text-xs leading-none"
-                    aria-label={`Add one more ${entry.item.item_name}`}
+                    aria-label={`Tambah satu ${entry.item.item_name}`}
                   >
                     +
                   </button>
@@ -169,7 +169,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             ))}
           </ul>
           <div className="mb-2 flex items-center justify-between text-sm font-semibold">
-            <span>{cartCount} item{cartCount > 1 ? 's' : ''}</span>
+            <span>{cartCount} item</span>
             <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
           </div>
           <button
@@ -177,7 +177,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             disabled={submitting}
             className="w-full rounded-md bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
           >
-            {submitting ? 'Placing order…' : 'Place Order'}
+            {submitting ? 'Mengirim pesanan…' : 'Kirim pesanan'}
           </button>
         </div>
       )}

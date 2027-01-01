@@ -27,7 +27,7 @@ async function fetchSiteName(): Promise<string> {
 async function createSocket(): Promise<Socket> {
   const site = await fetchSiteName();
   if (!site) {
-    throw new Error('Site name is not set. Socket cannot be initialized.');
+    throw new Error('Nama situs belum diatur. Soket tidak bisa diinisialisasi.');
   }
 
   const host = window.location.hostname;

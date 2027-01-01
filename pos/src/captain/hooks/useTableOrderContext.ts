@@ -90,7 +90,7 @@ export const useTableOrderContext = (table: string | undefined): UseTableOrderCo
       const result = await getTableOrderContext(table);
       setContext(result);
     } catch (err) {
-      setContextError((err as Error).message || 'Failed to load table order context.');
+      setContextError((err as Error).message || 'Konteks pesanan meja gagal dimuat.');
       setContext(null);
     } finally {
       setIsContextLoading(false);
@@ -120,7 +120,7 @@ export const useTableOrderContext = (table: string | undefined): UseTableOrderCo
         }
       } catch (err) {
         if (cancelled) return;
-        setContextError((err as Error).message || 'Failed to load table order context.');
+        setContextError((err as Error).message || 'Konteks pesanan meja gagal dimuat.');
         setContext(null);
       } finally {
         if (!cancelled) setIsContextLoading(false);

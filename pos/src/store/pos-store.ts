@@ -30,6 +30,9 @@ export interface MenuItem extends Omit<APIMenuItem, 'rate' | 'item_image'> {
   quantity?: number;
   description?: string;
   special_dish?: 1 | 0;
+  stock_tracked?: 0 | 1;
+  stock_qty?: number | null;
+  out_of_stock?: 0 | 1;
   category?: string;
   variants?: Array<{ id: string; name: string; price: number }>;
   addons?: Array<{ id: string; name: string; price: number; category: 'sides' | 'drinks' | 'desserts' }>;
@@ -256,7 +259,9 @@ const getInitialTabsState = () => {
       if (data && data.tabOrder && data.tabOrder.length > 0) {
         const correctedTabOrder = data.tabOrder.map((tab: any) => ({
           ...tab,
-          name: typeof tab.name === 'string' ? tab.name.replace(/^Order /, 'Tab ') : tab.name
+          name: typeof tab.name === 'string'
+            ? tab.name.replace(/^(Order|Tab) /, 'Pesanan ')
+            : tab.name
         }));
         return {
           tabOrder: correctedTabOrder,
@@ -273,7 +278,7 @@ const getInitialTabsState = () => {
   
   const initialId = uuidv4();
   return {
-    tabOrder: [{ id: initialId, name: 'Tab 1' }],
+    tabOrder: [{ id: initialId, name: 'Pesanan 1' }],
     activeTabId: initialId,
     nextTabNumber: 2,
     heldTabs: {},
@@ -339,7 +344,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
           categoriesResult.status === 'rejected' ||
           paymentModesResult.status === 'rejected') {
         set({ 
-          error: 'Failed to initialize app. Please refresh the page.',
+          error: 'Aplikasi gagal diinisialisasi. Muat ulang halaman.',
           isInitializing: false 
         });
         return;
@@ -348,7 +353,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       set({ isInitializing: false });
     } catch (error) {
       set({ 
-        error: 'Failed to initialize app. Please refresh the page.',
+        error: 'Aplikasi gagal diinisialisasi. Muat ulang halaman.',
         isInitializing: false 
       });
     }
@@ -386,7 +391,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     } catch (error) {
       console.error('Error fetching POS profile:', error);
       set({ 
-        error: 'Failed to fetch POS profile',
+        error: 'Profil kasir gagal dimuat',
         profileLoading: false 
       });
     }
@@ -428,11 +433,14 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         description: item.description || '',
         special_dish: item.special_dish || 0,
         tax_rate: 0,
+        stock_tracked: item.stock_tracked || 0,
+        stock_qty: item.stock_qty,
+        out_of_stock: item.out_of_stock || 0,
       }));
 
       set({ menuItems });
     } catch (error) {
-      set({ error: 'Failed to load menu items' });
+      set({ error: 'Menu gagal dimuat' });
       console.error('Error loading menu items:', error);
     } finally {
       set({ menuLoading: false });
@@ -455,7 +463,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
       set({ menuItems, menuLoading: false });
     } catch (error) {
-      set({ error: 'Failed to load aggregator menu', menuLoading: false });
+      set({ error: 'Menu agregator gagal dimuat', menuLoading: false });
       console.error('Error loading aggregator menu:', error);
     }
   },
@@ -473,7 +481,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       sessionStorage.setItem('menuCategories', JSON.stringify(courses));
       set({ categories: courses });
     } catch (error) {
-      set({ error: 'Failed to load menu categories' });
+      set({ error: 'Kategori menu gagal dimuat' });
       throw error;
     }
   },
@@ -493,8 +501,11 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
   addToOrder: async (item: OrderItem) => {
     try {
+      if (item.out_of_stock) {
+        throw new CartError(`${item.name || item.item_name} sedang habis`);
+      }
       if (!get().validateQuantity(item.quantity)) {
-        throw new CartError(`Quantity must be between ${MIN_QUANTITY} and ${MAX_QUANTITY}`);
+        throw new CartError(`Jumlah harus antara ${MIN_QUANTITY} dan ${MAX_QUANTITY}`);
       }
 
       const uniqueId = generateUniqueId(item);
@@ -506,7 +517,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         const newComment = item.comment !== undefined ? item.comment : existingItem?.comment || "";
 
         if (!get().validateQuantity(newQuantity)) {
-          throw new CartError(`Cannot add item. Total quantity would exceed ${MAX_QUANTITY}`);
+          throw new CartError(`Item tidak bisa ditambah. Jumlah total akan melebihi ${MAX_QUANTITY}`);
         }
 
         const newOrders = [...get().activeOrders];
@@ -525,7 +536,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       if (error instanceof CartError) {
         set({ error: error.message });
       } else {
-        set({ error: 'Failed to add item to cart' });
+        set({ error: 'Item gagal ditambahkan ke keranjang' });
       }
     }
   },
@@ -535,14 +546,14 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       const newOrders = get().activeOrders.filter(item => item.uniqueId !== uniqueId);
       set({ activeOrders: newOrders });
     } catch (error) {
-      set({ error: 'Failed to remove item from cart' });
+      set({ error: 'Item gagal dihapus dari keranjang' });
     }
   },
 
   updateQuantity: async (uniqueId: string, quantity: number) => {
     try {
       if (!get().validateQuantity(quantity)) {
-        throw new CartError(`Quantity must be between ${MIN_QUANTITY} and ${MAX_QUANTITY}`);
+        throw new CartError(`Jumlah harus antara ${MIN_QUANTITY} dan ${MAX_QUANTITY}`);
       }
 
       const newOrders = get().activeOrders.map(item =>
@@ -553,7 +564,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       if (error instanceof CartError) {
         set({ error: error.message });
       } else {
-        set({ error: 'Failed to update quantity' });
+        set({ error: 'Jumlah gagal diperbarui' });
       }
     }
   },
@@ -569,7 +580,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     try {
       set({ activeOrders: [] });
     } catch (error) {
-      set({ error: 'Failed to clear cart' });
+      set({ error: 'Keranjang gagal dikosongkan' });
     }
   },
 
@@ -789,7 +800,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       }
     } catch (error) {
       set({
-        error: 'Failed to load table order',
+        error: 'Pesanan meja gagal dimuat',
         tableOrder: null,
         activeOrders: [],
         selectedCustomer: null,
@@ -858,7 +869,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       const newTabId = uuidv4();
       
       set({
-        tabOrder: [{ id: newTabId, name: 'Tab 1' }],
+        tabOrder: [{ id: newTabId, name: 'Pesanan 1' }],
         activeTabId: newTabId,
         heldTabs: {},
         nextTabNumber: 2,
@@ -897,7 +908,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     };
     
     const newTabId = uuidv4();
-    const newTabName = `Tab ${state.nextTabNumber}`;
+    const newTabName = `Pesanan ${state.nextTabNumber}`;
     
     set({
       activeTabId: newTabId,
@@ -980,10 +991,10 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     delete newHeldTabs[tabId];
 
     if (newTabOrder.length === 0) {
-      // No tabs remain — create a fresh Tab 1
+      // No tabs remain — create a fresh Pesanan 1
       const newTabId = uuidv4();
       set({
-        tabOrder: [{ id: newTabId, name: 'Tab 1' }],
+        tabOrder: [{ id: newTabId, name: 'Pesanan 1' }],
         activeTabId: newTabId,
         heldTabs: {},
         nextTabNumber: 2,
@@ -1099,7 +1110,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
     // Create a new tab for the draft order
     const newTabId = uuidv4();
-    const newTabName = `Tab ${state.nextTabNumber}`;
+    const newTabName = `Pesanan ${state.nextTabNumber}`;
 
     set({
       activeTabId: newTabId,

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Trash2, Edit, FrownIcon, Plus, Loader2, MessageSquare } from 'lucide-react';
+import { Trash2, Edit, FrownIcon, Plus, Loader2, MessageSquare, X } from 'lucide-react';
+import { useCompactLayout } from '../hooks/useCompactLayout';
 import { usePOSStore } from '../store/pos-store';
 import { cn } from '@ury/ui';
-import { formatCurrency, parseFrappeError, flt } from '@ury/core';
+import { formatCurrency, parseFrappeError, flt, derivePOSCapabilities } from '@ury/core';
 import { CustomerSelect } from './CustomerSelect';
 import ProductDialog from './ProductDialog';
 import OrderTypeSelect from './OrderTypeSelect';
@@ -16,8 +17,16 @@ import type { RootState } from '../store/root-store';
 import { showToast } from '@ury/ui';
 import { DINE_IN } from '../data/order-types';
 import { t } from '../i18n';
+import PaymentDialog from './PaymentDialog';
+import type { POSInvoice } from '../lib/order-api';
 
-const OrderPanel = () => {
+interface OrderPanelProps {
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+const OrderPanel = ({ mobileOpen = false, onMobileClose }: OrderPanelProps) => {
+  const compact = useCompactLayout();
   const { 
     activeOrders, 
     removeFromOrder, 
@@ -46,6 +55,9 @@ const OrderPanel = () => {
   const [editingItem, setEditingItem] = useState<typeof activeOrders[0] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showCommentDialog, setShowCommentDialog] = useState(false);
+  const [payNowInvoice, setPayNowInvoice] = useState<POSInvoice | null>(null);
+  const capabilities = derivePOSCapabilities(user, posProfile);
+  const billMode = posProfile?.billMode === 'Pay Now' ? 'Pay Now' : 'Pay Later';
 
   const calculateItemTotal = (item: typeof activeOrders[0]) => {
     const basePrice = item.selectedVariant?.price || item.price;
@@ -98,7 +110,7 @@ const OrderPanel = () => {
 
       // Validate table selection for dine-in orders
       if (selectedOrderType === DINE_IN && !selectedTable) {
-        showToast.error(t('errors.select_table', { order_type: DINE_IN }));
+        showToast.error(t('errors.select_table', { order_type: t('order_types.dine_in') }));
         return;
       }
 
@@ -139,9 +151,23 @@ const OrderPanel = () => {
         return;
       }
 
+      const invoice = result?.message && typeof result.message === 'object' && 'name' in result.message
+        ? result.message as POSInvoice
+        : null;
+
+      if (billMode === 'Pay Now' && capabilities.canSettlePayment && invoice?.name) {
+        setPayNowInvoice(invoice);
+        showToast.success(t('success.order_awaiting_payment'));
+        return;
+      }
+
       // Reset all states after successful order submission
       resetOrderState();
-      showToast.success(isUpdatingOrder ? t('success.order_updated') : t('success.order_created'));
+      showToast.success(
+        billMode === 'Pay Now'
+          ? t('success.order_awaiting_payment')
+          : (isUpdatingOrder ? t('success.order_updated') : t('success.order_created'))
+      );
     } catch (error) {
       console.error('Failed to sync order:', error);
       showToast.error(parseFrappeError(error, t('errors.failed_process_order')));
@@ -194,8 +220,23 @@ const OrderPanel = () => {
 
   const isInteractionDisabled = isOrderInteractionDisabled() || isSubmitting;
 
+  if (compact && !mobileOpen) {
+    return null;
+  }
+
   return (
-    <div className="w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10">
+    <div className={compact
+      ? "fixed inset-0 z-40 bg-white flex flex-col"
+      : "w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10"}
+    >
+      {compact && (
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+          <h2 className="text-base font-semibold text-gray-900">Pesanan</h2>
+          <Button variant="ghost" size="icon" onClick={onMobileClose} aria-label="Tutup pesanan">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+      )}
       <div className="p-4 border-b border-gray-200 flex-shrink-0">
         <OrderTabs disabled={isInteractionDisabled} />
         <OrderTypeSelect disabled={isInteractionDisabled} />
@@ -329,6 +370,9 @@ const OrderPanel = () => {
           </div>
           
           <div className="p-4 border-t border-gray-200 flex-shrink-0 bg-white">
+            <p className="text-xs font-medium text-gray-500 mb-2">
+              {billMode === 'Pay Now' ? t('cart.pay_now') : t('cart.pay_later')}
+            </p>
             <div className="flex justify-between items-center mb-4">
               <div className="flex items-center gap-2">
                 <Button
@@ -391,6 +435,28 @@ const OrderPanel = () => {
         onSave={handleCommentSave}
         initialComment={orderComment}
       />
+
+      {payNowInvoice && (
+        <PaymentDialog
+          onClose={() => {
+            setPayNowInvoice(null);
+            resetOrderState();
+          }}
+          grandTotal={payNowInvoice.grand_total}
+          roundedTotal={payNowInvoice.rounded_total}
+          invoice={payNowInvoice.name}
+          customer={payNowInvoice.customer}
+          posProfile={posProfile?.name || ''}
+          table={payNowInvoice.restaurant_table || selectedTable || null}
+          cashier={posProfile?.cashier || ''}
+          owner={posProfile?.owner || ''}
+          fetchOrders={async () => undefined}
+          clearSelectedOrder={() => {
+            setPayNowInvoice(null);
+            resetOrderState();
+          }}
+        />
+      )}
     </div>
   );
 };

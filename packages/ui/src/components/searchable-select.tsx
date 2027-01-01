@@ -33,7 +33,7 @@ export function SearchableSelect({
   id,
   value,
   options = [],
-  placeholder = 'Select...',
+  placeholder = 'Pilih...',
   error,
   onChange,
   onBlur,
@@ -230,7 +230,7 @@ export function SearchableSelect({
           );
         })
       ) : (
-        <div className="px-4 py-2 text-sm text-gray-400">No matching options</div>
+        <div className="px-4 py-2 text-sm text-gray-400">Tidak ada pilihan yang cocok</div>
       )}
     </div>
   ) : null;

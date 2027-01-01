@@ -31,7 +31,7 @@ export const QuickActions: React.FC = () => {
   const handleSubmitMenu = (e: React.FormEvent) => {
     e.preventDefault();
     if (!menuForm.name || !menuForm.price) return;
-    showNotification(`Successfully added item "${menuForm.name}" to menu.`);
+    showNotification(`Item "${menuForm.name}" berhasil ditambahkan ke menu.`);
     setMenuForm({ name: '', course: 'Main Course', price: '' });
     handleClose();
     refreshDashboard();
@@ -40,7 +40,7 @@ export const QuickActions: React.FC = () => {
   const handleSubmitTable = (e: React.FormEvent) => {
     e.preventDefault();
     if (!tableForm.name) return;
-    showNotification(`Successfully added Table "${tableForm.name}" (${tableForm.seats} seats).`);
+    showNotification(`Meja "${tableForm.name}" (${tableForm.seats} kursi) berhasil ditambahkan.`);
     setTableForm({ name: '', seats: '4', room: 'Main Dining', shape: 'Square' });
     handleClose();
     refreshDashboard();
@@ -49,7 +49,7 @@ export const QuickActions: React.FC = () => {
   const handleSubmitRoom = (e: React.FormEvent) => {
     e.preventDefault();
     if (!roomForm.name) return;
-    showNotification(`Successfully added Dining Zone "${roomForm.name}".`);
+    showNotification(`Zona makan "${roomForm.name}" berhasil ditambahkan.`);
     setRoomForm({ name: '', type: 'AC', branch: 'Downtown Main' });
     handleClose();
     refreshDashboard();
@@ -58,7 +58,7 @@ export const QuickActions: React.FC = () => {
   const handleSubmitBranch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!branchForm.name) return;
-    showNotification(`Successfully configured branch "${branchForm.name}".`);
+    showNotification(`Cabang "${branchForm.name}" berhasil diatur.`);
     setBranchForm({ name: '', code: '', invoicePrefix: 'INV-' });
     handleClose();
     refreshDashboard();
@@ -67,7 +67,7 @@ export const QuickActions: React.FC = () => {
   const handleSubmitUser = (e: React.FormEvent) => {
     e.preventDefault();
     if (!userForm.name || !userForm.email) return;
-    showNotification(`Successfully added user "${userForm.name}" as ${userForm.role}.`);
+    showNotification(`Pengguna "${userForm.name}" berhasil ditambahkan.`);
     setUserForm({ name: '', email: '', role: 'URY Cashier' });
     handleClose();
     refreshDashboard();
@@ -75,9 +75,9 @@ export const QuickActions: React.FC = () => {
 
   const actionCards = [
     {
-      title: 'Open POS Terminal',
-      description: 'Launch billing counter for active restaurant orders',
-      actionText: 'Launch POS',
+      title: 'Buka kasir',
+      description: 'Buka loket tagihan untuk pesanan restoran yang sedang berjalan',
+      actionText: 'Buka kasir',
       color: 'bg-purple-600 hover:bg-purple-700 text-white',
       border: 'border-purple-200',
       icon: (
@@ -93,9 +93,9 @@ export const QuickActions: React.FC = () => {
       onClick: () => navigate('/pos'),
     },
     {
-      title: 'Add Menu Item',
-      description: 'Create new dishes, pricing, or course categories',
-      actionText: '+ Add Menu',
+      title: 'Tambah item menu',
+      description: 'Buat hidangan baru, harga, atau kategori',
+      actionText: '+ Tambah menu',
       color: 'bg-white hover:bg-purple-50 text-purple-700',
       border: 'border-gray-200 hover:border-purple-300',
       icon: (
@@ -111,9 +111,9 @@ export const QuickActions: React.FC = () => {
       onClick: () => setActiveModal('menu'),
     },
     {
-      title: 'Add Table',
-      description: 'Configure new dining table layout & seat capacity',
-      actionText: '+ Add Table',
+      title: 'Tambah meja',
+      description: 'Atur denah meja makan dan kapasitas kursi',
+      actionText: '+ Tambah meja',
       color: 'bg-white hover:bg-purple-50 text-purple-700',
       border: 'border-gray-200 hover:border-purple-300',
       icon: (
@@ -124,9 +124,9 @@ export const QuickActions: React.FC = () => {
       onClick: () => setActiveModal('table'),
     },
     {
-      title: 'Add Room / Zone',
-      description: 'Set up AC Hall, Terrace, VIP, or Bar dining sections',
-      actionText: '+ Add Zone',
+      title: 'Tambah ruang / zona',
+      description: 'Siapkan ruang AC, teras, VIP, atau bar',
+      actionText: '+ Tambah zona',
       color: 'bg-white hover:bg-purple-50 text-purple-700',
       border: 'border-gray-200 hover:border-purple-300',
       icon: (
@@ -142,9 +142,9 @@ export const QuickActions: React.FC = () => {
       onClick: () => setActiveModal('room'),
     },
     {
-      title: 'Add Branch',
-      description: 'Configure multi-outlet restaurant profiles & prefixes',
-      actionText: '+ Add Branch',
+      title: 'Tambah cabang',
+      description: 'Atur profil dan awalan restoran multi-cabang',
+      actionText: '+ Tambah cabang',
       color: 'bg-white hover:bg-purple-50 text-purple-700',
       border: 'border-gray-200 hover:border-purple-300',
       icon: (
@@ -160,9 +160,9 @@ export const QuickActions: React.FC = () => {
       onClick: () => setActiveModal('branch'),
     },
     {
-      title: 'Add User / Staff',
-      description: 'Grant cashier, captain, or manager POS permissions',
-      actionText: '+ Add User',
+      title: 'Tambah pengguna / staf',
+      description: 'Berikan izin kasir, kapten, atau manajer',
+      actionText: '+ Tambah pengguna',
       color: 'bg-white hover:bg-purple-50 text-purple-700',
       border: 'border-gray-200 hover:border-purple-300',
       icon: (
@@ -186,14 +186,14 @@ export const QuickActions: React.FC = () => {
         <div className="mb-4 rounded-xl bg-purple-900 text-white px-4 py-3 shadow-md flex items-center justify-between text-xs font-semibold animate-fade-in">
           <span>{toastMessage}</span>
           <button onClick={() => setToastMessage(null)} className="text-purple-200 hover:text-white">
-            Dismiss
+            Tutup
           </button>
         </div>
       )}
 
       <div className="mb-3 flex items-center justify-between pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <h2 className="text-lg font-bold text-gray-900">Quick Operations & Setup</h2>
-        <span className="text-xs text-gray-500 font-medium">Fast action shortcuts</span>
+        <h2 className="text-lg font-bold text-gray-900">Operasi cepat & pengaturan</h2>
+        <span className="text-xs text-gray-500 font-medium">Pintasan aksi cepat</span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -227,35 +227,35 @@ export const QuickActions: React.FC = () => {
       <Dialog open={activeModal === 'menu'} onOpenChange={handleClose}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Add Menu Item</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Tambah item menu</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmitMenu} className="space-y-4 mt-3 text-xs">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Item Name</label>
+              <label className="block font-semibold text-gray-700 mb-1">Nama item</label>
               <Input
-                placeholder="Paneer Tikka Masala"
+                placeholder="Nasi goreng spesial"
                 value={menuForm.name}
                 onChange={(e: any) => setMenuForm({ ...menuForm, name: e.target.value })}
                 required
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Course / Category</label>
+              <label className="block font-semibold text-gray-700 mb-1">Kategori</label>
               <SearchableSelect
                 id="course"
                 value={menuForm.course}
                 onChange={(_, value) => setMenuForm({ ...menuForm, course: value })}
                 options={[
-                  { value: 'Starters', label: 'Starters / Appetizers' },
-                  { value: 'Main Course', label: 'Main Course' },
-                  { value: 'Breads', label: 'Breads & Naan' },
-                  { value: 'Dessert', label: 'Dessert' },
-                  { value: 'Beverages', label: 'Beverages' },
+                  { value: 'Starters', label: 'Pembuka' },
+                  { value: 'Main Course', label: 'Hidangan utama' },
+                  { value: 'Breads', label: 'Roti' },
+                  { value: 'Dessert', label: 'Hidangan penutup' },
+                  { value: 'Beverages', label: 'Minuman' },
                 ]}
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Price (₹)</label>
+              <label className="block font-semibold text-gray-700 mb-1">Harga (Rp)</label>
               <Input
                 type="number"
                 placeholder="280"
@@ -266,10 +266,10 @@ export const QuickActions: React.FC = () => {
             </div>
             <DialogFooter className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
+                Batal
               </Button>
               <Button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white">
-                Save Item
+                Simpan item
               </Button>
             </DialogFooter>
           </form>
@@ -280,11 +280,11 @@ export const QuickActions: React.FC = () => {
       <Dialog open={activeModal === 'table'} onOpenChange={handleClose}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Add Table</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Tambah meja</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmitTable} className="space-y-4 mt-3 text-xs">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Table Name</label>
+              <label className="block font-semibold text-gray-700 mb-1">Nama meja</label>
               <Input
                 placeholder="T-15"
                 value={tableForm.name}
@@ -293,7 +293,7 @@ export const QuickActions: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Seating Capacity</label>
+              <label className="block font-semibold text-gray-700 mb-1">Kapasitas kursi</label>
               <Input
                 type="number"
                 placeholder="4"
@@ -302,25 +302,25 @@ export const QuickActions: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Dining Room / Zone</label>
+              <label className="block font-semibold text-gray-700 mb-1">Ruang / zona makan</label>
               <SearchableSelect
                 id="room"
                 value={tableForm.room}
                 onChange={(_, value) => setTableForm({ ...tableForm, room: value })}
                 options={[
-                  { value: 'Main Dining', label: 'Main Dining' },
-                  { value: 'Terrace Garden', label: 'Terrace Garden' },
-                  { value: 'AC Family Section', label: 'AC Family Section' },
-                  { value: 'VIP Lounge', label: 'VIP Lounge' },
+                  { value: 'Main Dining', label: 'Ruang makan utama' },
+                  { value: 'Terrace Garden', label: 'Taman teras' },
+                  { value: 'AC Family Section', label: 'Bagian keluarga AC' },
+                  { value: 'VIP Lounge', label: 'Ruang VIP' },
                 ]}
               />
             </div>
             <DialogFooter className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
+                Batal
               </Button>
               <Button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white">
-                Save Table
+                Simpan meja
               </Button>
             </DialogFooter>
           </form>
@@ -331,38 +331,38 @@ export const QuickActions: React.FC = () => {
       <Dialog open={activeModal === 'room'} onOpenChange={handleClose}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Add Dining Zone / Room</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Tambah zona / ruang makan</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmitRoom} className="space-y-4 mt-3 text-xs">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Zone Name</label>
+              <label className="block font-semibold text-gray-700 mb-1">Nama zona</label>
               <Input
-                placeholder="Outdoor Deck"
+                placeholder="Teras luar"
                 value={roomForm.name}
                 onChange={(e: any) => setRoomForm({ ...roomForm, name: e.target.value })}
                 required
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Zone Type</label>
+              <label className="block font-semibold text-gray-700 mb-1">Jenis zona</label>
               <SearchableSelect
                 id="type"
                 value={roomForm.type}
                 onChange={(_, value) => setRoomForm({ ...roomForm, type: value })}
                 options={[
-                  { value: 'AC', label: 'AC Dining' },
-                  { value: 'Non-AC', label: 'Non-AC Dining' },
-                  { value: 'Rooftop', label: 'Rooftop / Open Air' },
-                  { value: 'Bar', label: 'Bar & Lounge' },
+                  { value: 'AC', label: 'Makan AC' },
+                  { value: 'Non-AC', label: 'Makan tanpa AC' },
+                  { value: 'Rooftop', label: 'Rooftop / terbuka' },
+                  { value: 'Bar', label: 'Bar & lounge' },
                 ]}
               />
             </div>
             <DialogFooter className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
+                Batal
               </Button>
               <Button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white">
-                Save Zone
+                Simpan zona
               </Button>
             </DialogFooter>
           </form>
@@ -373,20 +373,20 @@ export const QuickActions: React.FC = () => {
       <Dialog open={activeModal === 'branch'} onOpenChange={handleClose}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Add Restaurant Branch</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Tambah cabang restoran</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmitBranch} className="space-y-4 mt-3 text-xs">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Branch Name</label>
+              <label className="block font-semibold text-gray-700 mb-1">Nama cabang</label>
               <Input
-                placeholder="Waterfront Bistro"
+                placeholder="Cabang tepi laut"
                 value={branchForm.name}
                 onChange={(e: any) => setBranchForm({ ...branchForm, name: e.target.value })}
                 required
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Branch Code</label>
+              <label className="block font-semibold text-gray-700 mb-1">Kode cabang</label>
               <Input
                 placeholder="WF-05"
                 value={branchForm.code}
@@ -394,7 +394,7 @@ export const QuickActions: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Invoice Prefix</label>
+              <label className="block font-semibold text-gray-700 mb-1">Awalan tagihan</label>
               <Input
                 placeholder="INV-WF-"
                 value={branchForm.invoicePrefix}
@@ -403,10 +403,10 @@ export const QuickActions: React.FC = () => {
             </div>
             <DialogFooter className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
+                Batal
               </Button>
               <Button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white">
-                Create Branch
+                Buat cabang
               </Button>
             </DialogFooter>
           </form>
@@ -417,48 +417,48 @@ export const QuickActions: React.FC = () => {
       <Dialog open={activeModal === 'user'} onOpenChange={handleClose}>
         <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-gray-200 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">Add Staff User</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-gray-900">Tambah staf</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmitUser} className="space-y-4 mt-3 text-xs">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Full Name</label>
+              <label className="block font-semibold text-gray-700 mb-1">Nama lengkap</label>
               <Input
-                placeholder="Karan Verma"
+                placeholder="Budi Santoso"
                 value={userForm.name}
                 onChange={(e: any) => setUserForm({ ...userForm, name: e.target.value })}
                 required
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Email Address</label>
+              <label className="block font-semibold text-gray-700 mb-1">Alamat email</label>
               <Input
                 type="email"
-                placeholder="karan@uryrestaurant.com"
+                placeholder="budi@restoran.com"
                 value={userForm.email}
                 onChange={(e: any) => setUserForm({ ...userForm, email: e.target.value })}
                 required
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Role / Permissions</label>
+              <label className="block font-semibold text-gray-700 mb-1">Peran / izin</label>
               <SearchableSelect
                 id="role"
                 value={userForm.role}
                 onChange={(_, value) => setUserForm({ ...userForm, role: value })}
                 options={[
-                  { value: 'URY Cashier', label: 'URY Cashier' },
-                  { value: 'URY Captain', label: 'URY Captain / Waiter' },
-                  { value: 'URY Manager', label: 'URY Restaurant Manager' },
-                  { value: 'URY Kitchen User', label: 'Kitchen Display User' },
+                  { value: 'URY Cashier', label: 'Kasir' },
+                  { value: 'URY Captain', label: 'Kapten / pelayan' },
+                  { value: 'URY Manager', label: 'Manajer restoran' },
+                  { value: 'URY Kitchen User', label: 'Dapur' },
                 ]}
               />
             </div>
             <DialogFooter className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
+                Batal
               </Button>
               <Button type="submit" className="bg-purple-600 hover:bg-purple-700 text-white">
-                Create User
+                Buat pengguna
               </Button>
             </DialogFooter>
           </form>

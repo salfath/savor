@@ -22,40 +22,40 @@ const ScreenSizeDialog = () => {
           
           {/* Title */}
           <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Desktop Only
+            Hanya untuk desktop
           </h2>
           
           {/* Message */}
           <div className="text-gray-600 mb-8 space-y-3">
             <p className="text-lg">
-              This POS system is designed for desktop computers and tablets with larger screens.
+              Sistem kasir ini dirancang untuk komputer desktop dan tablet dengan layar yang lebih besar.
             </p>
             <p className="text-sm">
-              Mobile support will be available in a future update. Please use a device with a screen width of 1024px or larger.
+              Dukungan ponsel akan tersedia di pembaruan berikutnya. Gunakan perangkat dengan lebar layar 1024px atau lebih.
             </p>
           </div>
           
           {/* Current Screen Info */}
           <div className="bg-gray-50 rounded-lg p-4 mb-6">
             <p className="text-sm text-gray-600">
-              Current screen width: <span className="font-semibold text-gray-800">{window.innerWidth}px</span>
+              Lebar layar saat ini: <span className="font-semibold text-gray-800">{window.innerWidth}px</span>
             </p>
             <p className="text-sm text-gray-600">
-              Required: <span className="font-semibold text-gray-800">1024px or larger</span>
+              Diperlukan: <span className="font-semibold text-gray-800">1024px atau lebih</span>
             </p>
           </div>
           
           {/* Alternative Option */}
           <div className="bg-blue-50 rounded-lg p-4 mb-6">
             <p className="text-sm text-blue-800 mb-3">
-              You can use URY POS Version 1 for mobile devices.
+              Gunakan layar kapten di ponsel untuk memesan dari meja.
             </p>
             <Button
               onClick={handleSwitchToVersion1}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 text-sm"
             >
               <ExternalLink className="w-4 h-4 mr-2" />
-              Switch to Version 1
+              Beralih ke versi 1
             </Button>
           </div>
         </div>

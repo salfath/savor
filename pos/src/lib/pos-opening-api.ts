@@ -54,6 +54,8 @@ export interface POSOpeningContext {
   daily_close_pending: boolean;
   multi_cashier: POSOpeningMultiCashierFlags;
   permissions: POSOpeningPermissions;
+  open_entries?: POSOpeningEntryRef[];
+  shared_open_entries?: POSOpeningEntryRef[];
 }
 
 export interface POSOpeningContextResponse {

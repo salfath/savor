@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, Phone, Users } from 'lucide-react';
 
 import {
@@ -159,45 +159,45 @@ const TableReservationEditDialog = ({
     setValidationError(null);
 
     if (!selectedTable) {
-      setValidationError('Please select a table.');
+      setValidationError('Pilih meja terlebih dahulu.');
       return;
     }
 
     if (!customer) {
-      setValidationError('Please select a customer.');
+      setValidationError('Pilih pelanggan terlebih dahulu.');
       return;
     }
 
     if (!customerPhone.trim()) {
-      setValidationError("Please enter the customer's phone number.");
+      setValidationError('Masukkan nomor telepon pelanggan.');
       return;
     }
 
     if (!noOfPax || noOfPax < 1) {
-      setValidationError('Please enter a valid number of persons (minimum 1).');
+      setValidationError('Masukkan jumlah tamu yang valid (minimal 1).');
       return;
     }
 
     const targetTableObj = tablesList.find((t) => t.name === selectedTable);
     if (targetTableObj?.no_of_seats && Number(noOfPax) > targetTableObj.no_of_seats) {
-      setValidationError(`Number of persons cannot exceed the table capacity of ${targetTableObj.no_of_seats}.`);
+      setValidationError(`Jumlah tamu tidak boleh melebihi kapasitas meja (${targetTableObj.no_of_seats}).`);
       return;
     }
 
     if (!reservationDate) {
-      setValidationError('Please select a reservation date.');
+      setValidationError('Pilih tanggal reservasi.');
       return;
     }
 
     if (!reservationTime) {
-      setValidationError('Please select a reservation time.');
+      setValidationError('Pilih waktu reservasi.');
       return;
     }
 
     const selectedDt = new Date(`${reservationDate}T${reservationTime}:00`);
     const nowMargin = new Date(Date.now() - 60000); // 1-min grace margin
     if (!isNaN(selectedDt.getTime()) && selectedDt < nowMargin) {
-      setValidationError('Reservation date and time cannot be in the past.');
+      setValidationError('Tanggal dan waktu reservasi tidak boleh di masa lalu.');
       return;
     }
 
@@ -219,7 +219,7 @@ const TableReservationEditDialog = ({
 
       onOpenChange(false);
     } catch (err: any) {
-      setValidationError(extractErrorMessage(err, 'Failed to update reservation.'));
+      setValidationError(extractErrorMessage(err, 'Reservasi gagal diperbarui.'));
     } finally {
       setLoading(false);
     }
@@ -245,7 +245,7 @@ const TableReservationEditDialog = ({
               </DialogTitle>
 
               <DialogDescription className="mt-0.5 text-sm font-medium text-gray-500">
-                {currentTableObj.no_of_seats ?? '-'} seats
+                {currentTableObj.no_of_seats ?? '-'} kursi
               </DialogDescription>
             </div>
           </div>
@@ -263,7 +263,7 @@ const TableReservationEditDialog = ({
             {/* Table Selection - Using Standard URY @ury/ui Select Dropdown */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700">
-                Table <span className="text-red-500">*</span>
+                Meja <span className="text-red-500">*</span>
               </label>
 
               <SearchableSelect
@@ -271,14 +271,14 @@ const TableReservationEditDialog = ({
                 value={selectedTable}
                 options={tablesList.map((t) => ({
                   value: t.name,
-                  label: `${t.name} (${t.restaurant_room} - ${t.no_of_seats || 0} seats)`,
+                  label: `${t.name} (${t.restaurant_room} - ${t.no_of_seats || 0} kursi)`,
                 }))}
                 placeholder={
                   loadingTables
-                    ? 'Loading available tables...'
+                    ? 'Memuat meja yang tersedia...'
                     : tablesList.length === 0
-                    ? 'No available tables'
-                    : 'Select a table'
+                    ? 'Tidak ada meja tersedia'
+                    : 'Pilih meja'
                 }
                 onChange={(_, val) => setSelectedTable(val)}
                 disabled={loading || loadingTables}
@@ -287,7 +287,7 @@ const TableReservationEditDialog = ({
               />
               {tablesList.length === 0 && !loadingTables && (
                 <p className="text-xs text-amber-600 font-medium">
-                  No tables are available for the selected date and time.
+                  Tidak ada meja yang tersedia untuk tanggal dan waktu yang dipilih.
                 </p>
               )}
             </div>
@@ -295,7 +295,7 @@ const TableReservationEditDialog = ({
             {/* Customer */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700">
-                Customer <span className="text-red-500">*</span>
+                Pelanggan <span className="text-red-500">*</span>
               </label>
 
               <CustomerPicker
@@ -309,7 +309,7 @@ const TableReservationEditDialog = ({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
-                  Phone Number <span className="text-red-500">*</span>
+                  Nomor telepon <span className="text-red-500">*</span>
                 </label>
 
                 <div className="relative">
@@ -326,7 +326,7 @@ const TableReservationEditDialog = ({
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
-                  Number of Persons <span className="text-red-500">*</span>
+                  Jumlah tamu <span className="text-red-500">*</span>
                 </label>
 
                 <div className="relative">
@@ -347,7 +347,7 @@ const TableReservationEditDialog = ({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
-                  Reservation Date <span className="text-red-500">*</span>
+                  Tanggal reservasi <span className="text-red-500">*</span>
                 </label>
 
                 <DatePicker
@@ -360,7 +360,7 @@ const TableReservationEditDialog = ({
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-700">
-                  Reservation Time <span className="text-red-500">*</span>
+                  Waktu reservasi <span className="text-red-500">*</span>
                 </label>
 
                 <div className="relative">
@@ -380,14 +380,14 @@ const TableReservationEditDialog = ({
             {/* Notes */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700">
-                Notes / Special Requests
+                Catatan / permintaan khusus
               </label>
 
               <Textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Special requests, occasion, dietary requirements..."
+                placeholder="Permintaan khusus, acara, pantangan makanan..."
                 disabled={loading}
               />
             </div>
@@ -401,14 +401,14 @@ const TableReservationEditDialog = ({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            Cancel
+            Batal
           </Button>
 
           <Button
             onClick={handleSubmit}
             disabled={loading || !customer || !customerPhone.trim() || !selectedTable}
           >
-            Save Changes
+            Simpan perubahan
           </Button>
         </DialogFooter>
       </DialogContent>

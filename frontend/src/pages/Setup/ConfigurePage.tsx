@@ -26,34 +26,34 @@ const SECTION_CONFIGS: Record<
   { title: string; description: string }
 > = {
   branch: {
-    title: 'Branch Details',
+    title: 'Detail cabang',
     description:
-      'Set up your main branch name, invoice numbering, and tax details.',
+      'Atur nama cabang utama, penomoran tagihan, dan data pajak.',
   },
   rooms: {
-    title: 'Rooms',
+    title: 'Ruang',
     description:
-      "Add the seating areas in your restaurant — you'll set how many tables each one has.",
+      'Tambahkan area duduk di restoran Anda — nanti Anda tentukan jumlah meja di setiap ruang.',
   },
   tables: {
-    title: 'Tables',
+    title: 'Meja',
     description:
-      'Review and adjust the tables we generated for each room — rename, adjust seats, or add more.',
+      'Tinjau dan sesuaikan meja yang kami buat untuk setiap ruang — ganti nama, ubah jumlah kursi, atau tambah meja.',
   },
   menu: {
     title: 'Menu',
     description:
-      'Add a few items to get started — you can bulk-import or add hundreds more anytime later.',
+      'Tambahkan beberapa item untuk mulai — Anda bisa impor massal atau menambah ratusan item kapan saja.',
   },
   payment: {
-    title: 'Payments',
+    title: 'Pembayaran',
     description:
-      'How your customers will pay. Cash is added by default — add Card, UPI, or others your restaurant accepts.',
+      'Cara pelanggan membayar. Tunai sudah ditambahkan secara bawaan — tambahkan kartu, QRIS, atau metode lain yang diterima restoran.',
   },
   users: {
-    title: 'Staff Accounts',
+    title: 'Akun staf',
     description:
-      "Add login accounts for your staff now, or skip this and add them later. We've suggested a starting cashier account below.",
+      'Tambahkan akun masuk untuk staf sekarang, atau lewati dan tambahkan nanti. Kami sudah menyarankan akun kasir di bawah.',
   },
 };
 
@@ -64,7 +64,7 @@ function classifyError(err: unknown): {
   if (!err) {
     return {
       type: 'unknown',
-      msg: 'An unknown error occurred.',
+      msg: 'Terjadi kesalahan yang tidak diketahui.',
     };
   }
 
@@ -72,7 +72,7 @@ function classifyError(err: unknown): {
   if (err instanceof TypeError) {
     return {
       type: 'network',
-      msg: 'Network error, check your connection and retry.',
+      msg: 'Kesalahan jaringan. Periksa koneksi Anda lalu coba lagi.',
     };
   }
 
@@ -109,7 +109,7 @@ function classifyError(err: unknown): {
   ) {
     return {
       type: 'duplicate',
-      msg: 'Some records already exist and have been reused.',
+      msg: 'Beberapa data sudah ada dan dipakai kembali.',
     };
   }
 
@@ -129,7 +129,7 @@ function classifyError(err: unknown): {
     (typeof err === 'string' ? err : '') ||
     ((err as any)?.message ?? '') ||
     ((err as any)?.exception ?? '') ||
-    'Failed to configure setup. Check backend logs.';
+    'Gagal menyelesaikan konfigurasi. Periksa log backend.';
 
   return {
     type: 'unknown',
@@ -227,7 +227,7 @@ function ConfigurePageContent() {
 
       if (classified.type === 'network') {
         setError(
-          'Network error, check your connection. Your data is preserved. Click "Finish with defaults" to retry.'
+          'Kesalahan jaringan. Periksa koneksi Anda. Data Anda tetap tersimpan. Klik "Selesai dengan bawaan" untuk mencoba lagi.'
         );
       } else {
         setError(classified.msg);
@@ -293,12 +293,12 @@ function ConfigurePageContent() {
       step={2}
       onPrev={handlePrev}
       onNext={handleNext}
-      nextLabel={isLastSection ? 'Launch' : 'Next'}
+      nextLabel={isLastSection ? 'Mulai' : 'Lanjut'}
       isNextLoading={finishing}
       secondaryAction={
         <div className="flex items-center gap-3">
           <span className="hidden sm:inline text-xs text-muted-foreground">
-            the data can be changed later
+            data ini bisa diubah nanti
           </span>
 
           <Button
@@ -307,7 +307,7 @@ function ConfigurePageContent() {
             onClick={handleFinish}
             disabled={finishing}
           >
-            Finish with defaults
+            Selesai dengan bawaan
           </Button>
         </div>
       }
@@ -317,7 +317,7 @@ function ConfigurePageContent() {
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3 text-red-700">
             <div className="flex-1 text-sm font-medium">
               <span className="font-bold block mb-1">
-                Configuration Error:
+                Kesalahan konfigurasi:
               </span>
               {error}
             </div>
@@ -326,7 +326,7 @@ function ConfigurePageContent() {
               onClick={() => setError(null)}
               className="text-xs text-red-500 hover:text-red-700 font-semibold underline shrink-0"
             >
-              Dismiss
+              Tutup
             </button>
           </div>
         )}

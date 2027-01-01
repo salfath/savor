@@ -1,8 +1,8 @@
 {
-  "required": "This field is required",
-  "minLength": "Minimum length is {min} characters",
-  "maxLength": "Maximum length is {max} characters",
+  "required": "Kolom ini wajib diisi",
+  "minLength": "Minimal {min} karakter",
+  "maxLength": "Maksimal {max} karakter",
   "pattern": {
-    "^[A-Z0-9]+$": "Only uppercase letters and numbers allowed"
+    "^[A-Z0-9]+$": "Hanya huruf kapital dan angka yang diperbolehkan"
   }
 }

@@ -8,6 +8,8 @@ import { getCombinedOrderTotals } from '../lib/invoice-api';
 import { Button, Input, Select, SelectItem } from '@ury/ui';
 import { t } from '../i18n';
 import { TABLE_STATE_STYLES } from './TableCard';
+import { usePOSStore } from '../store/pos-store';
+import { isTableAttentionNeeded } from '../lib/table-utils';
 
 
 
@@ -20,6 +22,7 @@ interface Props {
 
 const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRefresh }) => {
   const isRTL = document.dir === 'rtl';
+  const tableAttention = usePOSStore((state) => state.posProfile?.tableAttention ?? 0);
   const [isEditMode, setIsEditMode] = useState(false);
 
   // Local state for optimistic updates
@@ -151,7 +154,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
   const persistTableUpdate = (tableName: string, changes: Partial<Table>) => {
     const table = tablesWithPosition.find(t => t.name === tableName);
-    if (!table) return Promise.reject("Table not found");
+    if (!table) return Promise.reject("Meja tidak ditemukan");
 
     // AND ensure we fallback to backend values for undefined fields.
     const payload = {
@@ -181,8 +184,11 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
     setDragOffset({ x: 0, y: 0 });
   };
 
-  const getTableStatusColor = (occupied: number) => {
-    return occupied ? TABLE_STATE_STYLES.occupied : TABLE_STATE_STYLES.available;
+  const getTableStatusColor = (table: Table) => {
+    if (isTableAttentionNeeded(table, tableAttention)) {
+      return TABLE_STATE_STYLES.attention;
+    }
+    return table.occupied ? TABLE_STATE_STYLES.occupied : TABLE_STATE_STYLES.available;
   };
 
   const handleMouseDown = (e: React.MouseEvent, table: typeof tablesWithPosition[0]) => {
@@ -233,7 +239,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
     const baseClasses = cn(
       'absolute border-2 flex items-center justify-center text-sm font-semibold cursor-pointer transition-all select-none',
-      getTableStatusColor(table.occupied),
+      getTableStatusColor(table),
       isEditMode && 'hover:ring-2 hover:ring-blue-400 cursor-move',
       draggedTable === table.name && 'shadow-xl scale-105 z-20',
       selectedTable === table.name && 'ring-2 ring-blue-600 z-10'
@@ -269,6 +275,9 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             <Users className="w-3 h-3" />
             {table.no_of_seats || '-'}
           </div>
+          {isTableAttentionNeeded(table, tableAttention) && (
+            <div className="text-[10px] font-semibold text-rose-700">{t('tables.attention')}</div>
+          )}
         </div>
         {isEditMode && (
           <>
@@ -374,7 +383,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             variant="outline"
             size="icon"
             className="shadow-lg"
-            title="Zoom In"
+            title="Perbesar"
           >
             <ZoomIn className="w-5 h-5" />
           </Button>
@@ -383,7 +392,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             variant="outline"
             size="icon"
             className="shadow-lg"
-            title="Zoom Out"
+            title="Perkecil"
           >
             <ZoomOut className="w-5 h-5" />
           </Button>
@@ -392,7 +401,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             variant="outline"
             size="icon"
             className="shadow-lg"
-            title="Reset Zoom & Pan"
+            title="Atur ulang perbesaran dan geser"
           >
             <RotateCcw className="w-5 h-5" />
           </Button>
@@ -504,7 +513,11 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             <div>
               <label className="block text-sm font-medium mb-1">{t('tables.status')}</label>
               <div className="w-full px-3 py-2 border border-gray-200 bg-gray-50 rounded-md text-sm cursor-not-allowed capitalize">
-                {selectedTableData.occupied ? t('tables.occupied') : t('tables.available')}
+                {isTableAttentionNeeded(selectedTableData, tableAttention)
+                  ? t('tables.attention')
+                  : selectedTableData.occupied
+                    ? t('tables.occupied')
+                    : t('tables.available')}
               </div>
             </div>
 
@@ -545,7 +558,10 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
                 <div className="bg-blue-50 p-3 rounded-md text-sm">
                   <div className="flex justify-between mb-1">
                     <span>{t('tables.started_at')}</span>
-                    <span>{formatInvoiceTime(selectedTableData.latest_invoice_time)}</span>
+                    <span>{(() => {
+                      const formatted = formatInvoiceTime(selectedTableData.latest_invoice_time);
+                      return formatted === 'No bill activity yet' ? 'Belum ada aktivitas tagihan' : formatted;
+                    })()}</span>
                   </div>
                   {selectedTableOrder && (
                     <div className="flex justify-between items-center pt-2 mt-2 border-t border-blue-200">

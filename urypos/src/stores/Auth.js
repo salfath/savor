@@ -58,7 +58,7 @@ export const useAuthStore = defineStore("auth", {
         localStorage.setItem("userAuth", "true");
         await this.fetchUserDetails();
       } catch (error) {
-        this.alert.createAlert("Message", error.message, "OK");
+        this.alert.createAlert("Pesan", error.message, "Oke");
       }
     },
     checkAuthState() {
@@ -165,7 +165,7 @@ export const useAuthStore = defineStore("auth", {
           .then((result) => {
             var currentDomain = window.location.origin;
             if (!result.message.opening_exists) {
-              this.alert.createAlert("Message", "POS Opening Entry is not created", "OK").then(() => {
+              this.alert.createAlert("Pesan", "Sesi kasir belum dibuka", "Oke").then(() => {
                 window.location.href = currentDomain + "/app/";
               });
             }
@@ -177,7 +177,7 @@ export const useAuthStore = defineStore("auth", {
             const innerMessageString = serverMessages[0];
             const innerMessage = JSON.parse(innerMessageString);
             const message = innerMessage.message;
-            this.alert.createAlert("Message", message, "OK").then(() => {
+            this.alert.createAlert("Pesan", message, "Oke").then(() => {
               window.location.href = currentDomain + "/app/";
             });
 
@@ -192,12 +192,12 @@ export const useAuthStore = defineStore("auth", {
             const innerMessage = JSON.parse(innerMessageString);
             const message = innerMessage.message;
             // if (this.cashier) {
-            //   this.alert.createAlert("Message", message, "OK").then(() => {
+            //   this.alert.createAlert("Pesan", message, "Oke").then(() => {
             //     router.push("/posOpen");
             //   });
             // } else {
             var currentDomain = window.location.origin;
-            this.alert.createAlert("Message", message, "OK").then(() => {
+            this.alert.createAlert("Pesan", message, "Oke").then(() => {
               window.location.href = currentDomain + "/app/";
             });
             // }
@@ -217,7 +217,7 @@ export const useAuthStore = defineStore("auth", {
           if (result.message === "Failed") {
             var currentDomain = window.location.origin;
             this.alert
-              .createAlert("Message", "Please close previous POS Entry", "OK")
+              .createAlert("Pesan", "Tutup sesi kasir sebelumnya", "Oke")
               .then(() => {
                 window.location.href = currentDomain + "/app/";
               });

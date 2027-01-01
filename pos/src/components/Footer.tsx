@@ -47,16 +47,16 @@ const Footer = () => {
     { icon: LayoutGrid, label: t('footer.pos'), path: '/pos' },
     { icon: Table, label: t('footer.tables'), path: '/tables' },
     ...(reservationEnabled
-      ? [{ icon: BookLock, label: t('footer.reservations') || 'Reservations', path: '/reservations' }]
+      ? [{ icon: BookLock, label: t('footer.reservations') || 'Reservasi', path: '/reservations' }]
       : []),
     { icon: ClipboardList, label: t('footer.orders'), path: '/orders' },
     { icon: Settings, label: t('footer.settings'), path: '/settings', hidden: true },
   ].filter((item) => !item.hidden);
 
   return (
-    <div className="bg-white border-t border-gray-200 py-2 relative">
-      <nav className="max-w-screen-xl mx-auto px-4">
-        <div className="flex justify-center items-center gap-4">
+    <div className="bg-white border-t border-gray-200 py-1 lg:py-2 relative">
+      <nav className="max-w-screen-xl mx-auto px-2 lg:px-4 overflow-x-auto">
+        <div className="flex justify-center items-center gap-1 lg:gap-4 min-w-max mx-auto">
           {navItems.map((item) => (
             <NavLink
               key={item.path}

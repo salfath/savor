@@ -11,6 +11,7 @@ interface MenuCardProps {
   item: string;
   onClick?: () => void;
   disabled?: boolean;
+  outOfStock?: boolean;
 }
 
 const MenuCard: FC<MenuCardProps> = ({ 
@@ -19,7 +20,8 @@ const MenuCard: FC<MenuCardProps> = ({
   item_image, 
   course, 
   onClick,
-  disabled 
+  disabled,
+  outOfStock
 }) => {
   return (
     <div
@@ -77,6 +79,9 @@ const MenuCard: FC<MenuCardProps> = ({
           <span className="text-sm font-semibold text-gray-900 tabular-nums">
             {formatCurrency(price)}
           </span>
+          {outOfStock ? (
+            <span className="ml-2 text-xs font-semibold text-red-600">Habis</span>
+          ) : null}
         </div>
       </div>
     </div>

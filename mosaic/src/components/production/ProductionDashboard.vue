@@ -1,10 +1,10 @@
 <template>
-  <div class="p-6">
+  <div class="p-3 lg:p-6">
 
     <!-- Loading -->
     <div v-if="loading" class="text-center py-10">
       <h2 class="text-lg font-semibold text-gray-500">
-        Loading Production Dashboard...
+        Memuat layar dapur...
       </h2>
     </div>
 

@@ -40,10 +40,10 @@ const TableReservationWarningDialog = ({
                 <DialogHeader className="px-8 pt-8 pb-4 shrink-0">
                     <DialogTitle className="text-xl flex items-center gap-2 text-amber-900">
                         <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0" />
-                        Table Reserved
+                        Meja direservasi
                     </DialogTitle>
                     <DialogDescription className="text-sm text-gray-600 mt-1">
-                        This table has an active reservation and is protected by buffer time.
+                        Meja ini punya reservasi aktif dan dilindungi waktu penyangga.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -51,10 +51,10 @@ const TableReservationWarningDialog = ({
                     {/* Primary Buffer-Time Warning Banner */}
                     <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-5 shadow-sm text-center space-y-1">
                         <p className="text-base font-bold text-amber-950">
-                            Table {tableName} is reserved for {formattedTime}.
+                            Meja {tableName} direservasi untuk {formattedTime}.
                         </p>
                         <p className="text-sm font-medium text-amber-800">
-                            Please choose another table.
+                            Silakan pilih meja lain.
                         </p>
                     </div>
 
@@ -63,7 +63,7 @@ const TableReservationWarningDialog = ({
                         <div className="mb-4 flex items-start justify-between">
                             <div>
                                 <p className="text-xs uppercase tracking-wide text-gray-500">
-                                    Table
+                                    Meja
                                 </p>
                                 <p className="mt-1 text-xl font-bold text-gray-900">
                                     {tableName}
@@ -71,7 +71,7 @@ const TableReservationWarningDialog = ({
                             </div>
 
                             <Badge variant="warning">
-                                Reserved
+                                Direservasi
                             </Badge>
                         </div>
 
@@ -81,7 +81,7 @@ const TableReservationWarningDialog = ({
                                     <CalendarClock className="h-4 w-4 text-indigo-600" />
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">Reservation Time</p>
+                                    <p className="text-xs text-gray-500">Waktu reservasi</p>
                                     <p className="font-semibold text-gray-900">
                                         {formattedTime}
                                     </p>
@@ -94,7 +94,7 @@ const TableReservationWarningDialog = ({
                                         <User className="h-4 w-4 text-indigo-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Customer Name</p>
+                                        <p className="text-xs text-gray-500">Nama pelanggan</p>
                                         <p className="font-medium text-gray-900">
                                             {reservation.customer_name || reservation.customer}
                                         </p>
@@ -108,7 +108,7 @@ const TableReservationWarningDialog = ({
                                         <Phone className="h-4 w-4 text-indigo-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Phone Number</p>
+                                        <p className="text-xs text-gray-500">Nomor telepon</p>
                                         <p className="font-medium text-gray-900">
                                             {reservation.customer_phone}
                                         </p>
@@ -121,16 +121,16 @@ const TableReservationWarningDialog = ({
                                     <Users className="h-4 w-4 text-indigo-600" />
                                 </div>
                                 <div>
-                                    <p className="text-xs text-gray-500">Number of Persons</p>
+                                    <p className="text-xs text-gray-500">Jumlah tamu</p>
                                     <p className="font-medium text-gray-900">
-                                        {reservation.no_of_pax || 1} guest{(reservation.no_of_pax || 1) > 1 ? 's' : ''}
+                                        {reservation.no_of_pax || 1} tamu
                                     </p>
                                 </div>
                             </div>
 
                             {reservation.comments && (
                                 <div className="mt-2 rounded-lg bg-white/80 p-3 text-xs text-gray-700">
-                                    <span className="font-semibold">Notes:</span> {reservation.comments}
+                                    <span className="font-semibold">Catatan:</span> {reservation.comments}
                                 </div>
                             )}
                         </div>
@@ -142,7 +142,7 @@ const TableReservationWarningDialog = ({
                         onClick={onClose}
                         className="w-full sm:w-auto"
                     >
-                        Choose Another Table
+                        Pilih meja lain
                     </Button>
                 </DialogFooter>
             </DialogContent>

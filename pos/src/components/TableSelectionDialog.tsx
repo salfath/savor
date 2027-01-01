@@ -50,9 +50,9 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
   }, [activeReservationsList]);
 
   const formatReservedLabel = (reservedAt?: string) => {
-    if (!reservedAt) return 'Reserved';
+    if (!reservedAt) return 'Direservasi';
     const formatted = formatReservationTime(reservedAt);
-    return formatted ? `Reserved for ${formatted}` : 'Reserved';
+    return formatted ? `Direservasi untuk ${formatted}` : 'Direservasi';
   };
 
   // Fetch rooms on mount with session storage
@@ -81,7 +81,7 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
           sessionStorage.setItem(sessionKey, JSON.stringify(fetchedRooms));
         }
       } catch (e) {
-        setError(t('errors.failed_load_rooms') || 'Failed to load rooms');
+        setError(t('errors.failed_load_rooms') || 'Ruang gagal dimuat');
       } finally {
         setLoadingRooms(false);
       }
@@ -106,7 +106,7 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
         setTables(sortedTables);
         setTablesCache(prev => ({ ...prev, [selectedRoom]: fetchedTables }));
       } catch (e) {
-        setError(t('errors.failed_load_tables') || 'Failed to load tables');
+        setError(t('errors.failed_load_tables') || 'Meja gagal dimuat');
         setTables([]);
       } finally {
         setLoadingTables(false);
@@ -243,7 +243,7 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
 
                       if (currentActiveRes) {
                         const timeStr = formatReservationTime(currentActiveRes.reserved_at);
-                        const warningMsg = `Table ${table.name} is reserved for ${timeStr}. Please choose another table.`;
+                        const warningMsg = `Meja ${table.name} direservasi untuk ${timeStr}. Silakan pilih meja lain.`;
                         setTableWarning(warningMsg);
                         showToast.error(warningMsg);
                         return;

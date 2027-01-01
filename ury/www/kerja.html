@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ruang kerja · Savor</title>
+  <link rel="icon" href="/assets/ury/savor/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/ury/css/savor-site.css?v=4">
+</head>
+<body class="savor-site">
+  <div class="savor-wrap savor-hub">
+    <nav class="savor-nav">
+      <a class="savor-brand" href="/kerja"><img src="/assets/ury/savor/logo.svg" alt="Savor"></a>
+      <div class="savor-nav-links">
+        <span>{{ full_name }}</span>
+        <a class="savor-btn ghost" href="/api/method/logout" id="savor-logout">Keluar</a>
+      </div>
+    </nav>
+    <p class="savor-kicker">Ruang kerja</p>
+    <h1>Mau kerja di mana?</h1>
+    <p style="color:#6d5c52;max-width:36rem">Pilih stasiun sesuai peran Anda. Semua layar memakai data restoran yang sama. Di ponsel, buka Kapten, Kasir, atau Dapur lalu pasang ke layar utama.</p>
+    <div class="savor-hub-grid">
+      <a class="savor-card" href="/pos">
+        <h3>Kasir</h3>
+        <p>Buka sesi, layani meja, dan tutup tagihan.</p>
+      </a>
+      <a class="savor-card" href="/pos/order">
+        <h3>Kapten</h3>
+        <p>Ambil pesanan di lantai dan kirim ke dapur.</p>
+      </a>
+      <a class="savor-card" href="/mosaic">
+        <h3>Dapur</h3>
+        <p>Lihat tiket masuk dan tandai hidangan yang siap.</p>
+      </a>
+      <a class="savor-card" href="/ury">
+        <h3>Manajer</h3>
+        <p>Pantau penjualan, menu, meja, dan pengaturan cabang.</p>
+      </a>
+    </div>
+  </div>
+  <script>
+    document.getElementById('savor-logout').addEventListener('click', async (event) => {
+      event.preventDefault();
+      await fetch('/api/method/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+  </script>
+</body>
+</html>

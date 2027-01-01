@@ -77,7 +77,8 @@ def create_kot_doc(
                 "item_name": item["item_name"],
                 "quantity": item["qty"],
                 "comments": item["comments"],
-                "course":course
+                "course":course,
+                "kitchen_status": "Received",
             },
         )
     kot_doc.insert()
@@ -322,7 +323,8 @@ def create_cancel_kot_doc(
                         "cancelled_qty": abs(int(cancelItem["qty"])),
                         "quantity": item["qty"],
                         "comments": cancelItem["comments"],
-                        "course":course
+                        "course":course,
+                        "kitchen_status": "Cancelled",
                     },
                 )
 

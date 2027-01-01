@@ -43,8 +43,7 @@
               'text-blue-600': this.tabClick.currentTab === '/Table',
             },
           ]"
-          >Table</span
-        >
+          >Meja</span>
       </router-link>
 
       <router-link
@@ -116,8 +115,8 @@
               'text-blue-600': this.tabClick.currentTab === '/Customer',
             },
           ]"
-          >Customer</span
-        ></router-link
+          >Pelanggan</span>
+        </router-link
       >
       <router-link
         to="/Cart"
@@ -150,8 +149,7 @@
               'text-blue-600': this.tabClick.currentTab === '/Cart',
             },
           ]"
-          >Cart</span
-        >
+          >Keranjang</span>
       </router-link>
       <router-link
         :to="invoiceData.invoiceUpdating ? '#' : '/recentOrder'"
@@ -187,8 +185,7 @@
               'text-blue-600': this.tabClick.currentTab === '/recentOrder',
             },
           ]"
-          >OrderLog</span
-        >
+          >Riwayat</span>
       </router-link>
     </div>
   </div>

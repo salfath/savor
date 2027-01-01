@@ -126,7 +126,7 @@ export function formatReservationTime(reservedAt?: string | null): string {
   try {
     const d = new Date(reservedAt.replace(' ', 'T'));
     if (!isNaN(d.getTime())) {
-      const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+      const timeStr = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       const today = new Date();
       const isToday =
         d.getFullYear() === today.getFullYear() &&
@@ -135,12 +135,29 @@ export function formatReservationTime(reservedAt?: string | null): string {
       if (isToday) {
         return timeStr;
       }
-      return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${timeStr}`;
+      return `${d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' })} pukul ${timeStr}`;
     }
     return reservedAt;
   } catch {
     return reservedAt;
   }
+}
+
+export function isTableAttentionNeeded(
+  table: Pick<Table, 'occupied' | 'latest_invoice_time'>,
+  tableAttention: number | null | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  const threshold = Number(tableAttention);
+  if (!Number.isFinite(threshold) || threshold <= 0) return false;
+  if (table.occupied !== 1) return false;
+  if (!table.latest_invoice_time) return false;
+
+  const started = new Date(table.latest_invoice_time.replace(' ', 'T')).getTime();
+  if (Number.isNaN(started)) return false;
+
+  const minutes = (nowMs - started) / 60000;
+  return minutes > threshold;
 }
 
 export function isReservationLockWindowActive(

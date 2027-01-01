@@ -153,7 +153,7 @@ export const useMenuStore = defineStore("menu", {
           if (error._server_messages) {
             const messages = JSON.parse(error._server_messages);
             const message = JSON.parse(messages[0]);
-            this.alert.createAlert("Message", message.message, "OK");
+            this.alert.createAlert("Pesan", message.message, "Oke");
           }
         });
       this.db
@@ -207,9 +207,9 @@ export const useMenuStore = defineStore("menu", {
       ) {
         this.selectedOrderType = null;
         this.alert.createAlert(
-          "Message",
-          "Dine in is not permitted for takeaway orders.",
-          "OK"
+          "Pesan",
+          "Makan di tempat tidak tersedia untuk pesanan bawa pulang.",
+          "Oke"
         );
       } else {
         if (this.selectedOrderType !== "Aggregators") {
@@ -221,9 +221,9 @@ export const useMenuStore = defineStore("menu", {
       if (this.cart.length > 0) {
         this.alert
           .createAlert(
-            "Cart Not Empty",
-            "Please clear your cart before selecting an order type.",
-            "OK"
+            "Keranjang belum kosong",
+            "Kosongkan keranjang sebelum memilih jenis pesanan.",
+            "Oke"
           )
           .then(() => {
             window.location.reload();
@@ -239,7 +239,7 @@ export const useMenuStore = defineStore("menu", {
               if (error._server_messages) {
                 const messages = JSON.parse(error._server_messages);
                 const message = JSON.parse(messages[0]);
-                this.alert.createAlert("Message", message.message, "OK");
+                this.alert.createAlert("Pesan", message.message, "Oke");
               }
             });
         } else {
@@ -253,9 +253,9 @@ export const useMenuStore = defineStore("menu", {
       if (this.selectedOrderType === "Aggregators" && this.cart.length > 0) {
         this.alert
           .createAlert(
-            "Cart Not Empty",
-            "Please empty your cart before selecting an aggregator.",
-            "OK"
+            "Keranjang belum kosong",
+            "Kosongkan keranjang sebelum memilih agregator.",
+            "Oke"
           )
           .then(() => {
             window.location.reload();
@@ -280,7 +280,7 @@ export const useMenuStore = defineStore("menu", {
             if (error._server_messages) {
               const messages = JSON.parse(error._server_messages);
               const message = JSON.parse(messages[0]);
-              this.alert.createAlert("Message", message.message, "OK");
+              this.alert.createAlert("Pesan", message.message, "Oke");
             }
           });
       }
@@ -360,7 +360,7 @@ export const useMenuStore = defineStore("menu", {
         item.comment = "";
         this.cart.push(item);
 
-        let message = `Added ${item.item} to Cart`;
+        let message = `${item.item} ditambahkan ke keranjang`;
         this.notification.createNotification(message);
       }
     },
@@ -382,7 +382,7 @@ export const useMenuStore = defineStore("menu", {
       if (itemIndexExists) {
         item.comment = "";
         this.cart[itemIndex].qty++;
-        let message = `${item.item}'s Qty updated to ${item.qty} in Cart`;
+        let message = `Jumlah ${item.item} diubah menjadi ${item.qty} di keranjang`;
         this.notification.createNotification(message);
       } else {
         item.comment = "";
@@ -397,8 +397,8 @@ export const useMenuStore = defineStore("menu", {
         this.cart = this.cart.filter((obj) => obj.qty > 0);
         let message =
           item.qty > 0
-            ? `${item.item}'s Qty Reduced from Cart Total Qty=${item.qty}`
-            : `${item.item} has been removed from Cart`;
+            ? `Jumlah ${item.item} dikurangi di keranjang. Total jumlah=${item.qty}`
+            : `${item.item} dihapus dari keranjang`;
         this.notification.createNotification(message);
       }
     },

@@ -29,7 +29,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
     printer: null,
     qz_host: null,
     company: null,
-    currency: null,
+    currency: "Rp",
     qz_print: null,
     paidLimit: null,
     print_type: null,
@@ -98,14 +98,14 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
               this.db
                 .getDoc("Currency", doc.default_currency)
                 .then((currency) => {
-                  this.currency = currency.symbol;
+                  this.currency = !currency.symbol || currency.symbol === "₹" ? "Rp" : currency.symbol;
                 })
                 .catch((error) => {
                   if (error._server_messages) {
                     this.alert.createAlert(
-                      "Message",
-                      "You do not have Read or Select Permissions for Currency",
-                      "OK"
+                      "Pesan",
+                      "Anda tidak punya izin membaca atau memilih mata uang",
+                      "Oke"
                     );
                   }
                 });
@@ -113,9 +113,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             .catch((error) => {
               if (error._server_messages) {
                 this.alert.createAlert(
-                  "Message",
-                  "You do not have Read or Select Permissions for Company",
-                  "OK"
+                  "Pesan",
+                  "Anda tidak punya izin membaca atau memilih perusahaan",
+                  "Oke"
                 );
               }
             });
@@ -124,7 +124,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
         if (error._server_messages) {
           const messages = JSON.parse(error._server_messages);
           const message = JSON.parse(messages[0]);
-          this.alert.createAlert("Message", message.message, "OK");
+          this.alert.createAlert("Pesan", message.message, "Oke");
         }
       }
       this.call
@@ -216,7 +216,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
         Object.entries(originalItems).forEach(([itemCode, itemData]) => {
           if (currentItems[itemCode] && currentItems[itemCode].qty < itemData.qty) {
             reducedQtyItems.push(
-              `${itemData.name} (qty reduced from ${itemData.qty} to ${currentItems[itemCode].qty})`
+              `${itemData.name} (jumlah dikurangi dari ${itemData.qty} menjadi ${currentItems[itemCode].qty})`
             );
           }
         });
@@ -229,18 +229,18 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             const removedItemNames = removedItems.map(
               itemCode => originalItems[itemCode].name
             );
-            errorMsg.push(`Removed items: ${removedItemNames.join(', ')}\n`);
+            errorMsg.push(`Item dihapus: ${removedItemNames.join(', ')}\n`);
           }
           if (reducedQtyItems.length > 0) {
-            errorMsg.push(`Modified quantities: ${reducedQtyItems.join(',\n')}`);
+            errorMsg.push(`Jumlah diubah: ${reducedQtyItems.join(',\n')}`);
           }
     
           // Show confirmation modal and wait for user response
           await new Promise((resolve, reject) => {
             this.notificationModal.showModal({
-              title: "Are You Sure to remove these items?",
+              title: "Yakin ingin menghapus item ini?",
               message: errorMsg.join('\n'),
-              actionText: "Yes",
+              actionText: "Ya",
               showCancelButton: true,
               onConfirm: () => {
                 this.invoiceUpdating = true;
@@ -279,9 +279,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
       };
       if (!this.auth.cashier && !numberOfPax && this.table.takeAwayTable == 0) {
         this.alert.createAlert(
-          "Message",
-          "Please Select Customer / No of Pax",
-          "OK"
+          "Pesan",
+          "Pilih pelanggan / jumlah tamu",
+          "Oke"
         );
         this.showUpdateButtton = true;
         this.invoiceUpdating = false;
@@ -289,14 +289,14 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
       }
     
       if (!this.auth.cashier && !selectedTables) {
-        this.alert.createAlert("Message", "Please Select a Table", "OK");
+        this.alert.createAlert("Pesan", "Pilih meja", "Oke");
         this.showUpdateButtton = true;
         this.invoiceUpdating = false;
         return;
       }
     
       if (this.auth.cashier && !ordeType && !selectedTables) {
-        this.alert.createAlert("Message", "Please Select Order Type", "OK");
+        this.alert.createAlert("Pesan", "Pilih jenis pesanan", "Oke");
         this.showUpdateButtton = true;
         this.invoiceUpdating = false;
         return;
@@ -314,7 +314,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
           const messages = JSON.parse(alert);
           const message = JSON.parse(messages[0]);
     
-          await this.alert.createAlert("Message", message.message, "OK");
+          await this.alert.createAlert("Pesan", message.message, "Oke");
           await router.push("/Table");
           window.location.reload();
           return;
@@ -323,7 +323,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
         // Handle successful response
         this.invoiceNumber = response.message.name;
         this.grandTotal = response.message.grand_total;
-        this.notification.createNotification("Order Update");
+        this.notification.createNotification("Pesanan diperbarui");
         this.table.fetchTable();
         
         let items = this.menu.items;
@@ -352,7 +352,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
         if (error._server_messages) {
           const messages = JSON.parse(error._server_messages);
           const message = JSON.parse(messages[0]);
-          await this.alert.createAlert("Message", message.message, "OK");
+          await this.alert.createAlert("Pesan", message.message, "Oke");
         }
       }
     },
@@ -414,10 +414,10 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             this.auth.sessionUser !== result.message.waiter
           ) {
             this.alert.createAlert(
-              "Message",
-              "Printing is Blocked Table is assigned to " +
+              "Pesan",
+              "Cetak diblokir. Meja ditugaskan ke " +
               result.message.waiter,
-              "OK"
+              "Oke"
             );
           } else {
             this.isPrinting = true;
@@ -442,7 +442,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
         .then((result) => {
           if (result.message === "Success") {
             this.kotPrinting=false;
-            this.notification.createNotification("KOT Reprint Successful");
+            this.notification.createNotification("Tiket dapur berhasil dicetak ulang");
           }
         })
         .catch((error) =>{
@@ -451,7 +451,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
           if (error._server_messages) {
             const messages = JSON.parse(error._server_messages);
             const message = JSON.parse(messages[0]);
-             this.alert.createAlert("Message", message.message, "OK");
+             this.alert.createAlert("Pesan", message.message, "Oke");
           }
         } );
 
@@ -478,9 +478,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
           if (!result?.message?.html) {
             this.isPrinting = false;
             this.alert.createAlert(
-              "Message",
-              "Error while getting the HTML document to print for QZ",
-              "OK"
+              "Pesan",
+              "Dokumen HTML untuk cetak QZ gagal diambil",
+              "Oke"
             );
             return;
           }
@@ -492,7 +492,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             this.isPrinting = false
             if (!updateSuccess) {
               this.notification.createNotification(
-                "Print successful but failed to update status"
+                "Berhasil dicetak, tetapi status gagal diperbarui"
               );
             }
           }
@@ -516,7 +516,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             do {
               const res = await printingCall();
               if (res === "Success") {
-                this.notification.createNotification("Print Successful");
+                this.notification.createNotification("Berhasil dicetak");
                 const sendObj = {
                   invoice: invoiceNo,
                 };
@@ -532,9 +532,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             } while (i < 1);
             throw {
               alert: this.alert.createAlert(
-                "Message",
-                `Message:${errorMessage}`,
-                "OK"
+                "Pesan",
+                `Pesan: ${errorMessage}`,
+                "Oke"
               ),
               custom: (this.isPrinting = false),
             };
@@ -555,7 +555,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             do {
               const res = await networkPrintPrintingCall();
               if (res === "Success") {
-                this.notification.createNotification("Print Successful");
+                this.notification.createNotification("Berhasil dicetak");
                 const sendObj = {
                   invoice: invoiceNo,
                 };
@@ -571,9 +571,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             } while (i < 1);
             throw {
               alert: this.alert.createAlert(
-                "Message",
-                `Message:${errorMessage}`,
-                "OK"
+                "Pesan",
+                `Pesan: ${errorMessage}`,
+                "Oke"
               ),
               custom: (this.isPrinting = false),
             };
@@ -589,14 +589,14 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
           } catch (err) {
             console.error("Failed to update print status for socket print", err);
           }
-          this.notification.createNotification("Print triggered");
+          this.notification.createNotification("Cetak dimulai");
           this.isPrinting = false;
         }
       } catch (e) {
         if (e?.custom) {
           this.isPrinting = false;
 
-          return this.alert.createAlert("Error", e?.title, "OK");
+          return this.alert.createAlert("Kesalahan", e?.title, "Oke");
         }
       }
     },
@@ -614,7 +614,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             updatePrintTable
           );
           if (response.message.status === "Success") {
-            this.notification.createNotification("Print and Update Successful");
+            this.notification.createNotification("Cetak dan pembaruan berhasil");
             window.location.reload();
             return true;
           } else {
@@ -640,9 +640,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
       }
 
       this.alert.createAlert(
-        "Error",
-        "Failed to update print status after multiple attempts",
-        "OK"
+        "Kesalahan",
+        "Status cetak gagal diperbarui setelah beberapa percobaan",
+        "Oke"
       );
       return false;
     },
@@ -652,9 +652,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
         const res = await loadQzPrinter(url, qz_host);
         print(qz_host);
         if (res === "success")
-          this.notification.createNotification("Printer loaded");
+          this.notification.createNotification("Pencetak dimuat");
       } catch (err) {
-        this.alert.createAlert("Message", err.message, "OK");
+        this.alert.createAlert("Pesan", err.message, "Oke");
       }
     },
 
@@ -667,9 +667,9 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
             this.cancelReason = "";
           } else {
             this.alert.createAlert(
-              "Message",
-              "You don't Have Permission to Cancel ",
-              "OK"
+              "Pesan",
+              "Anda tidak berhak membatalkan",
+              "Oke"
             );
             this.cancelInvoiceFlag = false;
             this.cancelReason = "";
@@ -693,7 +693,7 @@ export const useInvoiceDataStore = defineStore("invoiceData", {
       this.call
         .post("ury.ury.doctype.ury_order.ury_order.cancel_order", updatedFields)
         .then(() => {
-          this.notification.createNotification("Invoice Cancelled");
+          this.notification.createNotification("Tagihan dibatalkan");
           router.push("/Table").then(() => {
             window.location.reload();
           });

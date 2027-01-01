@@ -12,7 +12,7 @@ export function BranchSection() {
       <div className="grid grid-cols-1 w-full gap-4">
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-foreground">
-            Branch Name <span className="text-red-500">*</span>
+            Nama cabang <span className="text-red-500">*</span>
           </label>
           <Input
             type="text"
@@ -20,24 +20,24 @@ export function BranchSection() {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
               updateBranch({ branchName: e.target.value })
             }
-            placeholder="Main Branch"
+            placeholder="Cabang utama"
             className="w-full focus-visible:ring-primary"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">Tax ID</label>
+          <label className="text-sm font-medium text-foreground">NPWP</label>
           <Input
             type="text"
             value={branch.taxId}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
               updateBranch({ taxId: e.target.value })
             }
-            placeholder="Optional"
+            placeholder="Opsional"
             className="w-full focus-visible:ring-primary"
           />
           <p className="text-xs text-muted-foreground">
-            Optional, add this now or later.
+            Opsional, isi sekarang atau nanti.
           </p>
         </div>
       </div>
@@ -46,7 +46,7 @@ export function BranchSection() {
       <div className="grid grid-cols-1 w-full gap-4 items-start">
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-foreground">
-            Invoice Prefix <span className="text-red-500">*</span>
+            Awalan tagihan <span className="text-red-500">*</span>
           </label>
           <Input
             type="text"
@@ -58,7 +58,7 @@ export function BranchSection() {
             className="w-full focus-visible:ring-primary"
           />
           <p className="text-xs text-muted-foreground">
-            Shown at the start of every bill number, like INV-0001.
+            Muncul di awal setiap nomor tagihan, misalnya INV-0001.
           </p>
         </div>
 
@@ -75,7 +75,7 @@ export function BranchSection() {
               htmlFor="takes-aggregator"
               className="text-sm font-medium text-foreground cursor-pointer leading-snug"
             >
-              Takes orders through food-delivery apps
+              Menerima pesanan dari aplikasi pesan-antar
             </label>
           </div>
         </div>
@@ -85,7 +85,7 @@ export function BranchSection() {
       {branch.takesAggregatorOrders && (
         <div className="space-y-1.5 w-full">
           <label className="text-sm font-medium text-foreground">
-            Aggregator Prefix
+            Awalan agregator
           </label>
           <Input
             type="text"
@@ -97,7 +97,7 @@ export function BranchSection() {
             className="w-full focus-visible:ring-primary"
           />
           <p className="text-xs text-muted-foreground">
-            A separate bill number series for delivery app orders.
+            Seri nomor tagihan terpisah untuk pesanan aplikasi pesan-antar.
           </p>
         </div>
       )}

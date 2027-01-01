@@ -42,7 +42,6 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     addToOrder, 
     removeFromOrder, 
     setSelectedItem, 
-    getItemQuantityFromCart,
     activeOrders,
     menuItems
   } = usePOSStore();
@@ -68,7 +67,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
         setItemDoc(doc);
       })
       .catch(() => {
-        setItemError('Failed to fetch item details');
+        setItemError('Detail item gagal dimuat');
         setItemDoc(null);
       })
       .finally(() => {
@@ -164,7 +163,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
         }
       })
       .catch((_err: any) => {
-        setAddonError('Failed to fetch add-ons');
+        setAddonError('Tambahan gagal dimuat');
         setAddonItemCodes([]);
       })
       .finally(() => {

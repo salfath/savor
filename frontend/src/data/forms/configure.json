@@ -1,38 +1,38 @@
 [
   {
     "id": "branch",
-    "label": "Branch",
+    "label": "Cabang",
     "route": "/app/branch/new-branch-1",
-    "description": "Configure your restaurant branches."
+    "description": "Atur cabang restoran Anda."
   },
   {
     "id": "ury-room",
-    "label": "URY Room",
+    "label": "Ruang",
     "route": "/app/ury-room/new-ury-room-1",
-    "description": "Set up rooms or areas in your restaurant."
+    "description": "Siapkan ruang atau area di restoran Anda."
   },
   {
     "id": "ury-table",
-    "label": "URY Table",
+    "label": "Meja",
     "route": "/app/ury-table/new-ury-table-1",
-    "description": "Configure tables for dine-in orders."
+    "description": "Atur meja untuk pesanan makan di tempat."
   },
   {
     "id": "ury-menu",
-    "label": "URY Menu",
+    "label": "Menu",
     "route": "/app/ury-menu/new-ury-menu-1",
-    "description": "Add menu items, categories, and prices."
+    "description": "Tambah item menu, kategori, dan harga."
   },
   {
     "id": "mode-of-payment",
-    "label": "Mode of Payment",
+    "label": "Metode pembayaran",
     "route": "/app/mode-of-payment/new-mode-of-payment-1",
-    "description": "Set up payment methods like Cash, Card, UPI."
+    "description": "Siapkan metode pembayaran seperti tunai, kartu, dan QRIS."
   },
   {
     "id": "user",
-    "label": "User",
+    "label": "Pengguna",
     "route": "/app/user/new-user-1",
-    "description": "Add staff and assign roles."
+    "description": "Tambah staf dan tetapkan perannya."
   }
 ]

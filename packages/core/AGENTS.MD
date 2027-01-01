@@ -65,15 +65,14 @@ All take the shared `User` and `PosProfileCombined` types from `types.ts` (struc
 ### QZ-Tray printing (`print/qz.ts`)
 Transport + signing mechanics only; domain print orchestration (e.g. pos's `printOrder`) stays in the app.
 
-- `initPrinting({ signKey })` — **must be called once at app startup before any print**. The RSA signing key is injected; it lives in the consuming app (e.g. `pos/privateKey.ts`) and must NEVER be moved into `packages/`. `printWithQz` throws a clear error if used uninitialized.
+- `initPrinting()` — **must be called once at app startup before any print**. QZ signatures come from the server (`signature_promise`); do not put a private signing key in `packages/` or the client. `printWithQz` throws a clear error if used uninitialized.
 - `printWithQz(host, html)` — signs (SHA512withRSA via jsrsasign), connects if needed, prints HTML to the default printer.
 - `loadQzPrinter(host)` / `disconnectQzPrinter()` — explicit websocket lifecycle. The certificate is fetched from `/assets/ury/files/cert.pem`.
 
 ```ts
 // main.tsx
 import { initPrinting } from '@ury/core';
-import { privateKey } from '../privateKey';
-initPrinting({ signKey: privateKey });
+initPrinting();
 ```
 
 ## 4. Rules for agents
@@ -81,6 +80,6 @@ initPrinting({ signKey: privateKey });
 - **Import only from the barrel** `'@ury/core'`, never deep paths into `src/`.
 - **Keep it framework-agnostic**: no React, no JSX, no app state, no domain API wrappers (order/table/invoice APIs belong in the app, e.g. `pos/src/lib/`).
 - **Peer deps**: anything imported at module level here must be a `peerDependency` (with a matching `devDependency` for standalone typecheck), and every consuming app must declare it — the barrel pulls all modules, so even a non-printing app currently needs `qz-tray`/`jsrsasign`/`axios` at build time. If that becomes painful, split subpath exports (e.g. `@ury/core/print`) rather than dropping the peers.
-- **No secrets**: keys, certs, and credentials stay in consuming apps and are injected (the `initPrinting` pattern).
+- **No secrets**: keys, certs, and credentials stay on the server. The client calls `initPrinting()` and asks the server to sign QZ payloads.
 - **Don't rename exports** without updating all consumers (`pos/`, `frontend/`) in the same change; run `yarn workspace @ury/core typecheck` plus each app's `tsc -b` and `yarn build`.
 - `import.meta.env` usage is confined to `frappe/client.ts` — keep it that way (it ties the file to Vite consumers; the factory's explicit `baseUrl` parameter is the escape hatch).

@@ -40,7 +40,7 @@ export function useDeviceBootstrap() {
         const context = await bootstrapDevice(deviceId, deviceCredential)
         setDeviceContext(context)
       } catch (err) {
-        setDeviceError(err instanceof Error ? err.message : 'Unable to bootstrap this device.')
+        setDeviceError(err instanceof Error ? err.message : 'Perangkat ini gagal disiapkan.')
       } finally {
         setDeviceLoading(false)
       }

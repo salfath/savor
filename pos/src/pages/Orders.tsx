@@ -31,6 +31,7 @@ import {
 } from '../lib/invoice-api';
 import { formatMergedTableLabel } from '../lib/table-utils';
 import { t } from '../i18n';
+import { useCompactLayout } from '../hooks/useCompactLayout';
 
 function getOrderTableLabel(order: Pick<POSInvoice, 'restaurant_table' | 'custom_merged_tables'>) {
   if (!order.restaurant_table) return null;
@@ -72,6 +73,7 @@ export default function Orders() {
 
   const posStore = usePOSStore();
   const navigate = useNavigate();
+  const compact = useCompactLayout();
   const mounted = useRef(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
   const [cancelReason, setCancelReason] = React.useState('');
@@ -152,12 +154,12 @@ export default function Orders() {
 
   // Function to format the date and time
   const formatDateTime = (date: string, time: string) => {
-    const formattedDate = new Date(date + ' ' + time).toLocaleString('en-US', {
+    const formattedDate = new Date(date + ' ' + time).toLocaleString('id-ID', {
       month: 'short',
       day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      hour12: true
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
     });
     return formattedDate;
   };
@@ -212,7 +214,7 @@ export default function Orders() {
     setEditLoading(true);
     try {
       const res = await fetch(`/api/method/frappe.client.get?doctype=POS+Invoice&name=${selectedOrder.name}`);
-      if (!res.ok) throw new Error('Failed to fetch order details');
+      if (!res.ok) throw new Error('Detail pesanan gagal dimuat');
       const data = await res.json();
       const order = data.message;
 
@@ -363,7 +365,7 @@ export default function Orders() {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <p className="text-xl font-semibold text-red-600 mb-2">Failed to load orders</p>
+          <p className="text-xl font-semibold text-red-600 mb-2">Pesanan gagal dimuat</p>
           <p className="text-gray-600">{error}</p>
         </div>
       </div>
@@ -371,15 +373,26 @@ export default function Orders() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-full overflow-hidden">
       {/* Left Sidebar - Order Types */}
-      <OrderStatusSidebar
-        selectedStatus={selectedStatus}
-        setSelectedStatus={setSelectedStatus}
-      />
+      <div className="hidden lg:flex h-full">
+        <OrderStatusSidebar
+          selectedStatus={selectedStatus}
+          setSelectedStatus={setSelectedStatus}
+        />
+      </div>
 
       {/* Middle Section - Order Cards */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden pe-96">
+      <div className="flex-1 flex flex-col overflow-hidden lg:pe-96">
+        {compact && (
+          <div className="flex gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-2">
+            <OrderStatusSidebar
+              selectedStatus={selectedStatus}
+              setSelectedStatus={setSelectedStatus}
+              compact
+            />
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto bg-gray-50 p-4 pb-40">
           {orderLoading ? (
             <div className="flex items-center justify-center h-full">
@@ -442,7 +455,7 @@ export default function Orders() {
                       <div className="min-w-0">
                         <p className="text-xs text-gray-500">
                           {getOrderTableLabel(order)
-                            ? `Table ${getOrderTableLabel(order)} • `
+                            ? `Meja ${getOrderTableLabel(order)} • `
                             : ''}{t(`order_types.${order.order_type.toLowerCase().replace(/ /g, '_')}`)}
                         </p>
                       </div>
@@ -522,7 +535,17 @@ export default function Orders() {
       </div>
 
       {/* Right Section - Order Details */}
-      <div className="w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10">
+      {(!compact || selectedOrder) && (
+      <div className={compact
+        ? "fixed inset-0 z-40 bg-white flex flex-col"
+        : "w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10"}
+      >
+        {compact && (
+          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+            <h2 className="text-base font-semibold text-gray-900">Detail pesanan</h2>
+            <Button variant="ghost" size="sm" onClick={clearSelectedOrder}>Tutup</Button>
+          </div>
+        )}
         {!selectedOrder ? (
           <div className="text-center h-full flex flex-col items-center justify-center text-gray-500 p-6">
             <p className="text-lg font-medium mb-2">{t('order.select_to_view')}</p>
@@ -534,7 +557,7 @@ export default function Orders() {
           </div>
         ) : selectedOrderError ? (
           <div className="text-center h-full flex flex-col items-center justify-center text-red-500 p-6">
-            <p className="text-lg font-medium mb-2">Failed to load order details</p>
+            <p className="text-lg font-medium mb-2">Detail pesanan gagal dimuat</p>
             <p className="text-sm">{selectedOrderError}</p>
           </div>
         ) : (
@@ -559,7 +582,7 @@ export default function Orders() {
                       <button
                         type="button"
                         className="inline-flex items-center justify-center rounded-md p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        aria-label="Edit order"
+                        aria-label="Ubah pesanan"
                         onClick={handleEditOrder}
                         disabled={editLoading}
                       >
@@ -570,7 +593,7 @@ export default function Orders() {
                         <button
                           type="button"
                           className="inline-flex items-center justify-center rounded-md p-2 bg-gray-100 hover:bg-gray-200 text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500"
-                          aria-label="Cancel order"
+                          aria-label="Batalkan pesanan"
                           onClick={() => setCancelDialogOpen(true)}
                         >
                           <X className="w-4 h-4" />
@@ -690,7 +713,7 @@ export default function Orders() {
                     <div key={index} className="flex justify-between items-start py-2 border-b border-gray-100">
                       <div className="flex-1">
                         <p className="text-sm font-medium text-gray-900">{item.item_name}</p>
-                        <p className="text-xs text-gray-500">Qty: {item.qty}</p>
+                        <p className="text-xs text-gray-500">Jumlah: {item.qty}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-semibold text-gray-900">
@@ -729,7 +752,7 @@ export default function Orders() {
                   size="icon"
                   className="flex-shrink-0"
                   onClick={handlePrintOrder}
-                  aria-label="Print"
+                  aria-label="Cetak"
                   disabled={isPrinting}
                 >
                   {isPrinting ? <Spinner className="w-5 h-5" hideMessage  message={t('common.loading')} /> : <Printer className="w-5 h-5" />}
@@ -765,6 +788,7 @@ export default function Orders() {
           </>
         )}
       </div>
+      )}
       {showPaymentDialog && selectedOrder && (
         <PaymentDialog
           onClose={() => setShowPaymentDialog(false)}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { formatCurrency } from '@ury/core';
 import { Card, CardHeader, CardTitle, CardContent, Badge, Spinner } from '@ury/ui';
-import { useBranchContext } from '../../context/BranchContext';
 import { TransactionRecord } from '../../services/dashboard';
 
 interface ReportWidgetsProps {
@@ -10,9 +9,23 @@ interface ReportWidgetsProps {
 }
 
 export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loading }) => {
-  const { activeBranchId, activeBranch } = useBranchContext();
+  const displayOrderType = (value?: string) => {
+    if (!value || value === 'Dine In') return 'Makan di tempat';
+    if (value === 'Take Away' || value === 'Takeaway') return 'Bawa pulang';
+    if (value === 'Delivery') return 'Pengantaran';
+    if (value === 'Phone In') return 'Pesan telepon';
+    return value;
+  };
 
-  const activeBranchName = activeBranchId === 'all' ? 'All Branches' : (activeBranch?.name || 'Selected Branch');
+  const displayStatus = (value?: string) => {
+    if (value === 'Paid') return 'Lunas';
+    if (value === 'Submitted') return 'Terkirim';
+    if (value === 'Unpaid') return 'Belum bayar';
+    if (value === 'Draft') return 'Draf';
+    if (value === 'Cancelled') return 'Dibatalkan';
+    if (value === 'Consolidated') return 'Digabung';
+    return value || '';
+  };
 
   return (
     <div className="space-y-6">
@@ -21,10 +34,10 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
         <CardHeader className="border-b border-gray-100 bg-gray-50/50 p-5">
           <div>
             <CardTitle className="text-lg font-bold text-gray-900">
-              Live POS Transactions
+              Transaksi kasir langsung
             </CardTitle>
             <p className="text-xs text-gray-500 mt-0.5">
-              Real-time sales and active checkouts
+              Penjualan dan tagihan yang sedang berjalan
             </p>
           </div>
         </CardHeader>
@@ -32,47 +45,47 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
         <CardContent className="p-0">
           {loading ? (
             <div className="py-12 flex items-center justify-center">
-              <Spinner className="w-6 h-6 text-primary" />
+              <Spinner className="w-6 h-6 text-primary" message="Memuat..." />
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
                   <tr>
-                    <th className="px-5 py-3.5">Invoice ID</th>
-                    <th className="px-5 py-3.5">Customer</th>
-                    <th className="px-5 py-3.5">Table / Location</th>
-                    <th className="px-5 py-3.5">Order Type</th>
-                    <th className="px-5 py-3.5">Date &amp; Time</th>
+                    <th className="px-5 py-3.5">No. tagihan</th>
+                    <th className="px-5 py-3.5">Pelanggan</th>
+                    <th className="px-5 py-3.5">Meja / Lokasi</th>
+                    <th className="px-5 py-3.5">Jenis pesanan</th>
+                    <th className="px-5 py-3.5">Tanggal &amp; waktu</th>
                     <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Grand Total</th>
+                    <th className="px-5 py-3.5 text-right">Total tagihan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
                   {recentTransactions.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-5 py-8 text-center text-gray-400">
-                        No transactions recorded yet today.
+                        Belum ada transaksi hari ini.
                       </td>
                     </tr>
                   ) : (
                     recentTransactions.map((tx) => (
                       <tr key={tx.name} className="hover:bg-primary/10 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-primary">{tx.name}</td>
-                        <td className="px-5 py-3.5 text-gray-900 font-semibold">{tx.customer || 'Walk-in Customer'}</td>
-                        <td className="px-5 py-3.5 text-gray-600">{tx.restaurant_table || 'Counter'}</td>
+                        <td className="px-5 py-3.5 text-gray-900 font-semibold">{tx.customer || 'Pelanggan langsung'}</td>
+                        <td className="px-5 py-3.5 text-gray-600">{tx.restaurant_table || 'Kasir'}</td>
                         <td className="px-5 py-3.5">
                           <Badge
                             variant="outline"
                             className="border-primary/20 bg-primary/10 text-primary font-semibold"
                           >
-                            {tx.order_type || 'Dine In'}
+                            {displayOrderType(tx.order_type)}
                           </Badge>
                         </td>
                         <td className="px-5 py-3.5 text-gray-500">{tx.posting_date} {tx.posting_time}</td>
                         <td className="px-5 py-3.5">
                           <Badge variant={tx.status === 'Paid' || tx.status === 'Submitted' ? 'success' : 'warning'}>
-                            {tx.status}
+                            {displayStatus(tx.status)}
                           </Badge>
                         </td>
                         <td className="px-5 py-3.5 text-right font-bold text-gray-900">

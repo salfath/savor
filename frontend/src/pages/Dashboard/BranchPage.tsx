@@ -231,7 +231,7 @@ export const BranchPage: React.FC = () => {
   const handleAddBranch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addForm.branchName || !addForm.branchName.trim()) {
-      showToast.error('Branch Name is required');
+      showToast.error('Nama cabang wajib diisi');
       return;
     }
     setSaving(true);
@@ -261,7 +261,7 @@ export const BranchPage: React.FC = () => {
       }
 
       if (!currentUser) {
-        showToast.error('Could not determine a valid user for Branch creation');
+        showToast.error('Tidak bisa menentukan pengguna yang valid untuk membuat cabang');
         setSaving(false);
         return;
       }
@@ -295,12 +295,12 @@ export const BranchPage: React.FC = () => {
           default_room: roomName
         }
       });
-      showToast.success('Branch created successfully');
+      showToast.success('Cabang berhasil dibuat');
       setIsAddDrawerOpen(false);
       fetchBranchList();
       fetchLinkedData();
     } catch (err: any) {
-      showToast.error(err.message || 'Failed to create Branch');
+      showToast.error(err.message || 'Gagal membuat cabang');
     } finally {
       setSaving(false);
     }
@@ -311,7 +311,7 @@ export const BranchPage: React.FC = () => {
 
     // Validate invoice series prefix
     if (!restaurantForm.invoice_series_prefix || !restaurantForm.invoice_series_prefix.trim()) {
-      showToast.error('Invoice Series Prefix is required');
+      showToast.error('Awalan seri tagihan wajib diisi');
       return;
     }
 
@@ -376,7 +376,7 @@ export const BranchPage: React.FC = () => {
     };
 
     if (JSON.stringify(original) === JSON.stringify(current)) {
-      showToast.warning('No changes in document');
+      showToast.warning('Tidak ada perubahan pada dokumen');
       return;
     }
 
@@ -428,12 +428,12 @@ export const BranchPage: React.FC = () => {
           doc: updatedDoc
         });
       }
-      showToast.success('Branch saved successfully');
+      showToast.success('Cabang berhasil disimpan');
       await fetchDetails(currentBranchName);
       await fetchBranchList();
       setIsEditMode(false); // Return to read-only View Mode after successful save
     } catch (err: any) {
-      showToast.error(err.message || 'Failed to update branch settings');
+      showToast.error(err.message || 'Gagal memperbarui pengaturan cabang');
     } finally {
       setSaving(false);
     }
@@ -453,13 +453,13 @@ export const BranchPage: React.FC = () => {
               className="text-gray-700 hover:text-primary flex items-center gap-1.5 shadow-2xs"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back</span>
+              <span>Kembali</span>
             </Button>
             <div className="h-5 w-px bg-gray-200" />
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Branch: {selectedBranch.branch_name || selectedBranch.name}</h2>
+              <h2 className="text-lg font-bold text-gray-900">Cabang: {selectedBranch.branch_name || selectedBranch.name}</h2>
               <p className="text-xs text-gray-500">
-                Address: {branchForm.address || 'Not specified'}
+                Alamat: {branchForm.address || 'Belum diisi'}
               </p>
             </div>
           </div>
@@ -472,7 +472,7 @@ export const BranchPage: React.FC = () => {
               className="w-24 h-9 bg-primary hover:bg-primary/90 text-white font-semibold flex items-center justify-center shadow-xs shrink-0 rounded-md"
             >
               <Save className="w-4 h-4 mr-1.5 shrink-0" />
-              <span>Save</span>
+              <span>Simpan</span>
             </Button>
           ) : (
             <Button
@@ -481,7 +481,7 @@ export const BranchPage: React.FC = () => {
               className="w-24 h-9 bg-primary hover:bg-primary/90 text-white font-semibold flex items-center justify-center shadow-xs shrink-0 rounded-md"
             >
               <Edit2 className="w-4 h-4 mr-1.5 shrink-0" />
-              <span>Edit</span>
+              <span>Ubah</span>
             </Button>
           )}
         </div>
@@ -489,7 +489,7 @@ export const BranchPage: React.FC = () => {
         {/* Unified Branch Details Container */}
         {loading ? (
           <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-            <Spinner className="w-8 h-8 text-primary" />
+            <Spinner className="w-8 h-8 text-primary" message="Memuat..." />
           </div>
         ) : (
           <Card className="p-6 rounded-lg border border-gray-200 bg-white shadow-sm space-y-8">
@@ -500,12 +500,12 @@ export const BranchPage: React.FC = () => {
                   <Building2 className="w-4 h-4" />
                 </div>
                 <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
-                  Branch Info
+                  Info cabang
                 </h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Branch Name</label>
+                  <label className="text-sm font-medium text-gray-700">Nama cabang</label>
                   <Input
                     value={branchForm.branch_name || ''}
                     onChange={(e) => setBranchForm(p => ({ ...p, branch_name: e.target.value }))}
@@ -514,7 +514,7 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Address</label>
+                  <label className="text-sm font-medium text-gray-700">Alamat</label>
                   <Input
                     value={branchForm.address || ''}
                     onChange={(e) => setBranchForm(p => ({ ...p, address: e.target.value }))}
@@ -528,11 +528,11 @@ export const BranchPage: React.FC = () => {
             {/* RESTAURANT INFO SUBSECTION */}
             <div>
               <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
-                Restaurant Info
+                Info restoran
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Invoice Series Prefix <span className="text-red-500">*</span></label>
+                  <label className="text-sm font-medium text-gray-700">Awalan seri tagihan <span className="text-red-500">*</span></label>
                   <Input
                     value={restaurantForm.invoice_series_prefix || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, invoice_series_prefix: e.target.value }))}
@@ -541,7 +541,7 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Aggregator Series Prefix</label>
+                  <label className="text-sm font-medium text-gray-700">Awalan seri agregator</label>
                   <Input
                     value={restaurantForm.aggregator_series_prefix || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, aggregator_series_prefix: e.target.value }))}
@@ -550,7 +550,7 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Tax ID</label>
+                  <label className="text-sm font-medium text-gray-700">NPWP</label>
                   <Input
                     value={restaurantForm.tax_id || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, tax_id: e.target.value }))}
@@ -559,13 +559,13 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Default Tax Template</label>
+                  <label className="text-sm font-medium text-gray-700">Templat pajak bawaan</label>
                   <Input
                     value={restaurantForm.default_tax_template || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, default_tax_template: e.target.value }))}
                     className="rounded-lg"
                     disabled={!isEditMode || !restaurantData}
-                    placeholder="e.g. GST 5% - Restaurant"
+                    placeholder="mis. PPN 11% - Restoran"
                   />
                 </div>
               </div>
@@ -585,17 +585,17 @@ export const BranchPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Default Menu (Active Menu)</label>
+                      <label className="text-sm font-medium text-gray-700">Menu bawaan (menu aktif)</label>
                       <SearchableSelect
                         id="active_menu"
                         value={restaurantForm.active_menu || ''}
                         onChange={(_, val) => setRestaurantForm(p => ({ ...p, active_menu: val }))}
                         options={[
-                          { value: '', label: 'None' },
+                          { value: '', label: 'Tidak ada' },
                           ...menus.map((m) => ({ value: m.name, label: m.menu_name || m.name }))
                         ]}
                         disabled={!isEditMode}
-                        placeholder="None"
+                        placeholder="Tidak ada"
                       />
                     </div>
                     <div className="flex items-center gap-2 pt-6">
@@ -614,7 +614,7 @@ export const BranchPage: React.FC = () => {
                         disabled={!isEditMode}
                       />
                       <label htmlFor="room_wise_menu" className="text-sm font-medium text-gray-700 cursor-pointer">
-                        Room Wise Menu
+                        Menu per ruang
                       </label>
                     </div>
                   </div>
@@ -623,7 +623,7 @@ export const BranchPage: React.FC = () => {
                       <table className="w-full text-xs text-gray-600">
                         <thead className="bg-gray-50 border-b border-gray-100 font-semibold">
                           <tr>
-                            <th className="px-4 py-2 text-left">Room</th>
+                            <th className="px-4 py-2 text-left">Ruang</th>
                             <th className="px-4 py-2 text-left">Menu</th>
                           </tr>
                         </thead>
@@ -641,11 +641,11 @@ export const BranchPage: React.FC = () => {
                                     setRestaurantForm({ ...restaurantForm, menu_for_room: newRows });
                                   }}
                                   options={[
-                                    { value: '', label: 'Select Room' },
+                                    { value: '', label: 'Pilih ruang' },
                                     ...rooms.map(r => ({ value: r.name, label: r.room_name || r.name }))
                                   ]}
                                   disabled={!isEditMode}
-                                  placeholder="Select Room"
+                                  placeholder="Pilih ruang"
                                 />
                               </td>
                               <td className="px-4 py-2 flex items-center gap-2">
@@ -660,11 +660,11 @@ export const BranchPage: React.FC = () => {
                                       setRestaurantForm({ ...restaurantForm, menu_for_room: newRows });
                                     }}
                                     options={[
-                                      { value: '', label: 'Select Menu' },
+                                      { value: '', label: 'Pilih menu' },
                                       ...menus.map(m => ({ value: m.name, label: m.menu_name || m.name }))
                                     ]}
                                     disabled={!isEditMode}
-                                    placeholder="Select Menu"
+                                    placeholder="Pilih menu"
                                   />
                                 </div>
                                 {isEditMode && (
@@ -682,14 +682,14 @@ export const BranchPage: React.FC = () => {
                         <div className="p-2 border-t border-gray-100 bg-gray-50">
                           <Button type="button" variant="ghost" size="sm" className="text-primary h-7 text-xs" onClick={() => {
                             setRestaurantForm({ ...restaurantForm, menu_for_room: [...(restaurantForm.menu_for_room || []), { room: '', menu: '' }] });
-                          }}>+ Add Row</Button>
+                          }}>+ Tambah baris</Button>
                         </div>
                       )}
                     </div>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400">No URY Restaurant linked to this branch.</p>
+                <p className="text-sm text-gray-400">Belum ada restoran yang terhubung ke cabang ini.</p>
               )}
             </div>
 
@@ -700,23 +700,23 @@ export const BranchPage: React.FC = () => {
                   <Map className="w-4 h-4" />
                 </div>
                 <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
-                  Room
+                  Ruang
                 </h3>
               </div>
               {restaurantData ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Default Room</label>
+                    <label className="text-sm font-medium text-gray-700">Ruang bawaan</label>
                     <SearchableSelect
                       id="default_room"
                       value={restaurantForm.default_room || ''}
                       onChange={(_, val) => setRestaurantForm(p => ({ ...p, default_room: val }))}
                       options={[
-                        { value: '', label: 'None' },
+                        { value: '', label: 'Tidak ada' },
                         ...rooms.map((r) => ({ value: r.name, label: r.room_name || r.name }))
                       ]}
                       disabled={!isEditMode}
-                      placeholder="None"
+                      placeholder="Tidak ada"
                     />
                   </div>
                   <div className="flex items-center gap-2 pt-6">
@@ -735,12 +735,12 @@ export const BranchPage: React.FC = () => {
                       disabled={!isEditMode}
                     />
                     <label htmlFor="order_type_wise_menu" className="text-sm font-medium text-gray-700 cursor-pointer">
-                      Order Type Wise Menu
+                      Menu per jenis pesanan
                     </label>
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-gray-400">No URY Restaurant linked to this branch.</p>
+                <p className="text-sm text-gray-400">Belum ada restoran yang terhubung ke cabang ini.</p>
               )}
             </div>
 
@@ -753,7 +753,7 @@ export const BranchPage: React.FC = () => {
                       <table className="w-full text-xs text-gray-600">
                         <thead className="bg-gray-50 border-b border-gray-100 font-semibold">
                           <tr>
-                            <th className="px-4 py-2 text-left">Order Type</th>
+                            <th className="px-4 py-2 text-left">Jenis pesanan</th>
                             <th className="px-4 py-2 text-left">Menu</th>
                           </tr>
                         </thead>
@@ -761,7 +761,7 @@ export const BranchPage: React.FC = () => {
                           {(restaurantForm.order_type_menu || []).map((row: any, idx: number) => (
                             <tr key={idx}>
                               <td className="px-4 py-2">
-                                <Input disabled={!isEditMode} className="w-full text-xs" placeholder="e.g. Dine In" value={row.order_type || ''} onChange={e => {
+                                <Input disabled={!isEditMode} className="w-full text-xs" placeholder="mis. Makan di tempat" value={row.order_type || ''} onChange={e => {
                                   const newRows = [...restaurantForm.order_type_menu];
                                   newRows[idx].order_type = e.target.value;
                                   setRestaurantForm({ ...restaurantForm, order_type_menu: newRows });
@@ -779,11 +779,11 @@ export const BranchPage: React.FC = () => {
                                       setRestaurantForm({ ...restaurantForm, order_type_menu: newRows });
                                     }}
                                     options={[
-                                      { value: '', label: 'Select Menu' },
+                                      { value: '', label: 'Pilih menu' },
                                       ...menus.map(m => ({ value: m.name, label: m.menu_name || m.name }))
                                     ]}
                                     disabled={!isEditMode}
-                                    placeholder="Select Menu"
+                                    placeholder="Pilih menu"
                                   />
                                 </div>
                                 {isEditMode && (
@@ -801,14 +801,14 @@ export const BranchPage: React.FC = () => {
                         <div className="p-2 border-t border-gray-100 bg-gray-50">
                           <Button type="button" variant="ghost" size="sm" className="text-primary h-7 text-xs" onClick={() => {
                             setRestaurantForm({ ...restaurantForm, order_type_menu: [...(restaurantForm.order_type_menu || []), { order_type: '', menu: '' }] });
-                          }}>+ Add Row</Button>
+                          }}>+ Tambah baris</Button>
                         </div>
                       )}
                     </div>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400">No URY Restaurant linked to this branch.</p>
+                <p className="text-sm text-gray-400">Belum ada restoran yang terhubung ke cabang ini.</p>
               )}
             </div>
 
@@ -819,7 +819,7 @@ export const BranchPage: React.FC = () => {
                   <CalendarClock className="w-4 h-4" />
                 </div>
                 <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
-                  Reservation Settings
+                  Pengaturan reservasi
                 </h3>
               </div>
 
@@ -837,16 +837,16 @@ export const BranchPage: React.FC = () => {
                     htmlFor="custom_enable_reservation"
                     className="text-sm font-medium text-gray-700 cursor-pointer"
                   >
-                    Enable Reservation
+                    Aktifkan reservasi
                   </label>
                 </div>
 
                 {!!branchForm.custom_enable_reservation && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Pre-Reservation Time (mins)</label>
+                      <label className="text-sm font-medium text-gray-700">Waktu pra-reservasi (menit)</label>
                       <p className="text-xs text-gray-500">
-                        Keep the table free for the reservation this many minutes before the booking time.
+                        Tahan meja untuk reservasi sekian menit sebelum waktu pemesanan.
                       </p>
                       <Input
                         type="number"
@@ -861,9 +861,9 @@ export const BranchPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Grace Period (Minutes)</label>
+                      <label className="text-sm font-medium text-gray-700">Masa tenggang (menit)</label>
                       <p className="text-xs text-gray-500">
-                        Allow the customer this many extra minutes to arrive after the booking time.
+                        Berikan waktu tambahan sekian menit bagi pelanggan untuk datang setelah jam reservasi.
                       </p>
                       <Input
                         type="number"
@@ -879,7 +879,7 @@ export const BranchPage: React.FC = () => {
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700">
-                        Average Table Time - Last Day (Minutes)
+                        Rata-rata waktu meja - kemarin (menit)
                       </label>
                       <Input
                         value={branchForm.custom_avg_table_time_last_day ?? ''}
@@ -892,7 +892,7 @@ export const BranchPage: React.FC = () => {
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-gray-700">
-                        Average Table Time - Last Week (Minutes)
+                        Rata-rata waktu meja - minggu lalu (menit)
                       </label>
                       <Input
                         value={branchForm.custom_avg_table_time_last_week ?? ''}
@@ -922,30 +922,30 @@ export const BranchPage: React.FC = () => {
           className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Branch</span>
+          <span>Tambah cabang</span>
         </Button>
       </div>
 
       {/* Branch List Table */}
       {loading ? (
         <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
+          <Spinner className="w-8 h-8 text-primary" message="Memuat..." />
         </div>
       ) : branchList.length === 0 ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
             <Building2 className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Branch Configured</h3>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Belum ada cabang</h3>
           <p className="text-gray-500 mb-6 max-w-sm">
-            Create a Branch to manage restaurant settings and menus.
+            Buat cabang untuk mengelola pengaturan restoran dan menu.
           </p>
           <Button
             onClick={() => setIsAddDrawerOpen(true)}
             className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Branch</span>
+            <span>Tambah cabang</span>
           </Button>
         </Card>
       ) : (
@@ -953,9 +953,9 @@ export const BranchPage: React.FC = () => {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">Branch</th>
-                <th className="px-6 py-4">Default Menu</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">Cabang</th>
+                <th className="px-6 py-4">Menu bawaan</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -973,7 +973,7 @@ export const BranchPage: React.FC = () => {
                         size="sm"
                         onClick={() => handleBranchView(b)}
                         className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
-                        title="View Branch"
+                        title="Lihat cabang"
                       >
                         <Eye className="w-4 h-4" />
                       </Button>
@@ -982,7 +982,7 @@ export const BranchPage: React.FC = () => {
                         size="sm"
                         onClick={() => handleBranchEdit(b)}
                         className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
-                        title="Edit Branch"
+                        title="Ubah cabang"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>
@@ -999,48 +999,48 @@ export const BranchPage: React.FC = () => {
       <SideDrawer
         isOpen={isAddDrawerOpen}
         onClose={() => setIsAddDrawerOpen(false)}
-        title="Add Branch"
+        title="Tambah cabang"
       >
         <form onSubmit={handleAddBranch} className="space-y-6 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
-            <Input required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="e.g. Main Branch" />
+            <label className="block font-semibold text-gray-700 mb-1.5">Nama cabang <span className="text-red-500">*</span></label>
+            <Input required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="mis. Cabang utama" />
           </div>
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Perusahaan <span className="text-red-500">*</span></label>
             <SearchableSelect
               id="add_branch_company"
               value={addForm.company}
               onChange={(_, val) => setAddForm({ ...addForm, company: val })}
               options={[
-                { value: '', label: 'Select Company' },
+                { value: '', label: 'Pilih perusahaan' },
                 ...companies.map((c: any) => ({ value: c.name, label: c.name }))
               ]}
-              placeholder="Select Company"
+              placeholder="Pilih perusahaan"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Invoice Prefix <span className="text-red-500">*</span></label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Awalan tagihan <span className="text-red-500">*</span></label>
               <Input required value={addForm.invoicePrefix} onChange={e => setAddForm({ ...addForm, invoicePrefix: e.target.value })} />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Aggregator Prefix <span className="text-red-500">*</span></label>
+              <label className="block font-semibold text-gray-700 mb-1.5">Awalan agregator <span className="text-red-500">*</span></label>
               <Input required value={addForm.aggregatorPrefix} onChange={e => setAddForm({ ...addForm, aggregatorPrefix: e.target.value })} />
             </div>
           </div>
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Tax ID (Optional)</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">NPWP (opsional)</label>
             <Input value={addForm.taxId} onChange={e => setAddForm({ ...addForm, taxId: e.target.value })} />
           </div>
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Address (Optional)</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Alamat (opsional)</label>
             <Input value={addForm.address} onChange={e => setAddForm({ ...addForm, address: e.target.value })} />
           </div>
           <div className="pt-6 flex justify-end gap-3 border-t border-gray-100">
-            <Button type="button" variant="outline" onClick={() => setIsAddDrawerOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setIsAddDrawerOpen(false)}>Batal</Button>
             <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary/90 text-white">
-              Save
+              Simpan
             </Button>
           </div>
         </form>

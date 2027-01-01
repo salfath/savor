@@ -1,4 +1,42 @@
-# URY — Root Agent Documentation
+# Savor — Root Agent Documentation
+
+Panduan ini wajib dibaca bersama **GCG Engineering Standards**:
+https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards
+
+Aturan MUST di handbook itu berlaku untuk repo ini. Ringkasan untuk agen ada di bagian 0 di bawah dan di `.cursor/rules/gcg-engineering.mdc`. Jika ada konflik, utamakan keamanan, kebenaran, dan aturan MUST GCG.
+
+## 0. Identitas repo, standar GCG, dan batas kerja
+
+**Savor** adalah sistem operasional restoran yang dibangun di atas Frappe/ERPNext. Nama app Frappe di repo ini masih `ury` karena basis kode historis; UI dan merek produk adalah **Savor**.
+
+- **Remote kanonik:** `https://github.com/salfath/savor`
+- **Situs kerja:** `savor.gcg.web.id`
+- **Sumber kerja:** `/home/salus/savor`
+- **Clone lama:** `/home/salus/savor/savor` adalah arsip lokal. Jangan diedit untuk fitur baru, jangan di-deploy, dan jangan di-commit. Folder itu diabaikan Git.
+
+### Aturan GCG yang wajib dipatuhi agen
+
+Sumber: [docs/08-ai-development.md](https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards/blob/main/docs/08-ai-development.md), [docs/03-git-and-pr.md](https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards/blob/main/docs/03-git-and-pr.md), [docs/07-security.md](https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards/blob/main/docs/07-security.md), [docs/04-ci.md](https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards/blob/main/docs/04-ci.md), [docs/05-release-deployment.md](https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards/blob/main/docs/05-release-deployment.md).
+
+- Manusia pemilik repo tetap bertanggung jawab. Agen boleh mengusulkan kode, tes, dan dokumen, tetapi tidak men-deploy produksi secara mandiri.
+- Jangan bypass PR/CI. Jangan push langsung ke `main`. Jangan force-push `main`. Jangan self-approve.
+- Branch kerja berumur pendek: `feat/ISSUE-short-name`, `fix/ISSUE-short-name`, `hotfix/...`, `docs/...`, `chore/...`.
+- Jangan mengakses secret produksi atau data sensitif tanpa masking. Jangan commit kredensial. Placeholder hanya di `.env.example`.
+- Perubahan autentikasi, pembayaran, privasi, dan migrasi butuh tinjauan domain serta penilaian ancaman/rollback.
+- Tes yang ditulis AI adalah hipotesis, bukan bukti kebenaran.
+- Build sekali, lalu promosikan artefak yang sama. Jangan build atau memasang dependensi di staging/produksi saat deploy. Rollback memakai artefak sebelumnya, bukan restore database otomatis.
+- Jangan mengedit source langsung di server produksi.
+
+### Perintah cek lokal
+
+```bash
+yarn workspace pos typecheck
+yarn workspace frontend typecheck
+yarn workspace @ury/core typecheck
+yarn workspace @ury/ui typecheck
+```
+
+POS dan frontend memakai `noUnusedLocals` dan `noUnusedParameters`. Perbaiki error typecheck sebelum menyatakan tugas selesai.
 
 ## 1. App Overview
 
@@ -200,7 +238,7 @@ All frontends are served as Frappe web pages. Route rules in `hooks.py` (`websit
 
 Shared code for the React apps lives in `packages/`:
 - `@ury/ui` — components (`import { Button, Dialog, ... } from '@ury/ui'`), theme tokens (`@import '@ury/ui/styles/theme.css'`), Tailwind preset (`presets: [preset]` from `@ury/ui/tailwind-preset`). Consumer Tailwind configs must include `"../packages/ui/src/**/*.{ts,tsx}"` in `content`.
-- `@ury/core` — frappe client (`call`/`db`/`auth`), auth/role helpers, `storage`, formatting, QZ print transport. Printing requires `initPrinting({ signKey })` at app startup; the signing key stays in the consuming app (never in `packages/`).
+- `@ury/core` — frappe client (`call`/`db`/`auth`), auth/role helpers, `storage`, formatting, QZ print transport. Printing requires `initPrinting()` at app startup. Tanda tangan QZ dibuat di server, bukan dengan kunci privat di klien.
 
 Build commands:
 ```bash

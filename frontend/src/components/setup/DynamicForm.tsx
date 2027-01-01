@@ -1,7 +1,7 @@
 import React, { forwardRef, useImperativeHandle, useMemo, useEffect } from 'react';
 import { defineCatalog } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
-import { defineRegistry, Renderer, JSONUIProvider, useBoundProp, useStateBinding, createStateStore } from '@json-render/react';
+import { defineRegistry, Renderer, JSONUIProvider, useStateBinding, createStateStore } from '@json-render/react';
 import { z } from 'zod';
 import { Input } from '@ury/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
@@ -24,6 +24,7 @@ interface DynamicFormProps {
 
 const FormCallbackContext = React.createContext<{
   onFieldChange?: (fieldId: string, value: string) => void;
+  clearFieldError?: (fieldId: string) => void;
 }>({});
 
 // 1. Define the Catalog for our form components
@@ -46,7 +47,8 @@ const formCatalog = defineCatalog(schema, {
       }),
       description: "Generic field renderer"
     }
-  }
+  },
+  actions: {}
 });
 
 // 2. Define the Component Registry
@@ -57,22 +59,31 @@ const { registry } = defineRegistry(formCatalog, {
         {children}
       </div>
     ),
-    FormSection: ({ props, children }) => (
+    FormSection: ({ props, children }) => {
+      const sectionProps = props as { label?: string };
+      return (
       <div className="w-full space-y-4">
-        {props.label && (
-          <h3 className="text-md font-semibold text-foreground">{props.label}</h3>
+        {sectionProps.label && (
+          <h3 className="text-md font-semibold text-foreground">{sectionProps.label}</h3>
         )}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-x-6 gap-y-4 w-full">
           {children}
         </div>
       </div>
-    ),
+      );
+    },
     FieldRenderer: ({ props, bindings, emit }) => {
-      const { onFieldChange } = React.useContext(FormCallbackContext);
+      const fieldProps = props as {
+        field: any;
+        value?: any;
+        error?: string;
+        options?: any[];
+      };
+      const { onFieldChange, clearFieldError } = React.useContext(FormCallbackContext);
       const bindingPath = bindings?.value;
       const [boundVal, setBoundVal] = useStateBinding<string>(bindingPath || '');
-      const val = bindingPath ? (boundVal ?? '') : (props.value ?? '');
-      const field = props.field;
+      const val = bindingPath ? (boundVal ?? '') : (fieldProps.value ?? '');
+      const field = fieldProps.field;
       
       const getColSpanClass = (field: any) => {
         if (field.id === 'company_name') return 'col-span-12 md:col-span-7';
@@ -85,8 +96,9 @@ const { registry } = defineRegistry(formCatalog, {
         if (bindingPath) {
           setBoundVal(newVal);
         }
-        emit("change", { fieldId: field.id, value: newVal });
+        clearFieldError?.(field.id);
         onFieldChange?.(field.id, newVal);
+        emit("change");
       };
 
       return (
@@ -103,15 +115,15 @@ const { registry } = defineRegistry(formCatalog, {
                 value={val || ''}
                 placeholder={field.placeholder}
                 onChange={(e) => handleChange(e.target.value)}
-                error={!!props.error}
+                error={!!fieldProps.error}
               />
             ) : field.type === 'select' ? (
               <SearchableSelect
                 id={field.id}
                 value={val || ''}
-                options={props.options || []}
-                placeholder={`Select ${field.label}...`}
-                error={!!props.error}
+                options={fieldProps.options || []}
+                placeholder={`Pilih ${field.label}...`}
+                error={!!fieldProps.error}
                 onChange={(_fieldId, newVal) => handleChange(newVal)}
                 strict={true}
               />
@@ -120,13 +132,13 @@ const { registry } = defineRegistry(formCatalog, {
                 id={field.id}
                 value={val || ''}
                 placeholder="dd-mm-yyyy"
-                error={!!props.error}
+                error={!!fieldProps.error}
                 onChange={(_fieldId, newVal) => handleChange(newVal)}
               />
             ) : null}
 
-            {props.error ? (
-              <p className="text-xs text-red-500 pt-1">{props.error}</p>
+            {fieldProps.error ? (
+              <p className="text-xs text-red-500 pt-1">{fieldProps.error}</p>
             ) : field.description ? (
               <p className="text-xs text-gray-500 pt-1">{field.description}</p>
             ) : null}
@@ -146,10 +158,10 @@ function buildElementTree(oldSchema: any) {
     sections.push({ fields: oldSchema.fields });
   } else {
     if (oldSchema.company?.length) {
-      sections.push({ label: 'Company Details', fields: oldSchema.company });
+      sections.push({ label: 'Detail perusahaan', fields: oldSchema.company });
     }
     if (oldSchema.general?.length) {
-      sections.push({ label: 'General Settings', fields: oldSchema.general });
+      sections.push({ label: 'Pengaturan umum', fields: oldSchema.general });
     }
   }
 
@@ -248,16 +260,18 @@ export const DynamicForm = forwardRef<DynamicFormHandle, DynamicFormProps>(
       }
     }), [rawSchema, store]);
 
-    const handleAction = (action: string, params: any) => {
-      if (action === "fieldChange") {
-        store.set(`/errors/${params?.fieldId}`, '');
-        onFieldChange?.(params?.fieldId, params?.value);
-      }
-    };
-
     return (
-      <FormCallbackContext.Provider value={{ onFieldChange }}>
-        <JSONUIProvider store={store} onAction={handleAction}>
+      <FormCallbackContext.Provider
+        value={{
+          onFieldChange,
+          clearFieldError: (fieldId: string) => store.set(`/errors/${fieldId}`, ''),
+        }}
+      >
+        <JSONUIProvider
+          registry={registry}
+          store={store}
+          handlers={{ fieldChange: () => undefined }}
+        >
           <div className="space-y-6">
             <Renderer spec={spec} registry={registry} />
           </div>

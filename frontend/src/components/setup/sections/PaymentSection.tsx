@@ -4,8 +4,6 @@ import { call } from '@ury/core';
 import { SearchableSelect, Option } from '../../common/SearchableSelect';
 import { Button } from '@ury/ui';
 import { Plus, Trash2 } from 'lucide-react';
-import { nextId } from '../../../utils/id';
-
 const DEFAULTS = ['Cash', 'Card', 'UPI'];
 
 export function PaymentSection() {
@@ -23,7 +21,10 @@ export function PaymentSection() {
       .then((res: any) => {
         const rows: { name: string }[] = res?.message ?? res ?? [];
         const names = rows.map((r: { name: string }) => r.name);
-        const opts = names.map(n => ({ value: n, label: n }));
+        const opts = names.map(n => ({
+          value: n,
+          label: n === 'Cash' ? 'Tunai' : n === 'Card' ? 'Kartu' : n === 'UPI' ? 'UPI' : n,
+        }));
         setAllModes(opts);
 
         // Pre-select defaults that exist in the list and aren't already selected
@@ -35,7 +36,7 @@ export function PaymentSection() {
         });
       })
       .catch(() =>
-        setFetchError('Could not load payment methods, check your connection.')
+        setFetchError('Metode pembayaran tidak bisa dimuat. Periksa koneksi Anda.')
       )
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,7 +57,7 @@ export function PaymentSection() {
                 value={method.name}
                 options={allModes}
                 onChange={(_id, value) => updatePaymentMethod(method.id, { name: value })}
-                placeholder="Select Mode of Payment"
+                placeholder="Pilih metode pembayaran"
                 disabled={loading}
               />
             </div>
@@ -66,7 +67,7 @@ export function PaymentSection() {
                 variant="ghost"
                 onClick={() => deletePaymentMethod(method.id)}
                 className="text-red-500 hover:text-red-700 hover:bg-red-50 shrink-0 p-2 h-auto"
-                title="Delete Method"
+                title="Hapus metode"
               >
                 <Trash2 className="w-4 h-4" />
               </Button>
@@ -86,7 +87,7 @@ export function PaymentSection() {
         className="w-full py-2.5 border-dashed border-primary text-primary hover:bg-primary/10 flex items-center justify-center gap-2 text-sm font-medium"
       >
         <Plus className="w-4 h-4" />
-        Add Payment Method
+        Tambah metode pembayaran
       </Button>
     </div>
   );

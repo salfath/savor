@@ -77,8 +77,9 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
                 item_image={item.image}
                 course={item.course_label || item.course}
                 item={item.item}
+                disabled={isInteractionDisabled || !!item.out_of_stock}
+                outOfStock={!!item.out_of_stock}
                 onClick={() => onItemClick(item)}
-                disabled={isInteractionDisabled}
               />
             ))}
           </div>

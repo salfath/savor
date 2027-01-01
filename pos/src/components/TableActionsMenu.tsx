@@ -117,7 +117,7 @@ const TableActionsMenu = ({
                 onClick={handleReserve}
               >
                 <Calendar className="h-4 w-4 shrink-0 text-emerald-600" />
-                Reserve Table
+                Reservasi meja
               </Button>
               <div className="my-1 border-t border-gray-100" />
             </>

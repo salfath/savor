@@ -1,78 +1,232 @@
 import frappe
-from frappe.utils import today
+from frappe import _
+
+DASHBOARD_ROLES = {
+	"Administrator",
+	"System Manager",
+	"URY Admin",
+	"URY Manager",
+	"URY Cashier",
+	"URY Captain",
+}
+
+
+def _require_staff():
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+	if not DASHBOARD_ROLES.intersection(frappe.get_roles()):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+def _normalize_branch(branch):
+	if not branch or branch == "all":
+		return None
+	return branch
+
+
+def _sales_summary(branch):
+	if not frappe.db.exists("DocType", "POS Invoice"):
+		return 0, 0
+
+	if branch:
+		result = frappe.db.sql(
+			"""
+			SELECT
+				COUNT(b.`name`) AS total_invoices,
+				ROUND(SUM(b.`grand_total`), 2) AS grand_total
+			FROM `tabPOS Invoice` b
+			LEFT JOIN `tabURY Report Settings` rs ON (rs.`branch` = %(branch)s)
+			WHERE
+				b.`branch` = %(branch)s
+				AND b.`docstatus` = 1
+				AND b.`status` IN ("Consolidated", "Paid")
+				AND (
+					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = curdate())
+					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) <= TIMESTAMP(DATE_ADD(curdate(), INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(curdate(), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
+					OR (rs.`branch` IS NULL AND b.`posting_date` = curdate())
+				)
+			""",
+			{"branch": branch},
+			as_dict=True,
+		)[0]
+	else:
+		result = frappe.db.sql(
+			"""
+			SELECT
+				COUNT(b.`name`) AS total_invoices,
+				ROUND(SUM(b.`grand_total`), 2) AS grand_total
+			FROM `tabPOS Invoice` b
+			LEFT JOIN `tabURY Report Settings` rs ON (rs.`branch` IS NULL)
+			WHERE
+				b.`docstatus` = 1
+				AND b.`status` IN ("Consolidated", "Paid")
+				AND (
+					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = curdate())
+					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) <= TIMESTAMP(DATE_ADD(curdate(), INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(curdate(), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
+					OR (rs.`branch` IS NULL AND b.`posting_date` = curdate())
+				)
+			""",
+			{},
+			as_dict=True,
+		)[0]
+
+	return (result.grand_total or 0), (result.total_invoices or 0)
+
+
+def _table_counts(branch):
+	if not frappe.db.exists("DocType", "URY Table"):
+		return 0, 0
+
+	table_filters = {}
+	if branch:
+		table_filters["branch"] = branch
+
+	occupied_filters = table_filters.copy()
+	occupied_filters["occupied"] = 1
+	return (
+		frappe.db.count("URY Table", occupied_filters),
+		frappe.db.count("URY Table", table_filters),
+	)
+
+
+def _pending_kitchen_orders(branch):
+	if not frappe.db.exists("DocType", "URY KOT"):
+		return 0
+
+	kot_filters = {"docstatus": 1, "order_status": ("in", ["Ready For Prepare"])}
+	if branch:
+		kot_filters["branch"] = branch
+	return frappe.db.count("URY KOT", kot_filters)
+
+
+def _active_cashiers(branch):
+	if not frappe.db.exists("DocType", "POS Opening Entry"):
+		return 0
+
+	filters = {"status": "Open", "docstatus": 1}
+	if branch:
+		filters["branch"] = branch
+	return frappe.db.count("POS Opening Entry", filters)
+
+
+def _total_menu_items(branch):
+	if frappe.db.exists("DocType", "URY Menu") and frappe.db.exists("DocType", "URY Menu Item"):
+		menu_filters = {"enabled": 1}
+		if branch:
+			menu_filters["branch"] = branch
+		menus = frappe.get_all("URY Menu", filters=menu_filters, pluck="name")
+		if menus:
+			return frappe.db.count(
+				"URY Menu Item",
+				{"parent": ("in", menus), "disabled": 0},
+			)
+
+	if frappe.db.exists("DocType", "Item"):
+		return frappe.db.count("Item", {"disabled": 0, "is_sales_item": 1})
+	return 0
+
 
 @frappe.whitelist()
 def get_dashboard_summary(branch=None):
-    filters = {}
-    if branch and branch != 'all':
-        pass
+	_require_staff()
+	branch = _normalize_branch(branch)
 
-    return {
-        "today_sales": 0,
-        "today_orders": 0,
-        "occupied_tables": 0,
-        "total_tables": frappe.db.count("URY Table") if frappe.db.exists("DocType", "URY Table") else 0,
-        "avg_order_value": 0,
-        "active_cashiers": frappe.db.count("User", {"enabled": 1}),
-        "pending_kitchen_orders": 0,
-        "total_menu_items": frappe.db.count("Item") if frappe.db.exists("DocType", "Item") else 0,
-    }
+	today_sales, today_orders = _sales_summary(branch)
+	avg_order_value = round(today_sales / today_orders, 2) if today_orders else 0
+	occupied_tables, total_tables = _table_counts(branch)
+
+	return {
+		"today_sales": today_sales,
+		"today_orders": today_orders,
+		"occupied_tables": occupied_tables,
+		"total_tables": total_tables,
+		"avg_order_value": avg_order_value,
+		"active_cashiers": _active_cashiers(branch),
+		"pending_kitchen_orders": _pending_kitchen_orders(branch),
+		"total_menu_items": _total_menu_items(branch),
+	}
+
 
 @frappe.whitelist()
 def get_dashboard_charts(branch=None):
-    return {
-        "sales_trend": [],
-        "hourly_sales": [],
-        "payment_methods": [],
-        "order_types": [],
-        "top_items": [],
-        "revenue_by_branch": [],
-        "sales_by_course": [],
-    }
+	_require_staff()
+	return {
+		"sales_trend": [],
+		"hourly_sales": [],
+		"payment_methods": [],
+		"order_types": [],
+		"top_items": [],
+		"revenue_by_branch": [],
+		"sales_by_course": [],
+	}
+
 
 @frappe.whitelist()
 def get_recent_transactions(branch=None, limit=10):
-    filters = {"docstatus": ["in", [0, 1]]}
-    if branch and branch != 'all':
-        pass # Add branch filter if applicable for POS Invoice, usually 'custom_branch' or 'branch'
-    
-    if frappe.db.exists("DocType", "POS Invoice"):
-        try:
-            invoices = frappe.get_all("POS Invoice", 
-                filters=filters,
-                fields=["name", "customer", "posting_date", "posting_time", "grand_total", "status", "order_type", "restaurant_table as restaurant_table", "owner as cashier"],
-                order_by="creation desc",
-                limit=int(limit)
-            )
-            for inv in invoices:
-                if not inv.get("status"):
-                    inv["status"] = "Draft" if inv.get("docstatus") == 0 else "Paid"
-                if not inv.get("order_type"):
-                    inv["order_type"] = "Dine In"
-            return invoices
-        except Exception as e:
-            frappe.log_error(f"Error in get_recent_transactions: {str(e)}")
-            return []
-    return []
+	_require_staff()
+	branch = _normalize_branch(branch)
+
+	try:
+		limit = int(limit)
+	except (TypeError, ValueError):
+		limit = 10
+	limit = max(1, min(limit, 100))
+
+	if not frappe.db.exists("DocType", "POS Invoice"):
+		return []
+
+	filters = {"docstatus": ["in", [0, 1]]}
+	if branch:
+		filters["branch"] = branch
+
+	try:
+		invoices = frappe.get_all(
+			"POS Invoice",
+			filters=filters,
+			fields=[
+				"name",
+				"customer",
+				"posting_date",
+				"posting_time",
+				"grand_total",
+				"status",
+				"order_type",
+				"restaurant_table",
+				"owner as cashier",
+			],
+			order_by="creation desc",
+			limit=limit,
+		)
+		for inv in invoices:
+			if not inv.get("status"):
+				inv["status"] = "Draft" if inv.get("docstatus") == 0 else "Paid"
+			if not inv.get("order_type"):
+				inv["order_type"] = "Dine In"
+		return invoices
+	except Exception as e:
+		frappe.log_error(f"Error in get_recent_transactions: {str(e)}")
+		return []
+
 
 @frappe.whitelist()
 def get_module_records(doctype, branch=None):
-    if not frappe.db.exists("DocType", doctype):
-        return []
-    
-    filters = {}
-    if branch and branch != 'all':
-        meta = frappe.get_meta(doctype)
-        if meta.has_field("branch"):
-            filters["branch"] = branch
-        elif meta.has_field("custom_branch"):
-            filters["custom_branch"] = branch
-            
-    try:
-        records = frappe.get_all(doctype, filters=filters, fields=["*"])
-        if doctype == "User":
-            for r in records:
-                r["roles"] = frappe.get_all("Has Role", filters={"parent": r.name}, fields=["role"])
-        return records
-    except Exception:
-        return []
+	if not frappe.db.exists("DocType", doctype):
+		return []
+
+	filters = {}
+	if branch and branch != "all":
+		meta = frappe.get_meta(doctype)
+		if meta.has_field("branch"):
+			filters["branch"] = branch
+		elif meta.has_field("custom_branch"):
+			filters["custom_branch"] = branch
+
+	try:
+		records = frappe.get_all(doctype, filters=filters, fields=["*"])
+		if doctype == "User":
+			for r in records:
+				r["roles"] = frappe.get_all("Has Role", filters={"parent": r.name}, fields=["role"])
+		return records
+	except Exception:
+		return []

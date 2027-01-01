@@ -6,6 +6,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface EmployeeSuggestion {
   name: string;
@@ -27,10 +28,10 @@ interface EmployeeItemWiseSalesData {
 }
 
 const columns: DataTableColumn<ItemRow>[] = [
-  { key: 'item_name', header: 'Item' },
-  { key: 'item_group', header: 'Group', render: (r) => r.item_group || '—' },
-  { key: 'qty', header: 'Qty', align: 'right' },
-  { key: 'amount', header: 'Amount', render: (r) => formatCurrency(r.amount), align: 'right' },
+  { key: 'item_name', header: 'Menu' },
+  { key: 'item_group', header: 'Kelompok', render: (r) => r.item_group || '—' },
+  { key: 'qty', header: 'Jumlah', align: 'right' },
+  { key: 'amount', header: 'Nilai', render: (r) => formatCurrency(r.amount), align: 'right' },
 ];
 
 export function EmployeeItemWiseSales() {
@@ -76,7 +77,7 @@ export function EmployeeItemWiseSales() {
       );
       setData(res.message ?? (res as unknown as EmployeeItemWiseSalesData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -90,8 +91,8 @@ export function EmployeeItemWiseSales() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Employee Item Wise Sales</h1>
-          <p className="text-sm text-muted-foreground">Item breakdown per employee</p>
+          <h1 className="text-xl font-semibold">Penjualan menu per karyawan</h1>
+          <p className="text-sm text-muted-foreground">Rincian menu per karyawan</p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
@@ -101,7 +102,7 @@ export function EmployeeItemWiseSales() {
           <Search className="w-4 h-4 text-muted-foreground shrink-0" />
           <input
             type="text"
-            placeholder="Search employee by name..."
+            placeholder="Cari karyawan berdasarkan nama..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -137,22 +138,22 @@ export function EmployeeItemWiseSales() {
       )}
 
       {!selectedEmployee && !error && (
-        <div className="text-sm text-muted-foreground">Search and select an employee to view their item breakdown.</div>
+        <div className="text-sm text-muted-foreground">Cari dan pilih karyawan untuk melihat rincian menunya.</div>
       )}
 
-      {isLoading && <div className="text-sm text-muted-foreground">Loading...</div>}
+      {isLoading && <div className="text-sm text-muted-foreground">Memuat...</div>}
 
       {data && !isLoading && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <StatCard label="Total Qty" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
+            <StatCard label="Jumlah total" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
             <StatCard
-              label="Total Amount"
+              label="Total nilai"
               value={formatCurrency(data.summary.total_amount)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
           </div>
-          <DataTable columns={columns} rows={data.items} isLoading={isLoading} />
+          <DataTable columns={columns} rows={data.items} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
         </>
       )}
     </div>

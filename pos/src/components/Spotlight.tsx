@@ -68,7 +68,7 @@ const Spotlight = () => {
           <Input
             ref={inputRef}
             type="text"
-            placeholder="Search menu items..."
+            placeholder="Cari menu..."
             className="flex-1 outline-none text-lg border-0 shadow-none focus:ring-0"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -112,14 +112,14 @@ const Spotlight = () => {
             ))
           ) : (
             <div className="p-4 text-center text-gray-500">
-              No items found
+              Tidak ada item
             </div>
           )}
         </div>
 
         <div className="border-t border-gray-200 p-4 text-sm text-gray-500">
           <div className="flex items-center justify-between">
-            <span>Use ↑↓ to navigate, Enter to select</span>
+            <span>Gunakan ↑↓ untuk menavigasi, Enter untuk memilih</span>
             <div className="flex items-center gap-2">
               <Command className="w-4 h-4" />
               <span>K</span>

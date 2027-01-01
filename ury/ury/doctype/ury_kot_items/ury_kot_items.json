@@ -12,6 +12,7 @@
   "item_name",
   "quantity",
   "cancelled_qty",
+  "kitchen_status",
   "comments",
   "course",
   "serve_priority",
@@ -44,6 +45,14 @@
    "in_preview": 1,
    "label": "Cancelled Qty",
    "read_only": 1
+  },
+  {
+   "default": "Received",
+   "fieldname": "kitchen_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kitchen Status",
+   "options": "Received\nCooked\nServed\nCancelled"
   },
   {
    "fieldname": "comments",

@@ -21,6 +21,7 @@ export interface PosProfileLimited {
   multiple_cashier: number;
   owner: string;
   edit_order_type?: number;
+  billMode?: string;
 }
 
 export interface PosProfileLimitedResponse {
@@ -85,6 +86,7 @@ export interface PosProfileCombined extends PosProfileFull {
   edit_order_type?: number;
   view_all_status?: number;
   custom_daily_pos_close?: number;
+  billMode?: string;
 }
 
 export interface Currency {

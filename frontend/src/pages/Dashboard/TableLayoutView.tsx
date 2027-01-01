@@ -1,9 +1,8 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { CreditCard as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { CreditCard as Edit3, Save, Users, Move, X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@ury/ui';
-import { formatInvoiceTime } from '@ury/core';
 import { call } from '@ury/core';
-import { Button } from '@ury/ui';
+import { formatInvoiceTime } from '../../utils/format';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 export interface Table {
@@ -38,11 +37,35 @@ type POSInvoice = any;
 const getTableOrder = async (_name: string): Promise<any> => null;
 const getCombinedOrderTotals = (_order: any) => ({ roundedTotal: 0 });
 
-const t = (key: string) => {
-  const parts = key.split('.');
-  const last = parts[parts.length - 1];
-  return last.charAt(0).toUpperCase() + last.slice(1).replace(/_/g, ' ');
+const LAYOUT_COPY: Record<string, string> = {
+  'tables.finish_editing': 'Selesai mengubah',
+  'tables.edit_layout': 'Ubah denah',
+  'tables.editing_layout_hint_title': 'Mode ubah denah',
+  'tables.drag_tables_hint': 'Seret meja untuk memindahkan posisinya.',
+  'tables.autosave_hint': 'Perubahan disimpan otomatis.',
+  'tables.zoom_pan_hint': 'Gulir untuk memperbesar, seret latar untuk menggeser.',
+  'tables.edit_settings': 'Ubah pengaturan',
+  'tables.table_info': 'Info meja',
+  'tables.table_name': 'Nama meja',
+  'tables.table_name_title': 'Nama meja tidak bisa diubah di denah',
+  'tables.capacity': 'Kapasitas',
+  'tables.capacity_placeholder': 'Jumlah kursi',
+  'tables.capacity_range_hint': 'Kapasitas antara 1 hingga 20 kursi.',
+  'tables.shape': 'Bentuk',
+  'tables.circle': 'Lingkaran',
+  'tables.square': 'Persegi',
+  'tables.rectangle': 'Persegi panjang',
+  'tables.status': 'Status',
+  'tables.occupied': 'Terisi',
+  'tables.available': 'Tersedia',
+  'tables.position': 'Posisi',
+  'tables.size': 'Ukuran',
+  'tables.current_bill': 'Tagihan saat ini',
+  'tables.started_at': 'Dimulai pukul',
+  'tables.total_amount': 'Jumlah total',
 };
+
+const t = (key: string) => LAYOUT_COPY[key] || key;
 
 
 
@@ -53,7 +76,7 @@ interface Props {
   onRefresh?: () => void; // Add refresh callback
 }
 
-const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRefresh }) => {
+const LayoutView: React.FC<Props> = ({ tables, onRefresh }) => {
   const isRTL = document.dir === 'rtl';
   const [isEditMode, setIsEditMode] = useState(false);
 
@@ -269,7 +292,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
   const persistTableUpdate = (tableName: string, changes: Partial<Table>) => {
     const table = tablesWithPosition.find(t => t.name === tableName);
-    if (!table) return Promise.reject("Table not found");
+    if (!table) return Promise.reject("Meja tidak ditemukan");
 
     // AND ensure we fallback to backend values for undefined fields.
     const payload = {
@@ -476,21 +499,21 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
           <button
             onClick={handleZoomIn}
             className="p-2 bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
-            title="Zoom In"
+            title="Perbesar"
           >
             <ZoomIn className="w-5 h-5 text-gray-700" />
           </button>
           <button
             onClick={handleZoomOut}
             className="p-2 bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
-            title="Zoom Out"
+            title="Perkecil"
           >
             <ZoomOut className="w-5 h-5 text-gray-700" />
           </button>
           <button
             onClick={handleResetZoom}
             className="p-2 bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
-            title="Reset Zoom & Pan"
+            title="Atur ulang perbesaran & geser"
           >
             <RotateCcw className="w-5 h-5 text-gray-700" />
           </button>
@@ -597,13 +620,13 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
                 <SearchableSelect
                   id="table-shape"
                   value={selectedTableData.table_shape || 'Rectangle'}
-                  onChange={(id, val) => handleDropdownShapeChange(val)}
+                  onChange={(_id, val) => handleDropdownShapeChange(val)}
                   options={[
-                    { value: 'Circle', label: t('tables.circle') || 'Circle' },
-                    { value: 'Square', label: t('tables.square') || 'Square' },
-                    { value: 'Rectangle', label: t('tables.rectangle') || 'Rectangle' },
+                    { value: 'Circle', label: t('tables.circle') },
+                    { value: 'Square', label: t('tables.square') },
+                    { value: 'Rectangle', label: t('tables.rectangle') },
                   ]}
-                  placeholder={t('tables.shape') || 'Shape'}
+                  placeholder={t('tables.shape')}
                 />
               </div>
             </div>

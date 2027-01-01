@@ -82,7 +82,7 @@ export const useTableStore = defineStore("table", {
       return state.isTakeaeay ? "translateX(215%)" : "translateX(0)";
     },
     tableTypeLabel(state) {
-      return state.isTakeaeay ? "Takeaway" : "Table";
+      return state.isTakeaeay ? "Bawa pulang" : "Meja";
     },
     tableTypeClass(state) {
       return state.isTakeaeay ? "text-left ml-1" : "text-center ml-2";
@@ -202,7 +202,7 @@ export const useTableStore = defineStore("table", {
         if (error._server_messages) {
           const messages = JSON.parse(error._server_messages);
           const message = JSON.parse(messages[0])
-          this.alert.createAlert("Message", message.message, "OK");
+          this.alert.createAlert("Pesan", message.message, "Oke");
         }
       }
     },
@@ -327,17 +327,17 @@ export const useTableStore = defineStore("table", {
     },
     getBadgeText(table) {
       if (table.occupied != 1 && table.name !== this.selectedTable) {
-        return "Free";
+        return "Kosong";
       } else if (table.name === this.selectedTable) {
-        return "Active";
+        return "Aktif";
       } else if (table.occupied === 1 && table.name !== this.selectedTable) {
         const timeDifference = this.getTimeDifference(table);
         const [hours, minutes] = timeDifference.split(":");
         const totalMinutes = parseInt(hours) * 60 + parseInt(minutes);
         if (totalMinutes > this.invoiceData.tableAttention) {
-          return "Attention";
+          return "Perhatian";
         } else {
-          return "Occupied";
+          return "Terisi";
         }
       }
     },
@@ -385,9 +385,9 @@ export const useTableStore = defineStore("table", {
             ) {
               this.alert
                 .createAlert(
-                  "Message",
-                  "Table is assigned to " + this.previousOrder.waiter,
-                  "OK"
+                  "Pesan",
+                  "Meja ditugaskan ke " + this.previousOrder.waiter,
+                  "Oke"
                 )
                 .then(() => {
                   router.push("/Table").then(() => {
@@ -395,7 +395,7 @@ export const useTableStore = defineStore("table", {
                   });
                 });
             } else {
-              this.notification.createNotification("Past Order Fetched");
+              this.notification.createNotification("Pesanan sebelumnya dimuat");
             }
           } else {
             router.push("/Menu");
@@ -493,7 +493,7 @@ export const useTableStore = defineStore("table", {
             this.newTable = "";
             const messages = JSON.parse(error._server_messages);
             const message = JSON.parse(messages[0]);
-            this.alert.createAlert("Message", message.message, "OK");
+            this.alert.createAlert("Pesan", message.message, "Oke");
           }
         });
     },
@@ -512,7 +512,7 @@ export const useTableStore = defineStore("table", {
           )
           .then(() =>
             this.notification.createNotification(
-              "Captain Transferred Successfully"
+              "Kapten berhasil dipindahkan"
             )
           )
           .then(() => window.location.reload())
@@ -520,7 +520,7 @@ export const useTableStore = defineStore("table", {
             if (error._server_messages) {
               const messages = JSON.parse(error._server_messages);
               const message = JSON.parse(messages[0]);
-              this.alert.createAlert("Message", message.message, "OK");
+              this.alert.createAlert("Pesan", message.message, "Oke");
             }
           });
       }

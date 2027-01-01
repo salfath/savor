@@ -78,7 +78,7 @@ const CaptainOrderLine: React.FC<CaptainOrderLineProps> = ({
               onClick={onDecrement}
               disabled={disabled}
               className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-40"
-              aria-label="Decrease"
+              aria-label="Kurangi"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -87,7 +87,7 @@ const CaptainOrderLine: React.FC<CaptainOrderLineProps> = ({
               onClick={onIncrement}
               disabled={disabled}
               className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-40"
-              aria-label="Increase"
+              aria-label="Tambah"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -100,8 +100,8 @@ const CaptainOrderLine: React.FC<CaptainOrderLineProps> = ({
             onClick={onDecrement}
             disabled={disabled}
             className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-40"
-            aria-label="Reduce quantity"
-            title="Reduce quantity"
+            aria-label="Kurangi jumlah"
+            title="Kurangi jumlah"
           >
             <Minus className="w-4 h-4" />
           </button>
@@ -113,8 +113,8 @@ const CaptainOrderLine: React.FC<CaptainOrderLineProps> = ({
             onClick={onRemove}
             disabled={disabled}
             className="w-9 h-9 rounded-full border border-red-200 text-red-600 flex items-center justify-center disabled:opacity-40"
-            aria-label="Remove item"
-            title="Remove item"
+            aria-label="Hapus item"
+            title="Hapus item"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -126,8 +126,8 @@ const CaptainOrderLine: React.FC<CaptainOrderLineProps> = ({
             onClick={onRestore}
             disabled={disabled}
             className="w-9 h-9 rounded-full border border-gray-300 flex items-center justify-center disabled:opacity-40"
-            aria-label="Undo reduction"
-            title="Undo"
+            aria-label="Batalkan pengurangan"
+            title="Batalkan"
           >
             <RotateCcw className="w-4 h-4" />
           </button>

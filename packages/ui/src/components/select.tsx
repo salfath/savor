@@ -34,7 +34,7 @@ export interface SelectProps extends Omit<React.ComponentPropsWithoutRef<typeof 
 }
 
 const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
-  ({ className, variant, size, error, children, placeholder = "Select an option", ...props }, ref) => {
+  ({ className, variant, size, error, children, placeholder = "Pilih salah satu", ...props }, ref) => {
     const selectVariant = error ? "error" : variant
     return (
       <RadixSelect.Root {...props}>

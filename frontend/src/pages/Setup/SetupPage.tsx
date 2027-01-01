@@ -41,6 +41,21 @@ type PendingSubmit = {
   installationType: 'minimal' | 'advanced';
 };
 
+const SETUP_STEP_LABELS: Record<string, string> = {
+  'Updating global settings': 'Memperbarui pengaturan global',
+  'Setting up company': 'Menyiapkan perusahaan',
+  'Setting up defaults': 'Menyiapkan bawaan',
+  'Creating demo transactions': 'Membuat transaksi contoh',
+  'Loading restaurant demo masters': 'Memuat data contoh restoran',
+  'Setting up POS demo': 'Menyiapkan contoh kasir',
+  'Setting up restaurant': 'Menyiapkan restoran',
+  'Setting up URY': 'Menyiapkan restoran',
+};
+
+function translateSetupStep(status: string) {
+  return SETUP_STEP_LABELS[status] || status;
+}
+
 export default function SetupPage() {
   const navigate = useNavigate();
   const formRef = useRef<DynamicFormHandle>(null);
@@ -71,7 +86,7 @@ export default function SetupPage() {
         const formattedLangs = rawLangs
           .map((l: any) => {
             const val = typeof l === 'string' ? l : (l.name || l.value || l.label);
-            if (val === 'English') return { value: 'English', label: 'English' };
+            if (val === 'English') return { value: 'English', label: 'Inggris' };
             if (val === 'العربية' || val === 'Arabic') return { value: 'Arabic', label: 'عربي' };
             if (val === 'Français' || val === 'French') return { value: 'French', label: 'français' };
             return null;
@@ -191,7 +206,7 @@ export default function SetupPage() {
       }
       finishSetup(pending);
     } catch (err: any) {
-      setError(err?.message || 'An error occurred during setup');
+      setError(err?.message || 'Terjadi kesalahan saat pengaturan');
       setSubmitting(false);
     }
   }, [finishSetup]);
@@ -203,7 +218,12 @@ export default function SetupPage() {
   }, [finishSetup]);
 
   const handleSetupFail = useCallback((message: string) => {
-    setError(message);
+    const failLabels: Record<string, string> = {
+      'Failed to load restaurant demo masters': 'Gagal memuat data contoh restoran',
+      'Failed to create demo transactions': 'Gagal membuat transaksi contoh',
+      'Failed to set up POS demo': 'Gagal menyiapkan contoh kasir',
+    };
+    setError(failLabels[message] || message);
     setSubmitting(false);
   }, []);
 
@@ -222,12 +242,12 @@ export default function SetupPage() {
       const steps = await setupService.getProgressSteps(setupUryDemo);
       setProgressSteps(
         steps.length
-          ? steps.map((step) => step.status)
-          : ['Setting up your restaurant']
+          ? steps.map((step) => translateSetupStep(step.status))
+          : ['Menyiapkan restoran Anda']
       );
     } catch (err) {
       console.error('Failed to load setup stages', err);
-      setProgressSteps(['Setting up your restaurant']);
+      setProgressSteps(['Menyiapkan restoran Anda']);
     }
 
     finishedRef.current = false;
@@ -241,7 +261,7 @@ export default function SetupPage() {
     <WizardLayout
       step={1}
       onNext={handleNext}
-      nextLabel="Continue"
+      nextLabel="Lanjutkan"
       isNextDisabled={submitting}
     >
       <div className="space-y-8">
@@ -253,7 +273,7 @@ export default function SetupPage() {
         />
         
         <div>
-          <h3 className="text-lg font-semibold text-foreground mb-4">Installation Type</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-4">Jenis instalasi</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {setupSchema.installationTypes?.map((type: any) => (
               <InstallationTypeCard 
@@ -269,10 +289,10 @@ export default function SetupPage() {
         <div className="rounded-lg border border-border p-4 flex items-start justify-between gap-4">
           <div className="space-y-1">
             <label htmlFor="setup-ury-demo" className="text-sm font-semibold text-foreground cursor-pointer">
-              Set up with demo data
+              Siapkan dengan data contoh
             </label>
             <p className="text-sm text-muted-foreground">
-              Adds a sample branch, rooms, tables, menu, and POS you can change or delete later.
+              Menambah contoh cabang, ruang, meja, menu, dan kasir yang bisa diubah atau dihapus nanti.
             </p>
           </div>
           <Switch
@@ -293,8 +313,8 @@ export default function SetupPage() {
           eventName="setup_task"
           description={
             setupUryDemo
-              ? 'This can take a few minutes if demo data is on.'
-              : 'Setting things up, this usually takes less than a minute.'
+              ? 'Ini bisa memakan beberapa menit jika data contoh diaktifkan.'
+              : 'Sedang menyiapkan, biasanya kurang dari satu menit.'
           }
           onStepChange={setActiveIndex}
           onReady={doApiCall}

@@ -10,27 +10,27 @@ export type OrderTypes= {
 
 export const ORDER_TYPES: OrderTypes[] = [
     {
-        label: "Dine In",
+        label: "Makan di tempat",
         value: "Dine In",
         icon: Utensils
     },
     {
-        label: "Take Away",
+        label: "Bawa pulang",
         value: "Take Away",
         icon: ShoppingBag
     },
     {
-        label: "Delivery",
+        label: "Antar",
         value: "Delivery",
         icon: Truck
     },
     {
-        label: "Phone In",
+        label: "Pesan lewat telepon",
         value: "Phone In",
         icon: Phone
     },
     {
-        label: "Aggregators",
+        label: "Agregator",
         value: "Aggregators",
         icon: Globe
     }
@@ -45,11 +45,11 @@ export type OrderStatusType = "Draft" | "Unbilled" | "Recently Paid" | "Paid" | 
 // Base status types that are always available
 export const BASE_ORDER_STATUS_TYPES = [
     {
-        label: "Draft",
+        label: "Draf",
         value: "Draft"
     },
     {
-        label: "Unbilled",
+        label: "Belum ditagih",
         value: "Unbilled"
     }
 ];
@@ -57,7 +57,7 @@ export const BASE_ORDER_STATUS_TYPES = [
 // Recently Paid status that appears when paid_limit > 0
 export const RECENTLY_PAID_STATUS_TYPE = [
     {
-        label: "Recently Paid",
+        label: "Baru dibayar",
         value: "Recently Paid"
     }
 ];
@@ -65,15 +65,15 @@ export const RECENTLY_PAID_STATUS_TYPE = [
 // Extended status types that are only available when view_all_status is enabled
 export const EXTENDED_ORDER_STATUS_TYPES = [
     {
-        label: "Paid",
+        label: "Lunas",
         value: "Paid"
     },
     {
-        label: "Consolidated",
+        label: "Digabung",
         value: "Consolidated"
     },
     {
-        label: "Return",
+        label: "Retur",
         value: "Return"
     }
 ];

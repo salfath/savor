@@ -1,0 +1,21 @@
+---
+description: GCG Engineering Standards for AI-assisted work in this repo
+alwaysApply: true
+---
+
+# GCG Engineering Standards
+
+Ikuti handbook: https://github.com/Gema-Cendekia-Gemilang/gcg-engineering-standards
+Baca `AGENTS.MD` di root repo ini.
+
+MUST:
+- Manusia pemilik tetap akuntabel. Jangan deploy produksi secara mandiri.
+- Jangan bypass PR/CI, jangan push langsung ke `main`, jangan force-push `main`.
+- Branch pendek: `feat/`, `fix/`, `hotfix/`, `docs/`, `chore/`.
+- Jangan commit secret. Jangan akses secret produksi atau data sensitif tanpa masking.
+- Auth, pembayaran, privasi, dan migrasi butuh tinjauan domain plus rencana rollback.
+- Tes AI adalah hipotesis; jalankan typecheck, tes, dan build yang relevan.
+- Build sekali, promosikan artefak yang sama. Jangan edit source di server produksi.
+
+Repo kanonik: `https://github.com/salfath/savor`.
+Arsip lokal `/savor/` (clone lama) tidak boleh diubah, di-deploy, atau di-commit.

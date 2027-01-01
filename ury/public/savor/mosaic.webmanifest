@@ -1,0 +1,20 @@
+{
+  "name": "Savor Dapur",
+  "short_name": "Savor Dapur",
+  "description": "Layar dapur Savor untuk tablet dan ponsel.",
+  "start_url": "/mosaic",
+  "scope": "/mosaic/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#cbd5e1",
+  "theme_color": "#0f172a",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/assets/ury/savor/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

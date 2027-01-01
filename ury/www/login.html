@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk · Savor</title>
+  <link rel="icon" href="/assets/ury/savor/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/ury/css/savor-site.css?v=4">
+</head>
+<body class="savor-site">
+  <div class="savor-login">
+    <aside class="savor-login-aside">
+      <a class="savor-brand" href="/"><img src="/assets/ury/savor/icon.png" alt=""><span>Savor</span></a>
+      <div>
+        <h1>Shift dimulai dari sini.</h1>
+        <p>Masuk untuk membuka kasir, lantai, dapur, atau ruang manajer.</p>
+      </div>
+      <span>Savor</span>
+    </aside>
+    <main class="savor-login-panel">
+      <form class="savor-login-card" id="savor-login-form">
+        <h2>Masuk</h2>
+        <p>Gunakan akun staf restoran Anda.</p>
+        <div class="savor-field">
+          <label for="login_email">Email atau nama pengguna</label>
+          <input id="login_email" name="usr" autocomplete="username" required>
+        </div>
+        <div class="savor-field">
+          <label for="login_password">Kata sandi</label>
+          <div class="savor-password">
+            <input id="login_password" name="pwd" type="password" autocomplete="current-password" required>
+            <button class="savor-password-toggle" type="button" id="savor-password-toggle" aria-controls="login_password" aria-pressed="false" aria-label="Lihat kata sandi">
+              <svg class="icon-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+              <svg class="icon-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="savor-error" id="savor-login-error" role="alert"></p>
+        <button class="savor-btn" type="submit" style="width:100%">Masuk</button>
+      </form>
+    </main>
+  </div>
+  <script>
+    const form = document.getElementById('savor-login-form');
+    const errorBox = document.getElementById('savor-login-error');
+    const button = form.querySelector('button[type=submit]');
+    const passwordInput = document.getElementById('login_password');
+    const passwordToggle = document.getElementById('savor-password-toggle');
+    passwordToggle.addEventListener('click', () => {
+      const visible = passwordInput.type === 'password';
+      passwordInput.type = visible ? 'text' : 'password';
+      passwordToggle.classList.toggle('is-visible', visible);
+      passwordToggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+      passwordToggle.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi');
+      passwordInput.focus();
+    });
+
+    function safeRedirect(value) {
+      if (!value) return '/kerja';
+      try {
+        const url = new URL(value, window.location.origin);
+        if (url.origin !== window.location.origin) return '/kerja';
+        if (!url.pathname.startsWith('/')) return '/kerja';
+        if (url.pathname === '/login' || url.pathname === '/apps') return '/kerja';
+        return url.pathname + url.search + url.hash;
+      } catch (e) {
+        return '/kerja';
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox.textContent = '';
+      button.disabled = true;
+      button.textContent = 'Memeriksa…';
+      try {
+        const response = await fetch('/api/method/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            usr: document.getElementById('login_email').value.trim(),
+            pwd: document.getElementById('login_password').value
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.exc) {
+          errorBox.textContent = 'Nama pengguna atau kata sandi tidak cocok.';
+          return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        window.location.href = safeRedirect(params.get('redirect-to'));
+      } catch (e) {
+        errorBox.textContent = 'Tidak bisa terhubung. Coba lagi.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Masuk';
+      }
+    });
+  </script>
+</body>
+</html>

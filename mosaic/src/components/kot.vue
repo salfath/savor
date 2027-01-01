@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto p-6 mb-16 relative">
+  <div class="mx-auto p-3 lg:p-6 mb-16 relative">
     <!-- Alert Modal div start-->
     <div
       v-if="this.showModal"
@@ -13,12 +13,12 @@
             <span
               class="w-3 h-3 rounded-full inline-block mr-1 bg-red-500"
             ></span>
-            Not Permitted
+            Tidak diizinkan
           </p>
           <hr class="border-gray-200" />
 
           <p class="text-left text-xl mt-6 font-medium text-gray-500">
-            Log in to access this page.
+            Masuk untuk mengakses halaman ini.
           </p>
 
           <div class="flex justify">
@@ -29,7 +29,7 @@
               "
               class="mt-8 rounded bg-blue-500 px-3 py-2 text-white hover:bg-blue-600"
             >
-              Login
+              Masuk
             </button>
           </div>
         </div>
@@ -38,7 +38,7 @@
     <!-- Alert Modal div end-->
 
     <div v-if="kot.filter(k => k.production === production).length === 0 && !loadingKots" class="text-center py-10 text-gray-500 text-xl">
-      No active orders for {{ production }}
+      Tidak ada pesanan aktif untuk {{ production }}
     </div>
 
     <div
@@ -47,11 +47,11 @@
       <div v-for="kot in this.kot" :key="kot.name">
         <div
           :class="[kot.color]"
-          class="inline-block shadow-lg gap-4 p-3 rounded-2xl w-90 h-auto masonry-item"
+          class="inline-block shadow-lg gap-4 p-3 rounded-2xl w-full max-w-sm h-auto masonry-item"
           style="margin-top: 28px"
           v-if="!kot.showDiv && kot.production === production"
         >
-          <div class="w-64 check">
+          <div class="w-full check">
             <div
               :class="[{ hidden: !kot.isRotated }]"
               @click="rotateCard(kot)"
@@ -68,8 +68,8 @@
               >
                 {{
                   kot.type === "Cancelled" || kot.type === "Partially cancelled"
-                    ? "Confirm"
-                    : "Serve"
+                    ? "Konfirmasi"
+                    : "Sajikan"
                 }}
               </button>
             </div>
@@ -83,23 +83,23 @@
                   <span
                     v-if="kot.tableortakeaway !== 'Takeaway'"
                     class="text-sm font-medium text-[#6B7280]"
-                    >Table
+                    >Meja
                   </span>
                   <span class="text-black-500 font-semibold">
-                    {{ kot.tableortakeaway }}
+                    {{ kot.tableortakeaway === 'Takeaway' ? 'Bawa pulang' : kot.tableortakeaway }}
                     <span class="text-sm font-medium text-[#6B7280]"
                       >( {{ kot.user }} )</span
                     ></span
                   ><br />
-                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">Aggregator</span>
+                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">Agregator</span>
                   <span v-if="kot.is_aggregator" class="text-black-500 ml-2 font-semibold"
                     >{{ kot.customer_name }}
                   </span><br v-if="kot.is_aggregator" />
-                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">Aggregator ID</span>
+                  <span v-if="kot.is_aggregator" class="text-sm font-medium text-[#6B7280]">ID agregator</span>
                   <span v-if="kot.is_aggregator" class="text-black-500 ml-2 font-semibold"
                     >{{ kot.aggregator_id }}
                   </span><br v-if="kot.is_aggregator"/>
-                  <span class="text-sm font-medium text-[#6B7280]">Order</span>
+                  <span class="text-sm font-medium text-[#6B7280]">Pesanan</span>
                   <span class="text-black-500 ml-2 font-semibold"
                     >{{ this.daily_order_number ? kot.order_no : kot.invoice.slice(-4) }}
                     
@@ -111,7 +111,7 @@
                       kot.type === 'Cancelled'
                     "
                   >
-                    ( {{ kot.type }} )</span
+                    ( {{ kotTypeLabel(kot.type) }} )</span
                   >
                 </div>
                 <div
@@ -125,7 +125,7 @@
                 v-if="kot.type === 'Duplicate'"
                 class="text-[#DC0000] font-medium"
               >
-                ( Duplicate KOT ( CHECK WITH CAPTAIN ) )
+                ( Tiket dapur duplikat ( CEK DENGAN KAPTEN ) )
               </div>
               <div v-show="kot.comments" class="text-[#6B7280] font-medium">
                 ( {{ kot.comments }} )
@@ -160,7 +160,7 @@
                           kot.type === 'Partially cancelled' ||
                           kot.type === 'Cancelled'
                         "
-                        >[Old Qty = {{ kotitem.quantity }}]</span
+                        >[Jumlah lama = {{ kotitem.quantity }}]</span
                       >
                     </div>
                     <div>
@@ -174,6 +174,25 @@
                     >
                       {{ kotitem.comments }}
                     </p>
+                    <div class="ml-2 mt-1 flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-semibold text-gray-600">
+                        {{ kitchenStatusLabel(kotitem.kitchen_status) }}
+                      </span>
+                      <button
+                        v-if="(kotitem.kitchen_status || 'Received') === 'Received'"
+                        class="rounded bg-amber-500 px-2 py-0.5 text-xs text-white"
+                        @click.stop="setItemStatus(kot, kotitem, 'Cooked')"
+                      >
+                        Siap
+                      </button>
+                      <button
+                        v-if="(kotitem.kitchen_status || 'Received') !== 'Served' && (kotitem.kitchen_status || 'Received') !== 'Cancelled'"
+                        class="rounded bg-blue-600 px-2 py-0.5 text-xs text-white"
+                        @click.stop="setItemStatus(kot, kotitem, 'Served')"
+                      >
+                        Sajikan
+                      </button>
+                    </div>
                     <hr class="my-1 border-gray-200 mt-2" />
                   </div>
                 </div>
@@ -190,7 +209,7 @@
       v-if="showAudioAlertMessage"
       class="absolute top-1 left-1/2 transform -translate-x-1/2 p-2 font-bold text-2xl text-red-500 text-center"
     >
-      Audio notifications disabled. Click anywhere to enable.
+      Notifikasi audio dinonaktifkan. Ketuk di mana saja untuk mengaktifkan.
     </div>
 
     <!-- KOT Delay Error Alert Banner -->
@@ -203,11 +222,11 @@
           <span class="text-3xl">⚠️</span>
         </div>
         <div class="flex-1">
-          <p class="font-bold text-red-700">Order Delayed</p>
+          <p class="font-bold text-red-700">Pesanan terlambat</p>
           <p class="text-red-600 text-sm mt-1">
-            <span v-if="!daily_order_number">Invoice: {{ kotErrorAlert.invoice.slice(-4) }}</span>
-            <span v-else>Order #: {{ kotErrorAlert.order_no }}</span>
-            | Table: {{ kotErrorAlert.tableortakeaway }} | Time: {{ kotErrorAlert.timestamp }}
+            <span v-if="!daily_order_number">Tagihan: {{ kotErrorAlert.invoice.slice(-4) }}</span>
+            <span v-else>No. pesanan: {{ kotErrorAlert.order_no }}</span>
+            | Meja: {{ kotErrorAlert.tableortakeaway === 'Takeaway' ? 'Bawa pulang' : kotErrorAlert.tableortakeaway }} | Waktu: {{ kotErrorAlert.timestamp }}
           </p>
         </div>
       </div>
@@ -375,7 +394,7 @@ export default {
     },
     confirmOrder(kot) {
       const now = new Date();
-      this.currentTime = now.toLocaleTimeString();
+      this.currentTime = now.toLocaleTimeString('id-ID');
       this.call
         .post("ury.ury.api.ury_kot_display.confirm_cancel_kot", {
           name: kot.name,
@@ -392,7 +411,7 @@ export default {
     },
     async serveOrder(kot) {
       const now = new Date();
-      this.currentTime = now.toLocaleTimeString();
+      this.currentTime = now.toLocaleTimeString('id-ID');
 
       this.call
         .post("ury.ury.api.ury_kot_display.serve_kot", {
@@ -412,7 +431,7 @@ export default {
 
     async orderDelayNotify(kot) {
       const now = new Date();
-      this.currentTime = now.toLocaleTimeString();
+      this.currentTime = now.toLocaleTimeString('id-ID');
 
       this.call
         .post(
@@ -423,6 +442,32 @@ export default {
         )
         .then((result) => {
           // console.log("call backed ", result);
+        })
+        .catch((error) => console.error(error));
+    },
+    kitchenStatusLabel(status) {
+      const labels = {
+        Received: "Diterima",
+        Cooked: "Siap",
+        Served: "Disajikan",
+        Cancelled: "Dibatalkan",
+      };
+      return labels[status] || "Diterima";
+    },
+    async setItemStatus(kot, kotitem, status) {
+      this.call
+        .post("ury.ury.api.kitchen_status.set_kot_item_status", {
+          kot: kot.name,
+          item_row: kotitem.name,
+          status,
+        })
+        .then((result) => {
+          kotitem.kitchen_status = status;
+          if (result && result.message && result.message.order_status === "Served") {
+            kot.showDiv = !kot.showDiv;
+            this.removeAllItemsFromLocalStorage(kot);
+            this.masonryLoading();
+          }
         })
         .catch((error) => console.error(error));
     },
@@ -578,9 +623,18 @@ export default {
       this.showKotErrorAlert = false;
       this.kotErrorAlert = null;
     },
+    kotTypeLabel(type) {
+      const labels = {
+        Cancelled: "Dibatalkan",
+        "Partially cancelled": "Sebagian dibatalkan",
+        Duplicate: "Duplikat",
+        "Order Modified": "Pesanan diubah",
+      };
+      return labels[type] || type;
+    },
     handleOnline() {
       this.isOnline = true;
-      this.setStatusMessage("You are online");
+      this.setStatusMessage("Terhubung");
       this.hideStatusMessageAfterDelay();
       this.fetchKOT().then(() => {
         this.masonryLoading();
@@ -588,7 +642,7 @@ export default {
     },
     handleOffline() {
       this.isOnline = false;
-      this.setStatusMessage("You are Offline");
+      this.setStatusMessage("Tidak terhubung");
     },
     setStatusMessage(message) {
       this.statusMessage = message;
@@ -652,9 +706,9 @@ export default {
 
             this.kotErrorAlert = {
               invoice: doc.invoice,
-              tableortakeaway: matchingKot?.tableortakeaway || 'Table/Takeaway info unavailable',
-              order_no: matchingKot?.order_no || 'N/A',
-              timestamp: new Date().toLocaleTimeString()
+              tableortakeaway: matchingKot?.tableortakeaway || 'Info meja/bawa pulang tidak tersedia',
+              order_no: matchingKot?.order_no || 'Tidak ada',
+              timestamp: new Date().toLocaleTimeString('id-ID')
             };
             this.showKotErrorAlert = true;
             // Auto-hide after 8 seconds

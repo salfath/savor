@@ -1,15 +1,15 @@
 export const PROGRESS_STEPS = [
-  "Initializing restaurant company & settings",
-  "Configuring currency & timezone",
-  "Setting up Chart of Accounts",
-  "Configuring Fiscal Year & accounting defaults",
-  "Preparing POS & restaurant workspace",
-  "Finalizing setup",
+  "Menyiapkan perusahaan dan pengaturan restoran",
+  "Mengatur mata uang dan zona waktu",
+  "Menyiapkan bagan akun",
+  "Mengatur tahun buku dan bawaan akuntansi",
+  "Menyiapkan kasir dan ruang kerja restoran",
+  "Menyelesaikan pengaturan",
 ];
 
 export const CONFIGURE_PROGRESS_STEPS = [
-  "Preparing setup",
-  "Creating restaurant configuration",
-  "Configuring menu and operational data",
-  "Finalizing setup",
+  "Menyiapkan konfigurasi",
+  "Membuat konfigurasi restoran",
+  "Mengatur menu dan data operasional",
+  "Menyelesaikan pengaturan",
 ];

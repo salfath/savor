@@ -102,7 +102,7 @@ const CaptainActionsMenu = ({
         size="icon"
         className="h-9 w-9 shrink-0 text-gray-600 hover:text-gray-900"
         onClick={handleToggle}
-        aria-label="More actions"
+        aria-label="Aksi lainnya"
         aria-expanded={isOpen}
       >
         <MoreVertical className="h-5 w-5" />
@@ -122,7 +122,7 @@ const CaptainActionsMenu = ({
               ) : (
                 <Printer className="h-4 w-4 shrink-0" />
               )}
-              Reprint KOT
+              Cetak ulang pesanan dapur
             </Button>
           )}
           {showTransferTable && (
@@ -132,7 +132,7 @@ const CaptainActionsMenu = ({
               onClick={handleTransferTable}
             >
               <ArrowRightLeft className="h-4 w-4 shrink-0" />
-              Transfer table
+              Pindahkan meja
             </Button>
           )}
           {showTransferCaptain && (
@@ -142,7 +142,7 @@ const CaptainActionsMenu = ({
               onClick={handleTransferCaptain}
             >
               <UserRound className="h-4 w-4 shrink-0" />
-              Transfer captain
+              Pindahkan kapten
             </Button>
           )}
           {showPrintBill && (
@@ -157,7 +157,7 @@ const CaptainActionsMenu = ({
               ) : (
                 <Receipt className="h-4 w-4 shrink-0" />
               )}
-              Print bill
+              Cetak tagihan
             </Button>
           )}
         </div>

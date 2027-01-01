@@ -35,7 +35,7 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
   try {
     const d = new Date(reservation.reserved_at.replace(' ', 'T'));
     if (!isNaN(d.getTime())) {
-      formattedTime = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      formattedTime = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     }
   } catch {}
 
@@ -49,12 +49,12 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
         <DialogHeader className="px-8 pt-8 pb-5 shrink-0">
           <DialogTitle className="text-xl flex items-center gap-2">
             <CheckCircle2 className="w-6 h-6 text-blue-600" />
-            Complete Reservation
+            Selesaikan reservasi
           </DialogTitle>
 
           <DialogDescription className="text-sm text-gray-600 mt-1">
-            Confirm that the customer has arrived for table{' '}
-            <span className="font-semibold text-gray-900">{tableName}</span> at{' '}
+            Konfirmasi bahwa pelanggan sudah tiba untuk meja{' '}
+            <span className="font-semibold text-gray-900">{tableName}</span> pada{' '}
             <span className="font-semibold text-gray-900">{formattedTime}</span>.
           </DialogDescription>
         </DialogHeader>
@@ -63,11 +63,11 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
           <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-5 shadow-sm">
             <div className="mb-4 flex items-start justify-between">
               <div>
-                <p className="text-xs uppercase tracking-wide text-gray-500">Table</p>
+                <p className="text-xs uppercase tracking-wide text-gray-500">Meja</p>
                 <p className="mt-1 text-xl font-bold text-gray-900">{tableName}</p>
               </div>
 
-              <Badge variant="success">Confirmed</Badge>
+              <Badge variant="success">Dikonfirmasi</Badge>
             </div>
 
             <div className="space-y-3">
@@ -76,7 +76,7 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
                   <User className="h-4 w-4 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">Customer</p>
+                  <p className="text-xs text-gray-500">Pelanggan</p>
                   <p className="font-semibold text-gray-900">
                     {reservation.customer_name || reservation.customer}
                   </p>
@@ -89,7 +89,7 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
                     <Phone className="h-4 w-4 text-blue-600" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Phone Number</p>
+                    <p className="text-xs text-gray-500">Nomor telepon</p>
                     <p className="font-medium text-gray-900">{reservation.customer_phone}</p>
                   </div>
                 </div>
@@ -101,9 +101,9 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
                     <Users className="h-4 w-4 text-blue-600" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">Number of Persons</p>
+                    <p className="text-xs text-gray-500">Jumlah tamu</p>
                     <p className="font-medium text-gray-900">
-                      {reservation.no_of_pax} guest{reservation.no_of_pax > 1 ? 's' : ''}
+                      {reservation.no_of_pax} tamu
                     </p>
                   </div>
                 </div>
@@ -114,7 +114,7 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
                   <CalendarClock className="h-4 w-4 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">Reservation Time</p>
+                  <p className="text-xs text-gray-500">Waktu reservasi</p>
                   <p className="font-medium text-gray-900">{formattedTime}</p>
                 </div>
               </div>
@@ -124,7 +124,7 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
 
         <DialogFooter className="border-t bg-white px-8 py-5 shrink-0 flex justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            Cancel
+            Batal
           </Button>
 
           <Button
@@ -132,7 +132,7 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
             disabled={loading}
             className="bg-blue-600 hover:bg-blue-700 text-white"
           >
-            Complete
+            Selesai
           </Button>
         </DialogFooter>
       </DialogContent>

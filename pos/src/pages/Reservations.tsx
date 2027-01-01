@@ -61,6 +61,21 @@ function isSameCalendarDay(d1: Date, d2: Date): boolean {
   );
 }
 
+const RESERVATION_STATUS_LABELS: Record<string, string> = {
+  All: 'Semua',
+  Confirmed: 'Dikonfirmasi',
+  Active: 'Aktif',
+  Requested: 'Diminta',
+  Completed: 'Selesai',
+  Cancelled: 'Dibatalkan',
+  Canceled: 'Dibatalkan',
+  'No Show': 'Tidak hadir',
+};
+
+function reservationStatusLabel(status: string): string {
+  return RESERVATION_STATUS_LABELS[status] || status;
+}
+
 function formatDisplayDate(d: Date): string {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -70,15 +85,15 @@ function formatDisplayDate(d: Date): string {
   yesterday.setDate(yesterday.getDate() - 1);
 
   if (isSameCalendarDay(d, today)) {
-    return `Today, ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    return `Hari ini, ${d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' })}`;
   }
   if (isSameCalendarDay(d, tomorrow)) {
-    return `Tomorrow, ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    return `Besok, ${d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' })}`;
   }
   if (isSameCalendarDay(d, yesterday)) {
-    return `Yesterday, ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    return `Kemarin, ${d.toLocaleDateString('id-ID', { month: 'short', day: 'numeric' })}`;
   }
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString('id-ID', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -141,11 +156,6 @@ export default function Reservations() {
   // Status filter state (Confirmed by default)
   const [selectedStatus, setSelectedStatus] = useState<string>('Confirmed');
 
-  const isToday = useMemo(() => {
-    const today = new Date();
-    return isSameCalendarDay(selectedDate, today);
-  }, [selectedDate]);
-
   const handlePrevDay = () => {
     setSelectedDate((prev) => {
       const next = new Date(prev);
@@ -160,12 +170,6 @@ export default function Reservations() {
       next.setDate(next.getDate() + 1);
       return next;
     });
-  };
-
-  const handleToday = () => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    setSelectedDate(d);
   };
 
   const fetchReservationsData = useCallback(async (targetDate?: Date) => {
@@ -274,7 +278,7 @@ export default function Reservations() {
   const handleConfirmCancel = async () => {
     if (!cancelReservation) return;
     if (!isManagerOrCashier) {
-      showToast.error('Not authorized to cancel reservation');
+      showToast.error('Anda tidak berhak membatalkan reservasi');
       return;
     }
     setCancelLoading(true);
@@ -294,7 +298,7 @@ export default function Reservations() {
   const handleConfirmComplete = async () => {
     if (!completeReservation) return;
     if (!isManagerOrCashier) {
-      showToast.error('Not authorized to complete reservation');
+      showToast.error('Anda tidak berhak menyelesaikan reservasi');
       return;
     }
     setCompleteLoading(true);
@@ -326,18 +330,6 @@ export default function Reservations() {
     if (selectedRoom === 'all') return availableTables;
     return availableTables.filter((t) => t.restaurant_room === selectedRoom);
   }, [availableTables, selectedRoom]);
-
-  // Tables list for Timeline view (filtered by selected Room and/or Table filter)
-  const filteredTablesForTimeline = useMemo(() => {
-    let list = availableTables;
-    if (selectedRoom !== 'all') {
-      list = list.filter((t) => t.restaurant_room === selectedRoom);
-    }
-    if (selectedTableFilter !== 'all') {
-      list = list.filter((t) => t.name === selectedTableFilter);
-    }
-    return list;
-  }, [availableTables, selectedRoom, selectedTableFilter]);
 
   // Filter reservations based on Room filter, Table filter, and global Search query
   const filteredReservations = useMemo(() => {
@@ -384,19 +376,20 @@ export default function Reservations() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'Confirmed':
-        return <Badge variant="success">Confirmed</Badge>;
+        return <Badge variant="success">Dikonfirmasi</Badge>;
       case 'Active':
-        return <Badge variant="warning">Active</Badge>;
+        return <Badge variant="warning">Aktif</Badge>;
       case 'Requested':
-        return <Badge variant="outline">Requested</Badge>;
+        return <Badge variant="outline">Diminta</Badge>;
       case 'Completed':
-        return <Badge variant="completed">Completed</Badge>;
+        return <Badge variant="completed">Selesai</Badge>;
       case 'Cancelled':
-        return <Badge variant="cancelled">Cancelled</Badge>;
+      case 'Canceled':
+        return <Badge variant="cancelled">Dibatalkan</Badge>;
       case 'No Show':
-        return <Badge variant="noshow">No Show</Badge>;
+        return <Badge variant="noshow">Tidak hadir</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="outline">{reservationStatusLabel(status)}</Badge>;
     }
   };
 
@@ -405,7 +398,7 @@ export default function Reservations() {
     try {
       const d = new Date(raw.replace(' ', 'T'));
       if (isNaN(d.getTime())) return raw;
-      return d.toLocaleString([], {
+      return d.toLocaleString('id-ID', {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
@@ -427,7 +420,7 @@ export default function Reservations() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              Reservations
+              Reservasi
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
                 {filteredReservations.length}
               </span>
@@ -442,10 +435,10 @@ export default function Reservations() {
               id="room-filter"
               value={selectedRoom}
               options={[
-                { value: 'all', label: 'All Rooms' },
+                { value: 'all', label: 'Semua ruang' },
                 ...rooms.map((r) => ({ value: r.name, label: r.name })),
               ]}
-              placeholder="All Rooms"
+              placeholder="Semua ruang"
               onChange={(_, val) => handleRoomChange(val)}
               strict
             />
@@ -456,10 +449,10 @@ export default function Reservations() {
               id="table-filter"
               value={selectedTableFilter}
               options={[
-                { value: 'all', label: 'All Tables' },
+                { value: 'all', label: 'Semua meja' },
                 ...filteredTablesForFilter.map((t) => ({ value: t.name, label: t.name })),
               ]}
-              placeholder="All Tables"
+              placeholder="Semua meja"
               onChange={(_, val) => setSelectedTableFilter(val)}
               strict
             />
@@ -471,8 +464,8 @@ export default function Reservations() {
               type="button"
               onClick={handlePrevDay}
               className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors"
-              title="Previous Day"
-              aria-label="Previous Day"
+              title="Hari sebelumnya"
+              aria-label="Hari sebelumnya"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -499,8 +492,8 @@ export default function Reservations() {
               type="button"
               onClick={handleNextDay}
               className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors"
-              title="Next Day"
-              aria-label="Next Day"
+              title="Hari berikutnya"
+              aria-label="Hari berikutnya"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -510,8 +503,8 @@ export default function Reservations() {
           <RadixSelect.Root value={selectedStatus} onValueChange={setSelectedStatus}>
             <RadixSelect.Trigger
               className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors data-[state=open]:border-blue-500 data-[state=open]:ring-2 data-[state=open]:ring-blue-100 cursor-pointer"
-              aria-label="Filter by Status"
-              title={`Status: ${selectedStatus}`}
+              aria-label="Filter menurut status"
+              title={`Status: ${reservationStatusLabel(selectedStatus)}`}
             >
               <Funnel className="w-4 h-4 text-gray-600" />
             </RadixSelect.Trigger>
@@ -524,11 +517,11 @@ export default function Reservations() {
               >
                 <RadixSelect.Viewport className="p-0 space-y-0.5">
                   {[
-                    { value: 'All', label: 'All', dotClass: 'bg-gray-400' },
-                    { value: 'Confirmed', label: 'Confirmed', dotClass: 'bg-emerald-500' },
-                    { value: 'Completed', label: 'Completed', dotClass: 'bg-blue-600' },
-                    { value: 'Cancelled', label: 'Cancelled', dotClass: 'bg-red-500' },
-                    { value: 'No Show', label: 'No Show', dotClass: 'bg-orange-500' },
+                    { value: 'All', label: 'Semua', dotClass: 'bg-gray-400' },
+                    { value: 'Confirmed', label: 'Dikonfirmasi', dotClass: 'bg-emerald-500' },
+                    { value: 'Completed', label: 'Selesai', dotClass: 'bg-blue-600' },
+                    { value: 'Cancelled', label: 'Dibatalkan', dotClass: 'bg-red-500' },
+                    { value: 'No Show', label: 'Tidak hadir', dotClass: 'bg-orange-500' },
                   ].map((opt) => (
                     <RadixSelect.Item
                       key={opt.value}
@@ -554,8 +547,8 @@ export default function Reservations() {
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              title="List View"
-              aria-label="List View"
+              title="Tampilan daftar"
+              aria-label="Tampilan daftar"
               className={`p-1.5 rounded-md transition-all ${
                 viewMode === 'list'
                   ? 'bg-white text-gray-900 shadow-xs'
@@ -567,8 +560,8 @@ export default function Reservations() {
             <button
               type="button"
               onClick={() => setViewMode('timeline')}
-              title="Timeline View"
-              aria-label="Timeline View"
+              title="Tampilan linimasa"
+              aria-label="Tampilan linimasa"
               className={`p-1.5 rounded-md transition-all ${
                 viewMode === 'timeline'
                   ? 'bg-white text-gray-900 shadow-xs'
@@ -596,16 +589,16 @@ export default function Reservations() {
           />
         ) : loading ? (
           <div className="flex items-center justify-center h-64 text-gray-500 text-sm">
-            Loading reservations...
+            Memuat reservasi...
           </div>
         ) : filteredReservations.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-center">
             <div className="p-4 bg-gray-100 rounded-full text-gray-400 mb-3">
               <BookLock className="w-8 h-8" />
             </div>
-            <h3 className="text-base font-semibold text-gray-800">No Reservations Found</h3>
+            <h3 className="text-base font-semibold text-gray-800">Reservasi tidak ditemukan</h3>
             <p className="text-xs text-gray-500 mt-1 max-w-sm">
-              There are currently no reservations for {formatDisplayDate(selectedDate)} matching your selected filter.
+              Saat ini tidak ada reservasi untuk {formatDisplayDate(selectedDate)} yang sesuai dengan filter yang dipilih.
             </p>
           </div>
         ) : (
@@ -622,7 +615,7 @@ export default function Reservations() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-xs font-medium uppercase tracking-wider text-gray-400">
-                          Table
+                          Meja
                         </div>
                         <div className="text-lg font-bold text-gray-900 mt-0.5">
                           {res.reserved_table}
@@ -657,7 +650,7 @@ export default function Reservations() {
                                   className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                 >
                                   <Pencil className="w-3.5 h-3.5 text-blue-600" />
-                                  <span>Edit Reservation</span>
+                                  <span>Ubah reservasi</span>
                                 </button>
 
                                 {isManagerOrCashier && ['Confirmed', 'Active'].includes(res.status) && (
@@ -667,7 +660,7 @@ export default function Reservations() {
                                     className="w-full text-left px-4 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"
                                   >
                                     <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>Complete Reservation</span>
+                                    <span>Selesaikan reservasi</span>
                                   </button>
                                 )}
 
@@ -678,7 +671,7 @@ export default function Reservations() {
                                     className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
                                   >
                                     <XCircle className="w-3.5 h-3.5 text-red-600" />
-                                    <span>Cancel Reservation</span>
+                                    <span>Batalkan reservasi</span>
                                   </button>
                                 )}
                               </div>
@@ -709,7 +702,7 @@ export default function Reservations() {
                       {/* Guest Count */}
                       <div className="flex items-center gap-2.5 text-gray-600 text-xs">
                         <Users className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                        <span>{res.no_of_pax ?? 1} guests</span>
+                        <span>{res.no_of_pax ?? 1} tamu</span>
                       </div>
 
                       {/* Reservation Time */}

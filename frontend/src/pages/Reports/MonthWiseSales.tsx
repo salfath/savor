@@ -5,6 +5,7 @@ import { IndianRupee, TrendingUp, Trophy, TrendingDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { formatMonthYearId, REPORT_EMPTY_MESSAGE, REPORT_LOAD_ERROR } from './reportDisplay';
 
 interface MonthRow {
   year: number;
@@ -30,13 +31,13 @@ interface MonthWiseSalesData {
 }
 
 const columns: DataTableColumn<MonthRow>[] = [
-  { key: 'month', header: 'Month' },
-  { key: 'item_total', header: 'Item Total', render: (r) => formatCurrency(r.item_total), align: 'right' },
-  { key: 'taxes', header: 'Taxes', render: (r) => formatCurrency(r.taxes), align: 'right' },
-  { key: 'grand_total', header: 'Grand Total', render: (r) => formatCurrency(r.grand_total), align: 'right' },
+  { key: 'month', header: 'Bulan', render: (r) => formatMonthYearId(r.month) },
+  { key: 'item_total', header: 'Total menu', render: (r) => formatCurrency(r.item_total), align: 'right' },
+  { key: 'taxes', header: 'Pajak', render: (r) => formatCurrency(r.taxes), align: 'right' },
+  { key: 'grand_total', header: 'Total akhir', render: (r) => formatCurrency(r.grand_total), align: 'right' },
   {
     key: 'growth_percentage',
-    header: 'Growth',
+    header: 'Pertumbuhan',
     align: 'right',
     render: (r) =>
       r.growth_percentage === null ? '—' : `${r.growth_percentage > 0 ? '+' : ''}${r.growth_percentage}%`,
@@ -63,7 +64,7 @@ export function MonthWiseSales() {
       });
       setData(res.message ?? (res as unknown as MonthWiseSalesData));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load report data.');
+      setError(err instanceof Error ? err.message : REPORT_LOAD_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -77,9 +78,9 @@ export function MonthWiseSales() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Month Wise Sales</h1>
+          <h1 className="text-xl font-semibold">Penjualan bulanan</h1>
           <p className="text-sm text-muted-foreground">
-            Monthly revenue trend {activeBranchId === 'all' ? '· All Branches' : ''}
+            Tren pendapatan bulanan {activeBranchId === 'all' ? '· Semua cabang' : ''}
           </p>
         </div>
         <div className="w-44">
@@ -89,7 +90,7 @@ export function MonthWiseSales() {
             onChange={(_, val) => setMonthsBack(Number(val))}
             options={MONTH_OPTIONS.map((m) => ({
               value: String(m),
-              label: `Last ${m} months`,
+              label: `${m} bulan terakhir`,
             }))}
             strict
           />
@@ -103,37 +104,37 @@ export function MonthWiseSales() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">Memuat...</div>
       ) : data ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Total Revenue"
+              label="Total pendapatan"
               value={formatCurrency(data.summary.total_revenue)}
               icon={<IndianRupee className="w-4 h-4" />}
             />
             <StatCard
-              label="Avg Monthly"
+              label="Rata-rata bulanan"
               value={formatCurrency(data.summary.average_monthly_revenue)}
               icon={<TrendingUp className="w-4 h-4" />}
             />
-            <StatCard label="Best Month" value={data.summary.best_month ?? '—'} icon={<Trophy className="w-4 h-4" />} />
+            <StatCard label="Bulan terbaik" value={data.summary.best_month ? formatMonthYearId(data.summary.best_month) : '—'} icon={<Trophy className="w-4 h-4" />} />
             <StatCard
-              label="Weakest Month"
-              value={data.summary.worst_month ?? '—'}
+              label="Bulan terlemah"
+              value={data.summary.worst_month ? formatMonthYearId(data.summary.worst_month) : '—'}
               icon={<TrendingDown className="w-4 h-4" />}
             />
           </div>
 
           <BarChartCard
-            title="Monthly Grand Total"
-            data={data.data}
+            title="Total akhir bulanan"
+            data={data.data.map((row) => ({ ...row, month: formatMonthYearId(row.month) }))}
             xKey="month"
             yKeys={['grand_total']}
-            labels={{ grand_total: 'Grand Total' }}
+            labels={{ grand_total: 'Total akhir' }}
           />
 
-          <DataTable columns={columns} rows={data.data} isLoading={isLoading} />
+          <DataTable columns={columns} rows={data.data} isLoading={isLoading} emptyMessage={REPORT_EMPTY_MESSAGE} />
         </>
       ) : null}
     </div>

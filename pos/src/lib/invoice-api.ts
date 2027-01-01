@@ -102,7 +102,7 @@ export async function getPOSInvoices({
     };
   } catch (error) {
     console.error('Error fetching POS invoices:', error);
-    throw new Error('Failed to fetch POS invoices');
+    throw new Error('Daftar tagihan gagal dimuat');
   }
 }
 
@@ -121,22 +121,7 @@ export async function getPOSInvoiceItems(invoiceId: string) {
     };
   } catch (error) {
     console.error('Error fetching POS invoice items:', error);
-    throw new Error('Failed to fetch POS invoice items');
-  }
-}
-
-export async function updateInvoiceStatus(
-  invoice: string,
-  status: POSInvoice['status']
-) {
-  try {
-    await call.post('ury.ury_pos.api.updatePosInvoiceStatus', {
-      invoice,
-      status,
-    });
-  } catch (error) {
-    console.error('Error updating invoice status:', error);
-    throw new Error('Failed to update invoice status');
+    throw new Error('Item tagihan gagal dimuat');
   }
 }
 
@@ -225,7 +210,7 @@ export async function getInvoicePrintHtml(invoiceId: string, printFormat: string
     return response.message.html;
   } catch (error) {
     console.error('Error fetching invoice print HTML:', error);
-    throw new Error('Failed to fetch invoice print HTML');
+    throw new Error('HTML cetak tagihan gagal dimuat');
   }
 }
 
@@ -329,11 +314,11 @@ const MERGE_CANDIDATE_FIELDS = [
 function getBranchFromSession(): string {
   const raw = sessionStorage.getItem('posProfile');
   if (!raw) {
-    throw new Error('POS profile not loaded');
+    throw new Error('Profil kasir belum dimuat');
   }
   const profile = JSON.parse(raw) as { branch?: string };
   if (!profile.branch) {
-    throw new Error('Branch not found in POS profile');
+    throw new Error('Cabang tidak ditemukan di profil kasir');
   }
   return profile.branch;
 }
@@ -426,7 +411,7 @@ export async function mergeBills(
   );
   const result = response.message;
   if (result.status === 'error') {
-    throw new Error(result.message || 'Failed to merge bills');
+    throw new Error(result.message || 'Tagihan gagal digabung');
   }
   return result;
 } 
