@@ -527,22 +527,40 @@ export default function CaptainOrder() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-gray-50 flex flex-col pb-[env(safe-area-inset-bottom)]">
+    <div className="h-[100dvh] bg-gray-50 flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
           <Button onClick={() => navigate('/order')} variant="ghost" size="icon" aria-label="Kembali ke meja">
             <ChevronLeft className="w-5 h-5" />
           </Button>
-          <div>
-            <h1 className="font-semibold text-gray-900 leading-tight">Meja {table}</h1>
+          <div className="min-w-0">
+            <h1 className="font-semibold text-gray-900 leading-tight truncate">Meja {table}</h1>
             <p className="text-xs text-gray-500">{isUpdatingOrder ? 'Memperbarui pesanan' : 'Pesanan baru'}</p>
+          </div>
+          </div>
+          <div className="sm:hidden">
+            <CaptainActionsMenu
+              isOpen={isActionsMenuOpen}
+              onOpenChange={setIsActionsMenuOpen}
+              showReprintKot={canReprintKot}
+              onReprintKot={handleReprintKot}
+              isReprintingKot={isReprintingKot}
+              showTransferTable={canTransferTable}
+              onTransferTable={handleOpenTransferTable}
+              showTransferCaptain={canTransferCaptain}
+              onTransferCaptain={handleOpenTransferCaptain}
+              showPrintBill={canPrintBill}
+              onPrintBill={handlePrintBill}
+              isPrintingBill={isPrintingBill}
+            />
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           {canModify && (
-            <div className="flex items-center gap-1 bg-gray-100 rounded-full p-1 lg:hidden">
+            <div className="flex w-full items-center gap-1 bg-gray-100 rounded-full p-1 lg:hidden">
               <button
                 onClick={() => setMode('menu')}
                 className={cn(
@@ -571,6 +589,7 @@ export default function CaptainOrder() {
             </div>
           )}
 
+          <div className="hidden sm:block">
           <CaptainActionsMenu
             isOpen={isActionsMenuOpen}
             onOpenChange={setIsActionsMenuOpen}
@@ -585,6 +604,7 @@ export default function CaptainOrder() {
             onPrintBill={handlePrintBill}
             isPrintingBill={isPrintingBill}
           />
+          </div>
         </div>
       </div>
 
@@ -649,7 +669,7 @@ export default function CaptainOrder() {
 
       {/* Primary action for mobile */}
       {canModify && (
-        <div className="sticky bottom-0 lg:hidden bg-white border-t border-gray-200 p-3">
+        <div className="lg:hidden bg-white border-t border-gray-200 p-3">
           <div className="flex items-center justify-between mb-2 px-1">
             <span className="text-sm font-semibold text-gray-700">Total</span>
             <span className="text-lg font-semibold text-gray-900">{formatCurrency(total)}</span>

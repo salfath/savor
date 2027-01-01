@@ -1,6 +1,8 @@
 import json
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from ury.ury.pwa import SW_ROUTES, ServiceWorkerRenderer
 
@@ -18,6 +20,18 @@ class TestPwaAssets(unittest.TestCase):
 		self.assertTrue(ServiceWorkerRenderer(path="/pos/sw.js").can_render())
 		self.assertTrue(ServiceWorkerRenderer(path="/mosaic/sw.js").can_render())
 		self.assertFalse(ServiceWorkerRenderer(path="/pos/order").can_render())
+
+	def test_renderer_uses_original_request_path(self):
+		renderer = ServiceWorkerRenderer(path="pos")
+		request = SimpleNamespace(path="/pos/sw.js")
+		with patch("ury.ury.pwa.frappe.local", SimpleNamespace(request=request)):
+			self.assertTrue(renderer.can_render())
+
+	def test_hooks_use_frappe_page_renderer(self):
+		hooks = (APP_ROOT / "hooks.py").read_text(encoding="utf-8")
+		self.assertIn("page_renderer = [", hooks)
+		self.assertIn("ury.ury.pwa.ServiceWorkerRenderer", hooks)
+		self.assertNotIn("page_renderers = [", hooks)
 
 	def test_manifests_are_installable(self):
 		for name, start, scope in (

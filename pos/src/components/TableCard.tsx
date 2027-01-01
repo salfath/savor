@@ -102,7 +102,7 @@ const TableCard = ({
       )}
     >
       <div className="flex flex-1 flex-col">
-        <div className="mb-3 flex items-start justify-between gap-1">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <div className="shrink-0">
               <TableShapeIcon
@@ -119,7 +119,7 @@ const TableCard = ({
                 )}
               />
             </div>
-            <span className="shrink-0 text-lg font-semibold text-gray-900" title={mergeGroupLabel ?? table.name}>
+            <span className="text-lg font-semibold text-gray-900 break-words" title={mergeGroupLabel ?? table.name}>
               {table.name}
             </span>
           </div>

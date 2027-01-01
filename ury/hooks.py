@@ -62,7 +62,7 @@ website_route_rules = [
     {"from_route": "/pos/<path:app_path>", "to_route": "pos"},
 ]
 
-page_renderers = [
+page_renderer = [
     "ury.ury.pwa.ServiceWorkerRenderer",
 ]
 
