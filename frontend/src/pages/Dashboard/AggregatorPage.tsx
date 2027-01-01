@@ -124,7 +124,7 @@ export const AggregatorPage: React.FC = () => {
           doctype: 'Price List',
           price_list_name: newAggregatorName,
           selling: 1,
-          currency: 'INR'
+          currency: 'IDR'
         }
       }).catch((e: any) => {
         const errorMessage = e?.message || e?.responseJSON?.message || String(e);

@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-SERVICE_DESCRIPTION = "Service Charge"
+SERVICE_DESCRIPTION = "Service"
 PBJT_DESCRIPTION = "PBJT"
 
 
@@ -134,23 +134,55 @@ def apply_restaurant_charges(doc):
 		)
 
 
+def _tax_row_kind(row):
+	description = (getattr(row, "description", None) or "").strip()
+	account = getattr(row, "account_head", None) or ""
+	blob = f"{description} {account}".lower()
+	if description in {SERVICE_DESCRIPTION, "Service Charge"} or description.lower() == "service":
+		return "service"
+	if description == PBJT_DESCRIPTION or "pbjt" in blob:
+		return "pbjt"
+	return "other"
+
+
+def _other_tax_label(rows):
+	blob = " ".join(
+		f"{(getattr(row, 'description', None) or '')} {(getattr(row, 'account_head', None) or '')}"
+		for row in rows
+	).lower()
+	if "ppn" in blob or "vat" in blob:
+		return "PPN"
+	return "Pajak"
+
+
 def charge_breakdown(doc):
 	service_amount = 0.0
 	pbjt_amount = 0.0
 	other_tax = 0.0
+	other_rows = []
 	for row in doc.get("taxes") or []:
 		amount = flt(row.tax_amount)
-		description = (row.description or "").strip()
-		if description == SERVICE_DESCRIPTION:
+		kind = _tax_row_kind(row)
+		if kind == "service":
 			service_amount += amount
-		elif description == PBJT_DESCRIPTION:
+		elif kind == "pbjt":
 			pbjt_amount += amount
 		else:
 			other_tax += amount
+			other_rows.append(row)
+	tax_amount = pbjt_amount or other_tax
+	if pbjt_amount:
+		tax_label = "PBJT"
+	elif other_tax:
+		tax_label = _other_tax_label(other_rows)
+	else:
+		tax_label = ""
 	return {
 		"service_amount": service_amount,
 		"pbjt_amount": pbjt_amount,
 		"other_tax_amount": other_tax,
+		"tax_amount": tax_amount,
+		"tax_label": tax_label,
 	}
 
 
@@ -172,6 +204,8 @@ def get_bill_preview(invoice, additional_discount=None):
 		"service_amount": breakdown["service_amount"],
 		"pbjt_amount": breakdown["pbjt_amount"],
 		"other_tax_amount": breakdown["other_tax_amount"],
+		"tax_amount": breakdown["tax_amount"],
+		"tax_label": breakdown["tax_label"],
 		"grand_total": flt(doc.grand_total),
 		"rounded_total": flt(doc.rounded_total or doc.grand_total),
 	}

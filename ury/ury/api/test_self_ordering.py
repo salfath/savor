@@ -724,12 +724,10 @@ class TestSharePaymentLink(unittest.TestCase):
 
         register_communication_provider(fake_provider)
 
-        result = share_payment_link("session-token", "+919876543210")
-
-        self.assertEqual(result["status"], "Sent")
-        self.assertEqual(sent["recipient"], "+919876543210")
-        self.assertIn("1293.72", sent["message"])
-        self.assertIn("https://pay.example/PR-001", sent["message"])
+        with self.assertRaises(frappe.ValidationError) as ctx:
+            share_payment_link("session-token", "+6281234567890")
+        self.assertIn("kasir", str(ctx.exception).lower())
+        self.assertEqual(sent, {})
 
     @patch(f"{MOD}.frappe.get_doc")
     @patch(f"{MOD}._resolve_session")

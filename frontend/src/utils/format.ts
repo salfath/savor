@@ -2,7 +2,7 @@ import { storage } from '@ury/core';
 
 export function formatCurrency(amount: number): string {
   const symbol = (storage as any)?.getItem?.('currencySymbol') || 'Rp';
-  const locale = symbol === 'Rp' ? 'id-ID' : 'en-IN';
+  const locale = 'id-ID';
   const formattedVal = typeof amount === 'number' && !isNaN(amount) ? amount.toLocaleString(locale) : amount;
   return `${symbol} ${formattedVal}`;
 }

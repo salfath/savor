@@ -56,8 +56,8 @@ def process_reservation_no_shows():
         if now >= no_show_threshold:
             is_overdue = True
         elif sys_tz:
-            # 2. Timezone-aware check for client/browser local input (e.g. Asia/Kolkata vs Asia/Dubai)
-            client_tzs = ["Asia/Kolkata"]
+            # 2. Timezone-aware check for client/browser local input (e.g. Asia/Jakarta)
+            client_tzs = ["Asia/Jakarta"]
             user_tz = frappe.db.get_value("User", frappe.session.user, "time_zone") if (frappe.session and frappe.session.user) else None
             if user_tz and user_tz not in client_tzs:
                 client_tzs.append(user_tz)

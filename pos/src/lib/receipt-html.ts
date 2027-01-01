@@ -13,9 +13,9 @@ function money(value: number): string {
 }
 
 export function renderReceiptHtml(receipt: ThermalReceipt, options?: { autoPrint?: boolean }): string {
-  const payments = receipt.payments?.length
-    ? receipt.payments
-    : [{ mode_of_payment: 'Cash', label: 'Tunai', amount: receipt.paid_amount }];
+  const payments = receipt.payments || [];
+  const taxAmount = receipt.tax_amount || receipt.pbjt_amount || 0;
+  const taxLabel = receipt.tax_label || (receipt.pbjt_amount ? 'PBJT' : 'Pajak');
 
   const itemRows = receipt.items
     .map((item) => {
@@ -34,8 +34,8 @@ export function renderReceiptHtml(receipt: ThermalReceipt, options?: { autoPrint
     receipt.service_amount
       ? `<tr><td>Service</td><td class="right">${money(receipt.service_amount)}</td></tr>`
       : '',
-    receipt.pbjt_amount
-      ? `<tr><td>PBJT</td><td class="right">${money(receipt.pbjt_amount)}</td></tr>`
+    taxAmount
+      ? `<tr><td>${escapeHtml(taxLabel)}</td><td class="right">${money(taxAmount)}</td></tr>`
       : '',
     `<tr><td><strong>Total</strong></td><td class="right"><strong>${money(receipt.grand_total)}</strong></td></tr>`,
     ...payments.map(
@@ -51,6 +51,7 @@ export function renderReceiptHtml(receipt: ThermalReceipt, options?: { autoPrint
   const address = receipt.restaurant_address
     ? `<p class="center muted">${escapeHtml(receipt.restaurant_address)}</p>`
     : '';
+  const npwp = receipt.npwp ? `<p class="center muted">NPWP: ${escapeHtml(receipt.npwp)}</p>` : '';
   const printScript = options?.autoPrint
     ? '<script>window.addEventListener("load",function(){window.print();});</script>'
     : '';
@@ -75,6 +76,7 @@ export function renderReceiptHtml(receipt: ThermalReceipt, options?: { autoPrint
 <body>
   <h1>${escapeHtml(receipt.restaurant_name)}</h1>
   ${address}
+  ${npwp}
   <p>Tanggal: ${escapeHtml(receipt.posting_date)} ${escapeHtml(receipt.posting_time)}</p>
   <p>No.Tagihan: #${escapeHtml(receipt.invoice_id)}</p>
   <p>Nama Pelanggan: ${escapeHtml(receipt.customer_name)}</p>

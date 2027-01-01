@@ -20,6 +20,7 @@ export interface ThermalReceiptPayment {
 export interface ThermalReceipt {
   restaurant_name: string;
   restaurant_address?: string;
+  npwp?: string;
   posting_date: string;
   posting_time: string;
   invoice_id: string;
@@ -31,6 +32,8 @@ export interface ThermalReceipt {
   discount_amount?: number;
   service_amount?: number;
   pbjt_amount?: number;
+  tax_amount?: number;
+  tax_label?: string;
   grand_total: number;
   payments?: ThermalReceiptPayment[];
   paid_amount: number;
@@ -168,14 +171,12 @@ export function encodeReceipt(receipt: ThermalReceipt, paper?: Partial<PaperSett
   if (receipt.service_amount) {
     rows.push(['Service', formatThermalMoney(receipt.service_amount)]);
   }
-  if (receipt.pbjt_amount) {
-    rows.push(['PBJT', formatThermalMoney(receipt.pbjt_amount)]);
+  const taxAmount = receipt.tax_amount || receipt.pbjt_amount;
+  if (taxAmount) {
+    rows.push([receipt.tax_label || (receipt.pbjt_amount ? 'PBJT' : 'Pajak'), formatThermalMoney(taxAmount)]);
   }
   rows.push(['Total', formatThermalMoney(receipt.grand_total)]);
-  const payments = receipt.payments?.length
-    ? receipt.payments
-    : [{ mode_of_payment: 'Cash', label: 'Tunai', amount: receipt.paid_amount }];
-  for (const payment of payments) {
+  for (const payment of receipt.payments || []) {
     rows.push([payment.label || payment.mode_of_payment, formatThermalMoney(payment.amount)]);
   }
   if (receipt.change_amount) {
@@ -185,8 +186,12 @@ export function encodeReceipt(receipt: ThermalReceipt, paper?: Partial<PaperSett
   encoder.initialize();
   encoder.align('center').size('normal').bold(true).text(receipt.restaurant_name).newline().newline();
   if (receipt.restaurant_address) {
-    encoder.bold(false).align('center').size('small').text(receipt.restaurant_address).newline().newline();
+    encoder.bold(false).align('center').size('small').text(receipt.restaurant_address).newline();
   }
+  if (receipt.npwp) {
+    encoder.bold(false).align('center').size('small').text(`NPWP: ${receipt.npwp}`).newline();
+  }
+  encoder.newline();
   encoder
     .bold(false)
     .align('left')

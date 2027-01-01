@@ -866,42 +866,5 @@ def register_communication_provider(fn):
 
 @frappe.whitelist(allow_guest=True)
 def share_payment_link(session, recipient):
-    """Send the current Payment Request's link to `recipient` (whatever
-    format the active communication provider expects — a phone number for
-    an SMS/WhatsApp provider, an email address for an email provider) via
-    the registered provider. The default provider only logs — this is a
-    genuine extension point (register_communication_provider), not a
-    real send, since no messaging integration is installed in this app.
-    `recipient` is customer-supplied input, not derived from the session,
-    so validate it's at least non-empty before handing it to the provider.
-    """
-    session = _resolve_session(session)
-    profile = frappe.get_doc("URY Self Ordering Profile", session.ordering_profile)
-    if not profile.enable_payment_link:
-        frappe.throw(_("Payment links are not enabled"), frappe.ValidationError)
-    if not recipient or not isinstance(recipient, str):
-        frappe.throw(_("A valid recipient is required"), frappe.ValidationError)
-
-    with _elevated():
-        pr = frappe.db.get_value(
-            "Payment Request",
-            {"reference_doctype": "POS Invoice", "reference_name": session.invoice},
-            ["name", "grand_total"],
-            as_dict=True,
-            order_by="creation desc",
-        )
-        if not pr:
-            frappe.throw(_("No payment request found for this order — create one first"), frappe.ValidationError)
-
-        pr_doc = frappe.get_doc("Payment Request", pr.name)
-        try:
-            payment_url = pr_doc.get_payment_url()
-        except Exception:
-            payment_url = None
-
-    message = _(
-        "Your order total is {0}. {1}"
-    ).format(pr.grand_total, payment_url or _("A staff member will assist with payment shortly."))
-    _communication_provider(recipient, message)
-
-    return {"status": "Sent", "payment_request": pr.name}
+    _resolve_session(session)
+    frappe.throw(_("Bayar di kasir. Tamu tidak dapat menutup tagihan sendiri."), frappe.ValidationError)

@@ -353,9 +353,15 @@ def get_thermal_receipt(invoice):
 	change_amount = doc.change_amount or 0
 	if cash_paid <= 0:
 		change_amount = 0
+	tax_amount = breakdown["tax_amount"]
+	tax_label = breakdown["tax_label"]
+	npwp = ""
+	if doc.company:
+		npwp = frappe.db.get_value("Company", doc.company, "tax_id") or ""
 	return {
 		"restaurant_name": restaurant_name,
 		"restaurant_address": restaurant_address,
+		"npwp": npwp,
 		"posting_date": str(doc.posting_date or ""),
 		"posting_time": str(doc.posting_time or "").split(".")[0],
 		"invoice_id": doc.name,
@@ -366,7 +372,9 @@ def get_thermal_receipt(invoice):
 		"net_total": doc.net_total or 0,
 		"discount_amount": doc.discount_amount or 0,
 		"service_amount": breakdown["service_amount"],
-		"pbjt_amount": breakdown["pbjt_amount"] or breakdown["other_tax_amount"],
+		"pbjt_amount": breakdown["pbjt_amount"],
+		"tax_amount": tax_amount,
+		"tax_label": tax_label,
 		"grand_total": doc.rounded_total or doc.grand_total or 0,
 		"payments": payments,
 		"paid_amount": paid_amount or doc.paid_amount or 0,

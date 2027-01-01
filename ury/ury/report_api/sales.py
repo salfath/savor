@@ -511,8 +511,8 @@ def get_cancelled_invoices(start_date, end_date, branch=None, page=1, page_size=
 	Mirrors the existing "Cancelled Invoices" Query Report (docstatus=2),
 	extended with `grand_total` — the original report omitted the amount,
 	which the research brief flagged as the single most important field for
-	the report's actual purpose (loss/fraud oversight: a cancelled ₹50 order
-	and a cancelled ₹5,000 order are not equally interesting). Frontend
+	the report's actual purpose (loss/fraud oversight: a cancelled Rp 50.000
+	order and a cancelled Rp 500.000 order are not equally interesting). Frontend
 	computes high-value highlighting client-side against the returned
 	average, rather than a hardcoded server-side threshold.
 	"""

@@ -17,6 +17,8 @@ interface BillPreview {
   service_amount: number;
   pbjt_amount: number;
   other_tax_amount: number;
+  tax_amount?: number;
+  tax_label?: string;
   grand_total: number;
   rounded_total: number;
 }
@@ -426,10 +428,16 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                   <span>{formatCurrency(preview?.service_amount || 0)}</span>
                 </div>
               )}
-              {(preview?.pbjt_amount || preview?.other_tax_amount || 0) > 0 && (
+              {(preview?.tax_amount || preview?.pbjt_amount || preview?.other_tax_amount || 0) > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-gray-600">{(preview?.pbjt_amount || 0) > 0 ? 'PBJT' : 'Pajak'}</span>
-                  <span>{formatCurrency((preview?.pbjt_amount || 0) + (preview?.other_tax_amount || 0))}</span>
+                  <span className="text-gray-600">
+                    {preview?.tax_label || ((preview?.pbjt_amount || 0) > 0 ? 'PBJT' : 'Pajak')}
+                  </span>
+                  <span>
+                    {formatCurrency(
+                      preview?.tax_amount || (preview?.pbjt_amount || 0) + (preview?.other_tax_amount || 0),
+                    )}
+                  </span>
                 </div>
               )}
               {/* Adjustment (if any) */}

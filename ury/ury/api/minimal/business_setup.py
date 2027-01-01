@@ -130,7 +130,7 @@ def submit_configure_data(data):
             comp_doc = frappe.get_doc({
                 "doctype": "Company",
                 "company_name": default_company,
-                "default_currency": "INR"
+                "default_currency": "IDR"
             })
             comp_doc.insert(ignore_permissions=True)
             

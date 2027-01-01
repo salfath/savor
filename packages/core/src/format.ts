@@ -3,7 +3,7 @@ import { storage } from './storage';
 export function formatCurrency(amount: number): string {
   const symbol = storage.getItem('currencySymbol') || 'Rp';
   const roundedAmount = flt(amount, 2);
-  const locale = symbol === 'Rp' ? 'id-ID' : 'en-IN';
+  const locale = 'id-ID';
   const formattedVal = typeof roundedAmount === 'number' && !isNaN(roundedAmount) ? roundedAmount.toLocaleString(locale) : roundedAmount;
   return `${symbol} ${formattedVal}`;
 }
@@ -24,8 +24,8 @@ export function flt(v: number | string | null | undefined, decimals: number = 2)
 }
 
 /**
- * Formats a number as compact Indian-style currency for chart axes/labels,
- * e.g. 600000 -> "₹6L", 12500000 -> "₹1.25Cr", 8200 -> "₹8.2k".
+ * Formats a number as compact Indonesian currency for chart axes/labels,
+ * e.g. 600000 -> "Rp 600 rb", 12500000 -> "Rp 12,5 jt".
  */
 export function formatCompactCurrency(amount: number): string {
   const symbol = storage.getItem('currencySymbol') || 'Rp';
@@ -39,17 +39,10 @@ export function formatCompactCurrency(amount: number): string {
     return rounded % 1 === 0 ? rounded.toString() : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
   };
 
-  if (symbol === 'Rp') {
-    if (abs >= 1_000_000_000) return `${sign}${symbol} ${trim(abs / 1_000_000_000)} M`;
-    if (abs >= 1_000_000) return `${sign}${symbol} ${trim(abs / 1_000_000)} jt`;
-    if (abs >= 1_000) return `${sign}${symbol} ${trim(abs / 1_000)} rb`;
-    return `${sign}${symbol} ${trim(abs)}`;
-  }
-
-  if (abs >= 1_00_00_000) return `${sign}${symbol}${trim(abs / 1_00_00_000)}Cr`;
-  if (abs >= 1_00_000) return `${sign}${symbol}${trim(abs / 1_00_000)}L`;
-  if (abs >= 1_000) return `${sign}${symbol}${trim(abs / 1_000)}k`;
-  return `${sign}${symbol}${trim(abs)}`;
+  if (abs >= 1_000_000_000) return `${sign}${symbol} ${trim(abs / 1_000_000_000)} M`;
+  if (abs >= 1_000_000) return `${sign}${symbol} ${trim(abs / 1_000_000)} jt`;
+  if (abs >= 1_000) return `${sign}${symbol} ${trim(abs / 1_000)} rb`;
+  return `${sign}${symbol} ${trim(abs)}`;
 }
 
 export const formatInvoiceTime = (timestamp: string | null) => {

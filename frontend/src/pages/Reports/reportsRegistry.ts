@@ -16,7 +16,7 @@ import {
   UserCog,
   ClipboardList,
   Factory,
-  IndianRupee,
+  Banknote,
 } from 'lucide-react';
 
 export interface ReportEntry {
@@ -47,7 +47,7 @@ export const reportsRegistry: ReportEntry[] = [
   { id: 'employee-item-wise-sales', label: 'Penjualan menu per karyawan', group: 'Karyawan dan operasional', path: 'employee-item-wise-sales', icon: ClipboardList },
   { id: 'completed-work-orders', label: 'Pesanan produksi selesai', group: 'Karyawan dan operasional', path: 'completed-work-orders', icon: Factory },
 
-  { id: 'daily-pnl', label: 'Laba rugi harian', group: 'Keuangan', path: 'daily-pnl', icon: IndianRupee },
+  { id: 'daily-pnl', label: 'Laba rugi harian', group: 'Keuangan', path: 'daily-pnl', icon: Banknote },
 ];
 
 export function groupReports(reports: ReportEntry[]): Record<string, ReportEntry[]> {
