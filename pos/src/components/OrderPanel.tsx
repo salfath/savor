@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Trash2, Edit, FrownIcon, Plus, Loader2, MessageSquare } from 'lucide-react';
+import { Trash2, Edit, FrownIcon, Plus, Loader2, MessageSquare, X } from 'lucide-react';
+import { useCompactLayout } from '../hooks/useCompactLayout';
 import { usePOSStore } from '../store/pos-store';
 import { cn } from '@ury/ui';
 import { formatCurrency, parseFrappeError, flt, derivePOSCapabilities } from '@ury/core';
@@ -19,7 +20,13 @@ import { t } from '../i18n';
 import PaymentDialog from './PaymentDialog';
 import type { POSInvoice } from '../lib/order-api';
 
-const OrderPanel = () => {
+interface OrderPanelProps {
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+const OrderPanel = ({ mobileOpen = false, onMobileClose }: OrderPanelProps) => {
+  const compact = useCompactLayout();
   const { 
     activeOrders, 
     removeFromOrder, 
@@ -213,8 +220,23 @@ const OrderPanel = () => {
 
   const isInteractionDisabled = isOrderInteractionDisabled() || isSubmitting;
 
+  if (compact && !mobileOpen) {
+    return null;
+  }
+
   return (
-    <div className="w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10">
+    <div className={compact
+      ? "fixed inset-0 z-40 bg-white flex flex-col"
+      : "w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10"}
+    >
+      {compact && (
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+          <h2 className="text-base font-semibold text-gray-900">Pesanan</h2>
+          <Button variant="ghost" size="icon" onClick={onMobileClose} aria-label="Tutup pesanan">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+      )}
       <div className="p-4 border-b border-gray-200 flex-shrink-0">
         <OrderTabs disabled={isInteractionDisabled} />
         <OrderTypeSelect disabled={isInteractionDisabled} />

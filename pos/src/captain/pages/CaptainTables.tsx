@@ -267,8 +267,8 @@ export default function CaptainTables() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
-      <div className="sticky top-0 z-10 border-b border-gray-200 bg-white p-3">
+    <div className="flex min-h-[100dvh] flex-col bg-gray-50 pb-[env(safe-area-inset-bottom)]">
+      <div className="sticky top-0 z-10 border-b border-gray-200 bg-white p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-bold text-gray-900">Meja</h1>
           <Button variant="ghost" size="sm" onClick={refresh}>

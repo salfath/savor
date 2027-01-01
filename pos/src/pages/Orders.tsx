@@ -31,6 +31,7 @@ import {
 } from '../lib/invoice-api';
 import { formatMergedTableLabel } from '../lib/table-utils';
 import { t } from '../i18n';
+import { useCompactLayout } from '../hooks/useCompactLayout';
 
 function getOrderTableLabel(order: Pick<POSInvoice, 'restaurant_table' | 'custom_merged_tables'>) {
   if (!order.restaurant_table) return null;
@@ -72,6 +73,7 @@ export default function Orders() {
 
   const posStore = usePOSStore();
   const navigate = useNavigate();
+  const compact = useCompactLayout();
   const mounted = useRef(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
   const [cancelReason, setCancelReason] = React.useState('');
@@ -371,15 +373,26 @@ export default function Orders() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-full overflow-hidden">
       {/* Left Sidebar - Order Types */}
-      <OrderStatusSidebar
-        selectedStatus={selectedStatus}
-        setSelectedStatus={setSelectedStatus}
-      />
+      <div className="hidden lg:flex h-full">
+        <OrderStatusSidebar
+          selectedStatus={selectedStatus}
+          setSelectedStatus={setSelectedStatus}
+        />
+      </div>
 
       {/* Middle Section - Order Cards */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden pe-96">
+      <div className="flex-1 flex flex-col overflow-hidden lg:pe-96">
+        {compact && (
+          <div className="flex gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-2">
+            <OrderStatusSidebar
+              selectedStatus={selectedStatus}
+              setSelectedStatus={setSelectedStatus}
+              compact
+            />
+          </div>
+        )}
         <div className="flex-1 overflow-y-auto bg-gray-50 p-4 pb-40">
           {orderLoading ? (
             <div className="flex items-center justify-center h-full">
@@ -522,7 +535,17 @@ export default function Orders() {
       </div>
 
       {/* Right Section - Order Details */}
-      <div className="w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10">
+      {(!compact || selectedOrder) && (
+      <div className={compact
+        ? "fixed inset-0 z-40 bg-white flex flex-col"
+        : "w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10"}
+      >
+        {compact && (
+          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+            <h2 className="text-base font-semibold text-gray-900">Detail pesanan</h2>
+            <Button variant="ghost" size="sm" onClick={clearSelectedOrder}>Tutup</Button>
+          </div>
+        )}
         {!selectedOrder ? (
           <div className="text-center h-full flex flex-col items-center justify-center text-gray-500 p-6">
             <p className="text-lg font-medium mb-2">{t('order.select_to_view')}</p>
@@ -765,6 +788,7 @@ export default function Orders() {
           </>
         )}
       </div>
+      )}
       {showPaymentDialog && selectedOrder && (
         <PaymentDialog
           onClose={() => setShowPaymentDialog(false)}

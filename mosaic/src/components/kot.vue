@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto p-6 mb-16 relative">
+  <div class="mx-auto p-3 lg:p-6 mb-16 relative">
     <!-- Alert Modal div start-->
     <div
       v-if="this.showModal"
@@ -47,11 +47,11 @@
       <div v-for="kot in this.kot" :key="kot.name">
         <div
           :class="[kot.color]"
-          class="inline-block shadow-lg gap-4 p-3 rounded-2xl w-90 h-auto masonry-item"
+          class="inline-block shadow-lg gap-4 p-3 rounded-2xl w-full max-w-sm h-auto masonry-item"
           style="margin-top: 28px"
           v-if="!kot.showDiv && kot.production === production"
         >
-          <div class="w-64 check">
+          <div class="w-full check">
             <div
               :class="[{ hidden: !kot.isRotated }]"
               @click="rotateCard(kot)"

@@ -18,3 +18,9 @@ router.beforeEach(async (to, from, next) => {
 });
 
 app.mount("#app");
+
+if ("serviceWorker" in navigator) {
+	window.addEventListener("load", () => {
+		navigator.serviceWorker.register("/mosaic/sw.js", { scope: "/mosaic/" }).catch(() => {});
+	});
+}

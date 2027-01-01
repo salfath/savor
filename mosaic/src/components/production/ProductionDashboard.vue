@@ -1,5 +1,5 @@
 <template>
-  <div class="p-6">
+  <div class="p-3 lg:p-6">
 
     <!-- Loading -->
     <div v-if="loading" class="text-center py-10">

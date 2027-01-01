@@ -116,21 +116,21 @@ const Header = () => {
 
   return (
     <header className="bg-white border-b border-gray-200">
-      <div className="flex items-center justify-between h-16 px-6">
+      <div className="flex items-center justify-between h-16 px-3 lg:px-6 gap-2">
         {/* Logo */}
-        <div className="flex items-center">
+        <div className="flex items-center shrink-0">
         <Link to="/dashboard" className="flex items-center gap-3">
             <img
               src="/assets/ury/savor/logo.svg"
               alt="Savor" 
-              className="h-11 w-auto"
+              className="h-9 lg:h-11 w-auto"
             />
           </Link>
         </div>
 
         {/* Search Bar */}
         {location.pathname !== '/dashboard' ? (
-          <div className="px-4 py-2 flex-1 flex items-center max-w-2xl mx-8 bg-gray-50 hover:bg-gray-100 border border-input rounded-md">
+          <div className="px-3 py-2 flex-1 flex items-center max-w-2xl mx-1 lg:mx-8 bg-gray-50 hover:bg-gray-100 border border-input rounded-md min-w-0">
             <Input
               ref={searchInputRef}
               placeholder={searchPlaceholder}
@@ -138,7 +138,7 @@ const Header = () => {
               value={searchValue}
               onChange={searchOnChange}
             />
-            <div className="flex items-center gap-2 text-gray-400">
+            <div className="hidden lg:flex items-center gap-2 text-gray-400">
               <Command className="w-4 h-4" />
               <span>K</span>
             </div>
@@ -148,19 +148,19 @@ const Header = () => {
         )}
 
         {/* Right side actions */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 lg:gap-4 shrink-0">
           {/* User menu */}
           <div className="relative" ref={userMenuRef}>
             <Button
               onClick={handleUserMenuToggle}
               variant="ghost"
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 px-2"
             >
               <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
                 <User className="w-4 h-4 text-white" />
               </div>
-              <span className="text-sm font-medium">{user?.full_name || 'Pengguna'}</span>
-              <ChevronDown className="w-4 h-4" />
+              <span className="hidden lg:inline text-sm font-medium">{user?.full_name || 'Pengguna'}</span>
+              <ChevronDown className="hidden lg:inline w-4 h-4" />
             </Button>
 
             {/* User dropdown */}

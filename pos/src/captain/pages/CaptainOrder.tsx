@@ -527,9 +527,9 @@ export default function CaptainOrder() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-[100dvh] bg-gray-50 flex flex-col pb-[env(safe-area-inset-bottom)]">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button onClick={() => navigate('/order')} variant="ghost" size="icon" aria-label="Kembali ke meja">
             <ChevronLeft className="w-5 h-5" />

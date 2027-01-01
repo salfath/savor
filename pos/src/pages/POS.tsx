@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { t } from '../i18n';
-import { Star, TrendingUp } from 'lucide-react';
+import { ShoppingBag, Star, TrendingUp } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import OrderPanel from '../components/OrderPanel';
 import ProductDialog from '../components/ProductDialog';
@@ -9,6 +9,7 @@ import { usePOSStore } from '../store/pos-store';
 import { cn } from '@ury/ui';
 import { Spinner } from '@ury/ui';
 import InitialLoader from '../components/InitialLoader';
+import { useCompactLayout } from '../hooks/useCompactLayout';
 
 export default function POS() {
   const {
@@ -20,7 +21,14 @@ export default function POS() {
     error,
     isMenuInteractionDisabled,
     isInitializing,
+    activeOrders,
+    categories,
+    selectedCategory,
+    setSelectedCategory,
   } = usePOSStore();
+  const compact = useCompactLayout();
+  const [cartOpen, setCartOpen] = useState(false);
+  const cartCount = activeOrders.reduce((sum, item) => sum + item.quantity, 0);
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -119,28 +127,64 @@ export default function POS() {
 
   return (
     <div className="flex flex-1 overflow-hidden">
-      <Sidebar disabled={isMenuInteractionDisabled()} />
-      <div className="flex-1 flex flex-col h-screen overflow-hidden pe-96">
-        <div className="p-4 bg-white border-b border-gray-200">
+      <div className="hidden lg:flex h-full">
+        <Sidebar disabled={isMenuInteractionDisabled()} />
+      </div>
+      <div className="flex-1 flex flex-col overflow-hidden lg:pe-96">
+        <div className="p-3 lg:p-4 bg-white border-b border-gray-200">
           <div className="max-w-screen-xl mx-auto space-y-3">
             <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden">
-              {/* <SearchBar
-                value={searchQuery}
-                onChange={setSearchQuery}
-                onVisibilityChange={setShowSearch}
-                isVisible={showSearch}
-                disabled={isMenuInteractionDisabled()}
-              /> */}
-              
               <QuickFilterButton filter="all" icon={Star} label={t('common.all')} />
               <QuickFilterButton filter="special" icon={TrendingUp} label={t('menu.special_items')} />
             </div>
+            {compact && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('')}
+                  className={cn(
+                    'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium',
+                    selectedCategory === '' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'
+                  )}
+                >
+                  Semua kategori
+                </button>
+                {categories.map((category) => (
+                  <button
+                    key={category.name}
+                    type="button"
+                    onClick={() => setSelectedCategory(category.name)}
+                    className={cn(
+                      'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium',
+                      selectedCategory === category.name ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'
+                    )}
+                  >
+                    {category.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
         <MenuList onItemClick={handleItemClick} />
       </div>
-      <OrderPanel />
+      <OrderPanel mobileOpen={cartOpen} onMobileClose={() => setCartOpen(false)} />
+      {compact && !cartOpen && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="fixed bottom-20 end-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 px-4 py-3 text-white shadow-lg"
+        >
+          <ShoppingBag className="h-5 w-5" />
+          <span className="text-sm font-semibold">Pesanan</span>
+          {cartCount > 0 && (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-blue-700">
+              {cartCount}
+            </span>
+          )}
+        </button>
+      )}
       {isDialogOpen && <ProductDialog onClose={() => setIsDialogOpen(false)} />}
     </div>
   );

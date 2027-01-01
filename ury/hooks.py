@@ -62,6 +62,10 @@ website_route_rules = [
     {"from_route": "/pos/<path:app_path>", "to_route": "pos"},
 ]
 
+page_renderers = [
+    "ury.ury.pwa.ServiceWorkerRenderer",
+]
+
 setup_wizard_requires = [
     "assets/erpnext/js/setup_wizard.js",
     "assets/ury/js/setup_wizard.js",
