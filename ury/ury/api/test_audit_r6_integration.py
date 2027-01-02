@@ -393,10 +393,19 @@ class TestAuditR6Http(FrappeTestCase):
 		self.assertEqual(first.status_code, 200, first.text)
 		self.assertEqual(second.status_code, 200, second.text)
 		self.assertEqual(first.json()["message"]["order_id"], second.json()["message"]["order_id"])
-		self.assertEqual(
-			frappe.db.count("URY QRIS Payment", {"invoice": invoice.name, "channel": "Dynamic"}),
-			1,
-		)
+		frappe.db.rollback()
+		other = _independent_db()
+		try:
+			count = other.sql(
+				"""
+				select count(*) from `tabURY QRIS Payment`
+				where invoice=%s and channel='Dynamic'
+				""",
+				invoice.name,
+			)[0][0]
+		finally:
+			other.close()
+		self.assertEqual(int(count), 1)
 
 	def test_http_polling_settlement_is_durable_and_closes_invoice(self):
 		invoice = self._invoice()
