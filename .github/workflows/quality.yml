@@ -93,7 +93,13 @@ jobs:
           printf '[client]\nssl=0\nskip-ssl\n' > ~/.my.cnf
 
       - name: Start Redis
-        run: sudo redis-server --daemonize yes
+        run: |
+          redis-server --port 13000 --daemonize yes
+          redis-server --port 11000 --daemonize yes
+          redis-server --port 12000 --daemonize yes
+          redis-cli -p 13000 ping
+          redis-cli -p 11000 ping
+          redis-cli -p 12000 ping
 
       - name: Install Frappe bench
         run: |
@@ -101,6 +107,9 @@ jobs:
           bench init --frappe-branch version-15 --skip-redis-config-generation --python "$(which python)" frappe-bench
           cd frappe-bench
           bench set-config -g db_host 127.0.0.1
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          bench set-config -g redis_socketio redis://127.0.0.1:12000
           bench get-app --branch version-15 erpnext
           bench get-app ury "$GITHUB_WORKSPACE"
           bench new-site ci.savor.test --db-root-password root --admin-password admin --mariadb-user-host-login-scope='%'
