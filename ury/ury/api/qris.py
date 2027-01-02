@@ -143,10 +143,9 @@ def _stub_cache_key(order_id):
 	return f"savor_qris_stub:{order_id}"
 
 
-def _stub_payload(order_id):
-	raw = frappe.db.get_global(_stub_cache_key(order_id))
+def _parse_stub_payload(raw):
 	if isinstance(raw, list):
-		raw = raw[0] if raw else None
+		raw = raw[-1] if raw else None
 	if isinstance(raw, dict) and raw:
 		return dict(raw)
 	if isinstance(raw, str) and raw:
@@ -156,10 +155,24 @@ def _stub_payload(order_id):
 				return parsed
 		except ValueError:
 			pass
-	cached = frappe.cache().get_value(_stub_cache_key(order_id))
-	if isinstance(cached, dict) and cached:
-		return dict(cached)
 	return {}
+
+
+def _stub_payload(order_id):
+	key = _stub_cache_key(order_id)
+	rows = frappe.db.sql(
+		"""
+		select defvalue
+		from `tabDefaultValue`
+		where parent=%s and defkey=%s
+		order by modified desc, creation desc
+		""",
+		("__global", key),
+	)
+	parsed = _parse_stub_payload(rows[0][0] if rows else None)
+	if parsed:
+		return parsed
+	return _parse_stub_payload(frappe.cache().get_value(key))
 
 
 def set_qris_stub_payload(order_id, payload):
@@ -173,8 +186,11 @@ def set_qris_stub_payload(order_id, payload):
 		current.pop("force_not_found", None)
 	if not (payload or {}).get("order_id"):
 		current["order_id"] = order_id
-	frappe.db.set_global(_stub_cache_key(order_id), json.dumps(current))
-	frappe.cache().set_value(_stub_cache_key(order_id), current)
+	key = _stub_cache_key(order_id)
+	frappe.db.sql("delete from `tabDefaultValue` where parent=%s and defkey=%s", ("__global", key))
+	frappe.defaults.clear_defaults_cache("__global")
+	frappe.db.set_global(key, json.dumps(current))
+	frappe.cache().set_value(key, current)
 	return current
 
 

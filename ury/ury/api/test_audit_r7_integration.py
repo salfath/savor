@@ -138,8 +138,8 @@ class TestAuditR7Http(FrappeTestCase):
 		frappe.db.commit()
 		refresh = self._post("ury.ury.api.qris.refresh_payment_state", {"invoice": invoice.name})
 		self.assertEqual(refresh.status_code, 200, refresh.text)
-		self.assertEqual(refresh.json()["message"]["intent_status"], "Settlement")
-		self.assertTrue(refresh.json()["message"]["lookup_ok"])
+		self.assertEqual(refresh.json()["message"]["intent_status"], "Settlement", refresh.text)
+		self.assertTrue(refresh.json()["message"]["lookup_ok"], refresh.text)
 		row = self._independent_row(order_id=order_id)
 		self.assertEqual(row.status, "Settlement")
 		return invoice, amount, order_id
