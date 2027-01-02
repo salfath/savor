@@ -30,3 +30,14 @@ class TestAuditR7LookupContract(unittest.TestCase):
 		submit = inspect.getsource(assert_pos_invoice_submit_payments)
 		self.assertIn("refresh_cluster_from_provider", submit)
 		self.assertIn("fail_closed=True", submit)
+
+	def test_invalid_payload_logging_keeps_short_error_title(self):
+		from ury.ury.api.qris import _apply_provider_update, _log_qris_error
+
+		apply_source = inspect.getsource(_apply_provider_update)
+		self.assertIn("_log_qris_error", apply_source)
+		self.assertNotIn("frappe.log_error(f\"QRIS incomplete", apply_source)
+		log_source = inspect.getsource(_log_qris_error)
+		self.assertIn('title="Savor QRIS"', log_source)
+		self.assertIn("message=message", log_source)
+		self.assertIn("except Exception", log_source)

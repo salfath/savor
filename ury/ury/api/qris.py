@@ -139,6 +139,13 @@ def _normalize_status(payload):
 	return "Pending"
 
 
+def _log_qris_error(message):
+	try:
+		frappe.log_error(title="Savor QRIS", message=message)
+	except Exception:
+		frappe.logger("savor.qris").error(message)
+
+
 def _stub_cache_key(order_id):
 	return f"savor_qris_stub:{order_id}"
 
@@ -258,7 +265,7 @@ def _request_midtrans(method, path, payload=None):
 	if response.status_code >= 500 or provider_code.startswith("5"):
 		raise MidtransTransient(body.get("status_message") or "provider error")
 	if response.status_code >= 400:
-		frappe.log_error(f"Midtrans {method} {path} failed: {body}", "Savor QRIS")
+		_log_qris_error(f"Midtrans {method} {path} failed: {body}")
 		frappe.throw(_("QRIS dinamis gagal diproses. Coba lagi sebelum menutup tagihan."))
 	return body
 
@@ -521,18 +528,17 @@ def _assert_unique_transaction(doc, transaction_id):
 def _apply_provider_update(doc, payload):
 	"""Apply an authoritative provider payload. Incomplete or stale events are ignored."""
 	if not payload_is_complete(payload):
-		frappe.log_error(f"QRIS incomplete provider payload for {doc.order_id}: {payload}", "Savor QRIS")
+		_log_qris_error(f"QRIS incomplete provider payload for {doc.order_id}: {payload}")
 		return doc, False
 	if payload.get("order_id") != doc.order_id:
-		frappe.log_error(f"QRIS order mismatch for {doc.order_id}: {payload}", "Savor QRIS")
+		_log_qris_error(f"QRIS order mismatch for {doc.order_id}: {payload}")
 		return doc, False
 	if not provider_is_qris(payload):
-		frappe.log_error(f"QRIS provider mismatch for {doc.order_id}: {payload}", "Savor QRIS")
+		_log_qris_error(f"QRIS provider mismatch for {doc.order_id}: {payload}")
 		return doc, False
 	if not amounts_match(payload.get("gross_amount"), doc.amount):
-		frappe.log_error(
-			f"QRIS amount mismatch for {doc.order_id}: intent {doc.amount}, provider {payload.get('gross_amount')}",
-			"Savor QRIS",
+		_log_qris_error(
+			f"QRIS amount mismatch for {doc.order_id}: intent {doc.amount}, provider {payload.get('gross_amount')}"
 		)
 		return doc, False
 
@@ -540,10 +546,7 @@ def _apply_provider_update(doc, payload):
 	if doc.status in {None, "", "Pending"} and next_status == "Pending" and not doc.qr_url:
 		next_status = "Pending"
 	if not can_transition(doc.status or "Initiated", next_status):
-		frappe.log_error(
-			f"QRIS stale transition {doc.status} -> {next_status} for {doc.order_id}",
-			"Savor QRIS",
-		)
+		_log_qris_error(f"QRIS stale transition {doc.status} -> {next_status} for {doc.order_id}")
 		return doc, False
 
 	refunded = flt(payload.get("refund_amount") or 0)
@@ -578,10 +581,7 @@ def _apply_provider_update(doc, payload):
 		doc.lookup_health = "ok"
 	_save_qris_payment(doc)
 	if next_status == "Cancel" and doc.status == "Cancel":
-		frappe.log_error(
-			f"QRIS {doc.order_id} dibatalkan atau direfund. Rekonsiliasi sebelum mengubah tagihan.",
-			"Savor QRIS",
-		)
+		_log_qris_error(f"QRIS {doc.order_id} dibatalkan atau direfund. Rekonsiliasi sebelum mengubah tagihan.")
 	return doc, True
 
 
