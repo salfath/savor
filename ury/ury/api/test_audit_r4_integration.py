@@ -20,8 +20,11 @@ class TestAuditR4Integration(FrappeTestCase):
 	def setUp(self):
 		super().setUp()
 		self.fx = ensure_audit_fixtures()
+		self._orig_commit = frappe.db.commit
+		frappe.db.commit = lambda *args, **kwargs: None
 
 	def tearDown(self):
+		frappe.db.commit = getattr(self, "_orig_commit", frappe.db.commit)
 		frappe.db.rollback()
 		super().tearDown()
 

@@ -14,7 +14,17 @@ def _warehouse_for_profile(pos_profile):
 def _bin_qty(item_code, warehouse):
 	if not item_code or not warehouse:
 		return 0
-	return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+	if not isinstance(warehouse, str):
+		return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+	rows = frappe.db.sql(
+		"""
+		select actual_qty from `tabBin`
+		where item_code=%s and warehouse=%s
+		for update
+		""",
+		(item_code, warehouse),
+	)
+	return flt(rows[0][0]) if rows else 0
 
 
 def _default_bom(item_code):
@@ -128,6 +138,9 @@ def lock_warehouse_stock(warehouse):
 	if not warehouse:
 		return None
 	lock_name = f"savor-stock-{warehouse}"
+	held = set(getattr(frappe.local, "savor_stock_locks", set()) or set())
+	if lock_name in held:
+		return lock_name
 	acquired = frappe.db.sql("select get_lock(%s, 10)", lock_name)
 	if not acquired or not acquired[0] or not acquired[0][0]:
 		frappe.throw(_("Stok sedang diperiksa transaksi lain. Coba lagi."))
@@ -137,6 +150,9 @@ def lock_warehouse_stock(warehouse):
 def unlock_warehouse_stock(lock_name):
 	if lock_name:
 		frappe.db.sql("select release_lock(%s)", lock_name)
+		held = set(getattr(frappe.local, "savor_stock_locks", set()) or set())
+		held.discard(lock_name)
+		frappe.local.savor_stock_locks = held
 
 
 def reserved_component_demand(warehouse, exclude_invoice=None):
@@ -148,8 +164,18 @@ def reserved_component_demand(warehouse, exclude_invoice=None):
 	if not profiles:
 		return {}
 
-	filters = {"docstatus": 0, "pos_profile": ["in", profiles]}
-	invoices = frappe.get_all("POS Invoice", filters=filters, pluck="name")
+	placeholders = ", ".join(["%s"] * len(profiles))
+	invoices = [
+		row[0]
+		for row in frappe.db.sql(
+			f"""
+			select name from `tabPOS Invoice`
+			where docstatus=0 and pos_profile in ({placeholders})
+			for update
+			""",
+			tuple(profiles),
+		)
+	]
 	reserved = {}
 	for name in invoices:
 		if exclude_invoice and name == exclude_invoice:

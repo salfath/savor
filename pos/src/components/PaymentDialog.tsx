@@ -10,7 +10,7 @@ import {
   additionalDiscountPercent,
   discountAmountFromPercent,
 } from '../lib/payment-discount';
-import { applyPaymentState, isQrisTenderReady, type PaymentState } from '../lib/payment-qris';
+import { applyPaymentState, isQrisTenderReady, paymentStateReady, type PaymentState } from '../lib/payment-qris';
 
 interface BillPreview {
   net_total: number;
@@ -22,6 +22,7 @@ interface BillPreview {
   tax_label?: string;
   grand_total: number;
   rounded_total: number;
+  modified?: string;
 }
 
 interface QrisCharge {
@@ -100,7 +101,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
 
   const loadAuthoritativeState = useCallback(async (silent = false) => {
     const seq = ++requestSeq.current;
-    if (!silent) setStateReady(false);
+    setStateReady(false);
     try {
       const [previewResponse, stateResponse] = await Promise.all([
         call.get<{ message: BillPreview }>('ury.ury.api.bill_charges.get_bill_preview', {
@@ -114,9 +115,20 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
       ]);
       const nextState = applyPaymentState(requestSeq.current, seq, stateResponse.message || null);
       if (!nextState) return;
-      setPreview(previewResponse.message);
+      const previewMessage = previewResponse.message;
+      const ready = paymentStateReady({
+        state: nextState,
+        previewModified: previewMessage?.modified,
+        previewPayable: previewMessage?.rounded_total,
+      });
+      setPreview(previewMessage);
       setPaymentState(nextState);
-      setStateReady(true);
+      setStateReady(ready);
+      if (!ready) {
+        setError('Status pembayaran belum otoritatif. Muat ulang sebelum menutup tagihan.');
+      } else if (!silent) {
+        setError(null);
+      }
       if (nextState.order_id && nextState.intent_status) {
         setQrisCharge({
           order_id: nextState.order_id,
@@ -194,6 +206,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     settledAmount,
     intentStatus,
     stateReady,
+    openLedger: paymentState?.open_ledger,
+    lookupOk: paymentState?.lookup_ok !== false,
   });
   const invalidChange = paymentsTotal - finalTotal > 0.005 && cashAmount <= 0;
 

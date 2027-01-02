@@ -15,6 +15,7 @@
   "refunded_amount",
   "net_amount",
   "claim_owner",
+  "lookup_health",
   "reference_no",
   "qr_url",
   "qr_string"
@@ -83,6 +84,13 @@
    "fieldname": "claim_owner",
    "fieldtype": "Data",
    "label": "Claim Owner"
+  },
+  {
+   "default": "ok",
+   "fieldname": "lookup_health",
+   "fieldtype": "Select",
+   "label": "Lookup Health",
+   "options": "ok\ntransient\nnot_found"
   },
   {
    "fieldname": "reference_no",

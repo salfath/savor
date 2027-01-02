@@ -2097,14 +2097,19 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
 
     assert_invoice_access(invoice.name)
     assert_invoice_profile_consistency(invoice, pos_profile)
-    if not expected_modified:
-        frappe.throw(_("Revisi tagihan wajib dikirim sebelum menutup tagihan."))
-    if str(invoice.modified) != str(expected_modified):
-        frappe.throw(_("Tagihan berubah. Muat ulang pembayaran sebelum menutup."))
-    from ury.ury.api.qris import lock_invoice_cluster
+    from ury.ury.api.qris import cluster_revision, lock_invoice_cluster
     from ury.ury.api.payment_boundary import cluster_invoice_names
 
     lock_invoice_cluster(cluster_invoice_names(invoice))
+    invoice.reload()
+    if not expected_modified:
+        frappe.throw(_("Revisi tagihan wajib dikirim sebelum menutup tagihan."))
+    current_revision = cluster_revision(invoice)
+    names = cluster_invoice_names(invoice) or [invoice.name]
+    if str(expected_modified) != current_revision and not (
+        len(names) == 1 and str(invoice.modified) == str(expected_modified)
+    ):
+        frappe.throw(_("Tagihan berubah. Muat ulang pembayaran sebelum menutup."))
 
     if table:
         restaurant = get_restaurant_and_menu_name(table)

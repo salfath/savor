@@ -30,9 +30,10 @@ class TestQrisRecoveryContract(unittest.TestCase):
 		]
 		self.assertEqual(settled_dynamic_amount("INV-1"), 12000)
 
-	@patch("ury.ury.api.qris.active_dynamic_intent", return_value=frappe._dict(status="Pending", amount=15000))
+	@patch("ury.ury.api.qris.cluster_open_intents", return_value=[frappe._dict(name="QRIS-1", status="Pending", amount=15000)])
+	@patch("ury.ury.api.qris.cluster_invoice_names", return_value=["INV-1"])
 	@patch("ury.ury.api.qris.settled_dynamic_amount", return_value=0)
-	def test_pending_intent_blocks_ledger_even_if_provider_disabled(self, _settled, _intent):
+	def test_pending_intent_blocks_ledger_even_if_provider_disabled(self, _settled, _names, _intents):
 		ledger = cluster_open_ledger(["INV-1"])
 		self.assertTrue(ledger["blocked"])
 		self.assertTrue(ledger["pending"])
@@ -89,11 +90,12 @@ class TestAuthorizationFailClosed(unittest.TestCase):
 
 
 class TestKitchenEventKey(unittest.TestCase):
-	@patch("ury.ury.api.ury_kot_generate.invoice_kitchen_revision", return_value="rev-1")
-	def test_same_delta_is_idempotent(self, _revision):
+	def test_same_delta_is_idempotent(self):
 		items = [{"item_code": "NASI", "qty": 1}]
-		first = kitchen_event_key("INV-1", "Kitchen", "Order Modified", items)
-		second = kitchen_event_key("INV-1", "Kitchen", "Order Modified", items)
+		first = kitchen_event_key("INV-1", "Kitchen", "Order Modified", items, revision="rev-1")
+		second = kitchen_event_key("INV-1", "Kitchen", "Order Modified", items, revision="rev-1")
 		self.assertEqual(first, second)
-		other = kitchen_event_key("INV-1", "Bar", "Order Modified", items)
+		other = kitchen_event_key("INV-1", "Bar", "Order Modified", items, revision="rev-1")
 		self.assertNotEqual(first, other)
+		later = kitchen_event_key("INV-1", "Kitchen", "Order Modified", items, revision="rev-2")
+		self.assertNotEqual(first, later)

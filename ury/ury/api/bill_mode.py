@@ -65,6 +65,7 @@ def expected_productions(invoice):
 		return []
 	productions = frappe.db.get_all("URY Production Unit", filters={"branch": branch}, fields=["name"])
 	needed = []
+	covered = _kot_qty_by_production(invoice.name) if getattr(invoice, "name", None) else {}
 	for production in productions:
 		groups = frappe.get_all(
 			"URY Production Item Groups",
@@ -72,11 +73,17 @@ def expected_productions(invoice):
 			filters={"parent": production.name, "parenttype": "URY Production Unit"},
 		)
 		group_names = {row.item_group for row in groups}
+		matched = False
 		for row in invoice.items:
 			item_group = frappe.db.get_value("Item", row.item_code, "item_group")
 			if item_group in group_names:
 				needed.append(production.name)
+				matched = True
 				break
+		if not matched:
+			sent = covered.get(production.name, {})
+			if any(flt(qty) > 0 for qty in sent.values()):
+				needed.append(production.name)
 	return needed
 
 
@@ -136,7 +143,10 @@ def invoice_kitchen_complete(invoice):
 				needed[row.item_code] = needed.get(row.item_code, 0) + flt(row.qty)
 		sent = covered.get(production, {})
 		for item_code, qty in needed.items():
-			if flt(sent.get(item_code)) + 0.0001 < qty:
+			if abs(flt(sent.get(item_code)) - qty) > 0.0001:
+				return False
+		for item_code, qty in sent.items():
+			if item_code not in needed and abs(flt(qty)) > 0.0001:
 				return False
 	return True
 
@@ -195,28 +205,12 @@ def create_missing_production_kots(invoice):
 		return True
 
 	current_items = _kot_items(invoice)
-	if not current_items:
-		_upsert_pending_ticket(invoice.name, done=True)
-		return True
-
-	previous_items = []
-	existing = frappe.get_all("URY KOT", filters={"invoice": invoice.name, "docstatus": 1}, pluck="name")
-	if existing:
-		sent = {}
-		for kot_name in existing:
-			for row in frappe.get_all("URY KOT Items", filters={"parent": kot_name}, fields=["item", "quantity", "cancelled_qty"]):
-				sent[row.item] = sent.get(row.item, 0) + flt(row.quantity) - abs(flt(row.cancelled_qty))
-		previous_items = [
-			{"item": code, "item_code": code, "item_name": code, "qty": qty}
-			for code, qty in sent.items()
-			if qty > 0
-		]
 	kot_execute(
 		invoice.name,
 		invoice.customer,
 		invoice.restaurant_table,
 		current_items,
-		previous_items,
+		[],
 		invoice.get("custom_comments"),
 	)
 	if not invoice_kitchen_complete(invoice):
@@ -250,8 +244,8 @@ def _claim_pending_ticket(name):
 		""",
 		(now_datetime(), name),
 	)
-	count = frappe.db.sql("select row_count()")[0][0]
-	return int(count or 0) == 1
+	claimed = frappe.db.get_value("URY Pending Kitchen Ticket", name, "status")
+	return claimed == "Claiming"
 
 
 def retry_pending_kitchen_tickets():

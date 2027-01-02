@@ -129,10 +129,8 @@ def assert_provider_ledger_consistency(invoices, payments):
 	open_amount = ledger["open_amount"]
 	pending = ledger["pending"]
 
-	if pending and qris_amount <= 0:
-		frappe.throw(_("Masih ada QRIS dinamis yang berjalan. Jangan ganti metode sebelum dibatalkan atau kedaluwarsa."))
-	if pending and qris_amount > 0 and open_amount <= 0:
-		frappe.throw(_("QRIS dinamis belum lunas. Tunggu konfirmasi settlement sebelum menutup tagihan."))
+	if pending:
+		frappe.throw(_("Masih ada QRIS dinamis yang berjalan. Tunggu settlement atau batalkan sebelum menutup tagihan."))
 	if open_amount > 0:
 		if qris_amount <= 0:
 			frappe.throw(_("Dana QRIS sudah masuk. Rekonsiliasi dulu sebelum mengganti metode pembayaran."))

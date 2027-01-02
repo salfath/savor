@@ -411,14 +411,32 @@ class TestURYWaiterPrint(FrappeTestCase):
 		mock_log_error.assert_called_once()
 
 	@patch("ury.ury.api.ury_waiter_print.print_combined_waiter_order_slip")
-	@patch("ury.ury.api.ury_kot_generate.process_items_for_cancel_kot")
-	@patch("ury.ury.api.ury_kot_generate.process_items_for_kot")
+	@patch("ury.ury.api.ury_kot_generate.create_cancel_kot_doc", return_value="CNCL-1")
+	@patch("ury.ury.api.ury_kot_generate.create_kot_doc", side_effect=["KOT-1", "KOT-2"])
+	@patch("ury.ury.api.ury_kot_generate._claim_kitchen_event", return_value=True)
+	@patch("ury.ury.api.ury_kot_generate.existing_kitchen_event_kot", return_value=None)
+	@patch("ury.ury.api.ury_kot_generate.stored_event_type", side_effect=lambda *_args: _args[-1])
+	@patch("ury.ury.api.ury_kot_generate.resolve_kitchen_revision", return_value="1")
+	@patch("ury.ury.api.ury_kot_generate._kot_net_by_production", return_value={"Kitchen": {"Pizza": 1}, "Bar": {"Soup": 1}})
+	@patch("ury.ury.api.bill_mode.invoice_requires_payment_before_kitchen", return_value=False)
+	@patch("ury.ury.api.ury_kot_generate.frappe.has_permission", return_value=True)
+	@patch("ury.ury.api.ury_kot_generate.frappe.get_all")
+	@patch("ury.ury.api.ury_kot_generate.frappe.db.get_value")
 	@patch("ury.ury.api.ury_kot_generate.frappe.get_doc")
 	def test_kot_execute_prints_once_with_all_created_kots(
 		self,
 		mock_get_doc,
-		mock_process_kot,
-		mock_process_cancel,
+		mock_get_value,
+		mock_get_all,
+		_permission,
+		_pay_now,
+		_covered,
+		_revision,
+		_stored,
+		_existing,
+		_claim,
+		mock_create_kot,
+		mock_create_cancel,
 		mock_print_combined,
 	):
 		from ury.ury.api.ury_kot_generate import kot_execute
@@ -426,13 +444,33 @@ class TestURYWaiterPrint(FrappeTestCase):
 		pos_profile = MagicMock()
 		pos_profile.custom_kot_naming_series = "KOT-"
 		pos_profile.name = "POS-1"
+		pos_profile.branch = "Cabang A"
 
 		pos_invoice = MagicMock()
 		pos_invoice.pos_profile = "POS-1"
+		pos_invoice.docstatus = 0
+		pos_invoice.custom_bill_mode = "Pay Later"
+		pos_invoice.items = [
+			frappe._dict(item_code="Pizza", item_name="Pizza", qty=2, comment=""),
+		]
 
 		mock_get_doc.side_effect = [pos_invoice, pos_profile]
-		mock_process_kot.return_value = ["KOT-1", "KOT-2"]
-		mock_process_cancel.return_value = ["CNCL-1"]
+
+		def fake_get_all(doctype, *args, **kwargs):
+			if doctype == "URY Production Unit":
+				return [frappe._dict(name="Kitchen"), frappe._dict(name="Bar")]
+			if doctype == "URY Production Item Groups":
+				parent = (kwargs.get("filters") or {}).get("parent")
+				if parent == "Kitchen":
+					return [frappe._dict(item_group="Makanan")]
+				return [frappe._dict(item_group="Minuman")]
+			return []
+
+		mock_get_all.side_effect = fake_get_all
+		mock_get_value.side_effect = lambda doctype, name, field=None: {
+			("Item", "Pizza"): "Makanan",
+			("Item", "Soup"): "Minuman",
+		}.get((doctype, name if isinstance(name, str) else None), "Makanan")
 
 		kot_execute(
 			"INV-001",
@@ -448,11 +486,11 @@ class TestURYWaiterPrint(FrappeTestCase):
 			],
 		)
 
-		mock_print_combined.assert_called_once_with(
-			"INV-001",
-			["KOT-1", "KOT-2", "CNCL-1"],
-			"T-01",
-		)
+		self.assertEqual(mock_create_kot.call_count, 1)
+		self.assertEqual(mock_create_cancel.call_count, 1)
+		mock_print_combined.assert_called_once()
+		printed = mock_print_combined.call_args.args[1]
+		self.assertEqual(printed, ["KOT-1", "CNCL-1"])
 
 	@patch("ury.ury.api.ury_kot_reprint.print_by_server")
 	def test_kot_reprint_does_not_call_waiter_print(self, mock_print_by_server):

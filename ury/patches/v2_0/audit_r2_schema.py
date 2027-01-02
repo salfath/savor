@@ -22,7 +22,7 @@ def execute():
 			"show index from `tabURY QRIS Payment` where Column_name='transaction_id'",
 			as_dict=True,
 		)
-		unique = any(int(row.get("Non_unique") or 1) == 0 for row in indexes)
+		unique = any(row.get("Non_unique") is not None and int(row.get("Non_unique")) == 0 for row in indexes)
 		if not unique:
 			if indexes:
 				index_name = indexes[0].get("Key_name")

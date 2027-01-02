@@ -132,6 +132,8 @@ jobs:
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_self_ordering
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4_integration
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5_integration
 
   android:
     runs-on: ubuntu-latest

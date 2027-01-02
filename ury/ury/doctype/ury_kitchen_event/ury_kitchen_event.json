@@ -9,6 +9,7 @@
   "production",
   "event_type",
   "event_key",
+  "revision",
   "payload",
   "status",
   "claim_owner",
@@ -44,6 +45,11 @@
    "label": "Event Key",
    "reqd": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "revision",
+   "fieldtype": "Data",
+   "label": "Invoice Revision"
   },
   {
    "fieldname": "payload",

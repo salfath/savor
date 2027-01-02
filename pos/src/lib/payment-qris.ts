@@ -4,6 +4,12 @@ export interface QrisChargeState {
   status: string;
 }
 
+export interface ClusterLedger {
+  pending: boolean;
+  open_amount: number;
+  blocked: boolean;
+}
+
 export interface PaymentState {
   invoice: string;
   modified: string;
@@ -15,6 +21,8 @@ export interface PaymentState {
   intent_amount: number;
   order_id: string | null;
   qr_url?: string | null;
+  open_ledger?: ClusterLedger | null;
+  lookup_ok?: boolean;
 }
 
 const OPEN_INTENT = new Set(['Initiated', 'Unknown', 'Pending']);
@@ -35,6 +43,30 @@ export function applyPaymentState(
   return state;
 }
 
+export function paymentStateReady(options: {
+  state: PaymentState | null;
+  previewModified?: string | null;
+  previewPayable?: number | null;
+}): boolean {
+  const { state, previewModified, previewPayable } = options;
+  if (!state) {
+    return false;
+  }
+  if (state.lookup_ok === false) {
+    return false;
+  }
+  if (state.open_ledger?.pending) {
+    return false;
+  }
+  if (previewModified && previewModified !== state.modified) {
+    return false;
+  }
+  if (previewPayable != null && previewPayable - state.payable > 0.5) {
+    return false;
+  }
+  return true;
+}
+
 export function isQrisTenderReady(options: {
   qrisAmount: number;
   dynamicEnabled: boolean;
@@ -43,6 +75,8 @@ export function isQrisTenderReady(options: {
   settledAmount?: number;
   intentStatus?: string | null;
   stateReady?: boolean;
+  openLedger?: ClusterLedger | null;
+  lookupOk?: boolean;
 }): boolean {
   const {
     qrisAmount,
@@ -52,9 +86,11 @@ export function isQrisTenderReady(options: {
     settledAmount = 0,
     intentStatus,
     stateReady = true,
+    openLedger,
+    lookupOk = true,
   } = options;
 
-  if (!stateReady) {
+  if (!stateReady || lookupOk === false || openLedger?.pending) {
     return false;
   }
 
@@ -66,7 +102,10 @@ export function isQrisTenderReady(options: {
   if (qrisAmount <= 0) {
     return true;
   }
-  if (charge && !qrisAmountsMatch(charge.amount, qrisAmount)) {
+  if (intentStatus === 'PartialRefund' || intentStatus === 'Chargeback') {
+    return qrisAmountsMatch(settledAmount, qrisAmount);
+  }
+  if (charge && charge.status !== 'PartialRefund' && charge.status !== 'Chargeback' && !qrisAmountsMatch(charge.amount, qrisAmount)) {
     return false;
   }
   if (!dynamicEnabled) {
@@ -74,9 +113,6 @@ export function isQrisTenderReady(options: {
       return false;
     }
     return staticConfirmed;
-  }
-  if (intentStatus === 'PartialRefund' || intentStatus === 'Chargeback') {
-    return qrisAmountsMatch(settledAmount, qrisAmount);
   }
   const settled = charge?.status === 'Settlement' ? charge.amount : settledAmount;
   return (charge?.status === 'Settlement' || intentStatus === 'Settlement')

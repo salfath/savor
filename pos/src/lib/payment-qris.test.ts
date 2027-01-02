@@ -1,4 +1,4 @@
-import { applyPaymentState, isQrisTenderReady, qrisAmountsMatch } from './payment-qris';
+import { applyPaymentState, isQrisTenderReady, paymentStateReady, qrisAmountsMatch } from './payment-qris';
 
 const cases = [
   {
@@ -118,6 +118,71 @@ const cases = [
   {
     label: 'toleransi setengah rupiah',
     run: () => qrisAmountsMatch(15000, 15000.4),
+  },
+  {
+    label: 'partial refund memakai sisa dana bersih',
+    run: () =>
+      isQrisTenderReady({
+        qrisAmount: 12000,
+        dynamicEnabled: true,
+        staticConfirmed: false,
+        charge: { amount: 20000, status: 'PartialRefund' },
+        intentStatus: 'PartialRefund',
+        settledAmount: 12000,
+      }),
+  },
+  {
+    label: 'ledger cluster pending menutup pembayaran',
+    run: () =>
+      !isQrisTenderReady({
+        qrisAmount: 15000,
+        dynamicEnabled: true,
+        staticConfirmed: false,
+        charge: { amount: 15000, status: 'Settlement' },
+        intentStatus: 'Settlement',
+        settledAmount: 15000,
+        openLedger: { pending: true, open_amount: 15000, blocked: true },
+      }),
+  },
+  {
+    label: 'lookup gagal menutup pembayaran',
+    run: () =>
+      !paymentStateReady({
+        state: {
+          invoice: 'INV-1',
+          modified: 'rev-1',
+          payable: 15000,
+          dynamic_enabled: true,
+          static_fallback: false,
+          settled_amount: 0,
+          intent_status: 'Pending',
+          intent_amount: 15000,
+          order_id: 'SVR-1',
+          lookup_ok: false,
+        },
+        previewModified: 'rev-1',
+        previewPayable: 15000,
+      }),
+  },
+  {
+    label: 'revisi preview dan state harus sama',
+    run: () =>
+      !paymentStateReady({
+        state: {
+          invoice: 'INV-1',
+          modified: 'rev-2',
+          payable: 15000,
+          dynamic_enabled: true,
+          static_fallback: false,
+          settled_amount: 0,
+          intent_status: null,
+          intent_amount: 0,
+          order_id: null,
+          lookup_ok: true,
+        },
+        previewModified: 'rev-1',
+        previewPayable: 15000,
+      }),
   },
 ];
 
