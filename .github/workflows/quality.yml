@@ -19,7 +19,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "20.18.1"
           cache: yarn
 
       - name: Install workspace dependencies
@@ -33,30 +33,114 @@ jobs:
           yarn workspace @ury/ui typecheck
           yarn workspace self-order typecheck
 
-      - name: POS unit tests
+      - name: Lint
         run: |
-          for test in pos/src/lib/*.test.ts; do
-            ./node_modules/.bin/esbuild "$test" --bundle --platform=node --outfile="/tmp/$(basename "$test" .ts).js"
-            node "/tmp/$(basename "$test" .ts).js"
-          done
+          yarn workspace self-order lint
+          yarn workspace pos exec eslint src/components/PaymentDialog.tsx src/lib/payment-qris.ts src/lib/payment-qris.test.ts
 
-      - name: Build Mosaic
+      - name: Frontend unit tests
         run: |
-          cd mosaic
-          yarn install --frozen-lockfile
-          yarn build
+          run_ts_test() {
+            ./node_modules/.bin/esbuild "$1" --bundle --platform=node --outfile="/tmp/$(basename "$1" .ts).js"
+            node "/tmp/$(basename "$1" .ts).js"
+          }
+          for test in pos/src/lib/*.test.ts; do
+            run_ts_test "$test"
+          done
+          run_ts_test packages/core/src/frappe/roles.test.ts
+          run_ts_test self-order/src/lib/qr.test.ts
 
       - name: Build workspace apps
         run: yarn build
 
-  python-unit:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.18.1"
+          cache: yarn
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server mariadb-client libmariadb-dev pkg-config
+
+      - name: Start Redis
+        run: sudo redis-server --daemonize yes
+
+      - name: Install Frappe bench
+        run: |
+          pip install frappe-bench
+          bench init --frappe-branch version-15 --skip-redis-config-generation --python "$(which python)" frappe-bench
+          cd frappe-bench
+          bench set-config -g db_host 127.0.0.1
+          bench get-app --branch version-15 erpnext
+          bench get-app ury "$GITHUB_WORKSPACE"
+          bench new-site ci.savor.test --db-root-password root --admin-password admin --mariadb-user-host-login-scope='%'
+          bench --site ci.savor.test install-app erpnext
+          bench --site ci.savor.test install-app ury
+          bench --site ci.savor.test migrate
+
+      - name: Backend tests
+        working-directory: frappe-bench
+        run: |
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r1
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r2
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r2_integration
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_menu_stock
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_bill_mode
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_bill_charges
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_dashboard
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_ury_dashboard
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_self_ordering
+
+  android:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Note
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.18.1"
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        working-directory: mobile
         run: |
-          echo "Tes Python Savor membutuhkan bench Frappe. Job ini menjaga gerbang CI;"
-          echo "jalankan unittest di bench yang sama sebelum merilis kandidat."
-          python3 -m py_compile ury/ury/api/qris.py ury/ury/api/access.py ury/ury/api/bill_mode.py ury/ury/api/menu_stock.py ury/ury/api/bill_charges.py
+          npm ci
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon

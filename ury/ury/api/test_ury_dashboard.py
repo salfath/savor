@@ -10,7 +10,18 @@ from ury.ury.api.ury_dashboard import (
 )
 
 
-class TestGetDashboardStats(FrappeTestCase):
+class AuthorizedDashboardTest(FrappeTestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = patch(
+            "ury.ury.api.ury_dashboard._authorized_branch",
+            side_effect=lambda branch: None if branch in (None, "", "all") else branch,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class TestGetDashboardStats(AuthorizedDashboardTest):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     def test_cache_hit_returns_immediately(self, mock_cache_obj):
@@ -80,7 +91,7 @@ class TestGetDashboardStats(FrappeTestCase):
         mock_sql.assert_called_once()
 
 
-class TestGetNeedsAttention(FrappeTestCase):
+class TestGetNeedsAttention(AuthorizedDashboardTest):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     def test_cache_hit_returns_immediately(self, mock_cache_obj):
@@ -142,7 +153,7 @@ class TestGetNeedsAttention(FrappeTestCase):
         self.assertEqual(result, [])
 
 
-class TestGetShiftMetrics(FrappeTestCase):
+class TestGetShiftMetrics(AuthorizedDashboardTest):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     def test_cache_hit_returns_immediately(self, mock_cache_obj):
@@ -199,7 +210,7 @@ class TestGetShiftMetrics(FrappeTestCase):
         self.assertEqual(result["avg_per_cover"], 0)
 
 
-class TestGetBaseline(FrappeTestCase):
+class TestGetBaseline(AuthorizedDashboardTest):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     @patch("ury.ury.api.ury_dashboard.frappe.db.sql")
@@ -269,7 +280,7 @@ class TestGetBaseline(FrappeTestCase):
         self.assertEqual(result["median_covers"], 10.0)
 
 
-class TestGetFloorLoad(FrappeTestCase):
+class TestGetFloorLoad(AuthorizedDashboardTest):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     @patch("ury.ury.api.ury_dashboard.frappe.db.sql")

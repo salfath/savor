@@ -22,3 +22,6 @@ build
 
 # Arsip lokal clone Savor lama; tidak ikut ke repo baru
 /savor/
+
+# Root memakai Yarn. Lock npm hanya untuk mobile/.
+/package-lock.json

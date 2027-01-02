@@ -680,7 +680,13 @@ def add_customer_items(session, items):
             for code in past_qty_by_item
         ]
 
-        assert_menu_stock_available(clean_items, profile.pos_profile, invoice=invoice.name)
+        from ury.ury.api.menu_stock import combined_order_items
+
+        assert_menu_stock_available(
+            combined_order_items(past_item, clean_items),
+            profile.pos_profile,
+            invoice=invoice.name,
+        )
         invoice.custom_bill_mode = get_bill_mode(profile.pos_profile)
 
         menu = frappe.db.get_value("URY Menu", {"branch": invoice.branch}, "name")
@@ -735,7 +741,9 @@ def add_customer_items(session, items):
             if not invoice_requires_payment_before_kitchen(invoice):
                 kot_execute(invoice.name, invoice.customer, invoice.restaurant_table, current_items_for_kot, past_item, None)
         except Exception as e:
-            frappe.log_error(f"Self-order KOT creation failed: {e}", "KOT Error")
+            from ury.ury.api.bill_mode import persist_kitchen_failure
+
+            persist_kitchen_failure(invoice, e)
 
         return _sanitize_invoice_for_customer(invoice)
 

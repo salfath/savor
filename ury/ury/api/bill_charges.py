@@ -59,23 +59,18 @@ def savor_charges_enabled(settings):
 	return flt(settings.get("service_charge_percent")) > 0 or flt(settings.get("pbjt_percent")) > 0
 
 
-def _fallback_tax_account(company):
-	if not company:
-		return None
-	return frappe.db.get_value(
-		"Account",
-		{"company": company, "account_type": "Tax", "is_group": 0},
-		"name",
-	)
-
-
 def _charge_account(settings, fieldname):
 	account = settings.get(fieldname)
-	if account:
-		return account
-	account = _fallback_tax_account(settings.get("company"))
 	if not account:
 		frappe.throw(_("Akun pajak resto belum diatur. Isi akun service atau PBJT di pengaturan cabang."))
+	row = frappe.db.get_value("Account", account, ["company", "is_group"], as_dict=True)
+	if not row:
+		frappe.throw(_("Akun pajak resto tidak ditemukan."))
+	if int(row.is_group or 0):
+		frappe.throw(_("Akun pajak resto tidak boleh berupa akun grup."))
+	company = settings.get("company")
+	if company and row.company and row.company != company:
+		frappe.throw(_("Akun pajak resto harus milik perusahaan cabang yang sama."))
 	return account
 
 

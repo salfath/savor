@@ -116,18 +116,6 @@ def get_recent_transactions(branch=None, limit=10):
 
 @frappe.whitelist()
 def get_module_records(doctype, branch=None):
-    if not frappe.db.exists("DocType", doctype):
-        return []
-    
-    filters = {}
-    if branch and branch != 'all':
-        meta = frappe.get_meta(doctype)
-        if meta.has_field("branch"):
-            filters["branch"] = branch
-        elif meta.has_field("custom_branch"):
-            filters["custom_branch"] = branch
-            
-    try:
-        return frappe.get_all(doctype, filters=filters, fields=["*"])
-    except Exception:
-        return []
+    from ury.ury.api.dashboard import get_module_records as scoped_module_records
+
+    return scoped_module_records(doctype, branch)

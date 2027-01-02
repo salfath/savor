@@ -3,8 +3,16 @@ import frappe
 from frappe.utils import get_datetime, datetime, add_to_date, today
 
 
+def _authorized_branch(branch):
+	from ury.ury.api.access import STAFF_ROLES, require_roles, resolve_branch
+
+	require_roles(STAFF_ROLES)
+	return resolve_branch(branch, allow_all=True)
+
+
 @frappe.whitelist(methods=["GET"])
 def get_dashboard_stats(branch=None):
+	branch = _authorized_branch(branch)
 	cache_key = f"ury_dashboard_stats:{branch}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached:
@@ -77,6 +85,7 @@ def get_dashboard_stats(branch=None):
 
 @frappe.whitelist(methods=["GET"])
 def get_needs_attention(branch=None):
+	branch = _authorized_branch(branch)
 	cache_key = f"ury_dashboard_needs_attention:{branch}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached:
@@ -163,6 +172,7 @@ def _business_day_bounds(branch):
 
 @frappe.whitelist(methods=["GET"])
 def get_shift_metrics(branch=None):
+	branch = _authorized_branch(branch)
 	cache_key = f"ury_dashboard_shift_metrics:{branch}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached:
@@ -222,6 +232,7 @@ def get_shift_metrics(branch=None):
 
 @frappe.whitelist(methods=["GET"])
 def get_baseline(branch=None, weeks=6):
+	branch = _authorized_branch(branch)
 	weekday = get_datetime().weekday()
 	hour = get_datetime().hour
 	cache_key = f"ury_dashboard_baseline:{branch}:{weekday}:{hour}"
@@ -283,6 +294,7 @@ def get_baseline(branch=None, weeks=6):
 
 @frappe.whitelist(methods=["GET"])
 def get_floor_load(branch=None):
+	branch = _authorized_branch(branch)
 	cache_key = f"ury_dashboard_floor_load:{branch}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached:

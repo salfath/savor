@@ -1619,9 +1619,9 @@ def sync_order(
             kot_execute(invoice.name, customer, table, items, past_item, comments)
 
         except Exception as e:
-            # If an exception occurs (e.g., "kot" app not found), it will be caught here without affect the code execution.
-            error_msg = f"KOT Creation Failes {str(e)}"            
-            frappe.log_error(error_msg, "KOT Error")
+            from ury.ury.api.bill_mode import persist_kitchen_failure
+
+            persist_kitchen_failure(invoice, e)
 
     # table status
     if invoice.invoice_printed == 0:
@@ -1965,6 +1965,10 @@ def cancel_order(invoice_id, reason):
                 frappe.PermissionError,
             )
 
+    from ury.ury.api.payment_boundary import assert_pos_invoice_cancel_safe
+
+    assert_pos_invoice_cancel_safe(pos_invoice)
+
     # Release the full merge cluster, not only the primary table and CSV partners.
     if pos_invoice.restaurant_table:
         release_merge_cluster_tables(pos_invoice.restaurant_table)
@@ -2059,7 +2063,10 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
     order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
     invoice = get_order_invoice(table, invoice, order_type, "Payments")
     from ury.ury.api.access import assert_invoice_access
+    from ury.ury.api.payment_boundary import assert_invoice_profile_consistency
+
     assert_invoice_access(invoice.name)
+    assert_invoice_profile_consistency(invoice, pos_profile)
 
     if table:
         restaurant = get_restaurant_and_menu_name(table)
@@ -2156,6 +2163,8 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
             )
 
     # invoice.owner = owner
+    invoice.flags.qris_static_confirmed = qris_static_confirmed
+    invoice.flags.qris_reference = qris_reference
     invoice.save()
     try:
         invoice.submit()

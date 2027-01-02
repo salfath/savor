@@ -20,9 +20,22 @@ def validate(doc, method):
 
 
 def before_submit(doc, method):
+    from ury.ury.api.payment_boundary import assert_pos_invoice_submit_payments
+
     calculate_and_set_times(doc, method)
     validate_invoice_print(doc, method)
+    assert_pos_invoice_submit_payments(
+        doc,
+        qris_static_confirmed=getattr(doc.flags, "qris_static_confirmed", 0),
+        qris_reference=getattr(doc.flags, "qris_reference", None),
+    )
     ro_reload_submit(doc, method)
+
+
+def before_cancel(doc, method):
+    from ury.ury.api.payment_boundary import assert_pos_invoice_cancel_safe
+
+    assert_pos_invoice_cancel_safe(doc)
 
 
 def on_trash(doc, method):

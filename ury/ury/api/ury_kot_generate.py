@@ -59,7 +59,9 @@ def create_kot_doc(
             "order_no":order_number
         }
     )
-    branch = getBranch()
+    branch = pos_invoice.branch or frappe.db.get_value("POS Profile", pos_profile_id, "branch")
+    if not branch:
+        frappe.throw("Invoice branch is required to create a kitchen ticket.")
     if restaurant_table:
         room = frappe.db.get_value("URY Table", restaurant_table, "restaurant_room")
         restaurant = frappe.db.get_value("URY Table", restaurant_table, "restaurant")
@@ -168,6 +170,9 @@ def process_items_for_kot(
                         "production": production.name,
                     },
                 )
+                if invoice_exist and kot_type == "New Order":
+                    created_kot_names.append(invoice_exist)
+                    continue
                 if invoice_exist:
                     kot_type = "Order Modified"
 
@@ -303,7 +308,9 @@ def create_cancel_kot_doc(
         }
     )
 
-    branch = getBranch()
+    branch = pos_invoice.branch or frappe.db.get_value("POS Profile", pos_profile_id, "branch")
+    if not branch:
+        frappe.throw("Invoice branch is required to create a kitchen ticket.")
     if restaurant_table:
         room = frappe.db.get_value("URY Table", restaurant_table, "restaurant_room")
         restaurant = frappe.db.get_value("URY Table", restaurant_table, "restaurant")
