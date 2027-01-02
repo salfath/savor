@@ -90,7 +90,7 @@
    "fieldname": "lookup_health",
    "fieldtype": "Select",
    "label": "Lookup Health",
-   "options": "ok\ntransient\nnot_found"
+   "options": "ok\ntransient\nnot_found\ninvalid"
   },
   {
    "fieldname": "reference_no",

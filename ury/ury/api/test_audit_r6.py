@@ -53,6 +53,9 @@ class TestAuditR6Contracts(unittest.TestCase):
 		refresh = inspect.getsource(refresh_payment_state)
 		self.assertIn("refresh_cluster_from_provider", refresh)
 		self.assertIn('methods=["POST"]', refresh)
+		cluster = inspect.getsource(__import__("ury.ury.api.qris", fromlist=["refresh_cluster_from_provider"]).refresh_cluster_from_provider)
+		self.assertIn('lookup != "ok"', cluster)
+		self.assertIn("not applied", cluster)
 
 	def test_qris_status_is_post_only(self):
 		self.assertEqual(getattr(get_qris_status, "allow_guest", False), False)

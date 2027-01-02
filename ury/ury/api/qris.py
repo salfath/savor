@@ -169,7 +169,10 @@ def set_qris_stub_payload(order_id, payload):
 	current.update(payload or {})
 	if "force_transient" not in (payload or {}):
 		current.pop("force_transient", None)
-	current["order_id"] = order_id
+	if "force_not_found" not in (payload or {}):
+		current.pop("force_not_found", None)
+	if not (payload or {}).get("order_id"):
+		current["order_id"] = order_id
 	frappe.db.set_global(_stub_cache_key(order_id), json.dumps(current))
 	frappe.cache().set_value(_stub_cache_key(order_id), current)
 	return current
@@ -207,7 +210,7 @@ def _stub_midtrans(method, path, payload=None):
 		set_qris_stub_payload(order_id, stored)
 		return stored
 	if method == "GET":
-		if not stored:
+		if stored.get("force_not_found") or not stored:
 			raise MidtransNotFound("not found")
 		if stored.get("force_transient"):
 			raise MidtransTransient("stub timeout")
@@ -833,6 +836,9 @@ def _refresh_from_midtrans(doc):
 		_set_lookup_health(doc, "transient")
 		return doc, False, "transient"
 	updated, applied = _apply_provider_update(doc, body)
+	if not applied:
+		_set_lookup_health(updated, "invalid")
+		return updated, False, "invalid"
 	return updated, applied, "ok"
 
 
@@ -1023,8 +1029,8 @@ def refresh_cluster_from_provider(invoice, fail_closed=True):
 	for row in rows:
 		doc = frappe.get_doc("URY QRIS Payment", row.name)
 		if doc.order_id:
-			_doc, _applied, lookup = _refresh_from_midtrans(doc)
-			if lookup == "transient":
+			_doc, applied, lookup = _refresh_from_midtrans(doc)
+			if lookup != "ok" or not applied:
 				lookup_ok = False
 	if fail_closed and not lookup_ok:
 		frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))

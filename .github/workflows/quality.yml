@@ -135,6 +135,7 @@ jobs:
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5_integration
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r7
           bench --site ci.savor.test set-config savor_qris_stub 1
           bench --site ci.savor.test set-config savor_disposable_test 1
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
@@ -151,6 +152,8 @@ jobs:
           curl -sf -H "Host: ci.savor.test" http://127.0.0.1:8000/api/method/ping
           SAVOR_HTTP_BASE=http://127.0.0.1:8000 SAVOR_HTTP_HOST=ci.savor.test \
             bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
+          SAVOR_HTTP_BASE=http://127.0.0.1:8000 SAVOR_HTTP_HOST=ci.savor.test \
+            bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r7_integration
 
   android:
     runs-on: ubuntu-latest
