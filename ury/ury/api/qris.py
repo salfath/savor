@@ -685,7 +685,10 @@ def _locked_qris_intent(order_id):
 	)
 	if not rows:
 		return None
-	return frappe.get_doc("URY QRIS Payment", rows[0][0])
+	try:
+		return frappe.get_doc("URY QRIS Payment", rows[0][0], for_update=True)
+	except frappe.DoesNotExistError:
+		return None
 
 
 def _wait_for_locked_qris_intent(order_id):
