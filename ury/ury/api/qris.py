@@ -6,6 +6,7 @@
 
 import hashlib
 import json
+import time
 from base64 import b64encode
 
 import frappe
@@ -632,27 +633,7 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 	assert_single_cluster_intent(invoice_doc.name)
 	pending = _pending_dynamic(invoice_doc.name)
 	if pending:
-		if not amounts_match(pending.amount, amount):
-			frappe.throw(_("Nominal QRIS tidak sesuai intent cluster yang masih berjalan."))
-		if pending.order_id:
-			pending, applied, lookup = _refresh_from_midtrans(pending)
-			if lookup == "transient":
-				frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
-			if lookup == "not_found":
-				return _charge_provider(pending)
-		if pending.status in FUNDED_STATUSES:
-			net = flt(getattr(pending, "net_amount", None) or pending.amount)
-			if pending.status == "Chargeback":
-				net = flt(getattr(pending, "net_amount", 0))
-			if amounts_match(net, amount):
-				return _charge_payload(pending)
-			frappe.throw(_("QRIS cluster ini sudah lunas. Rekonsiliasi dulu sebelum membuat charge baru."))
-		if pending.status in PENDING_STATUSES and amounts_match(pending.amount, amount):
-			if pending.qr_url or pending.qr_string:
-				return _charge_payload(pending)
-			return _charge_provider(pending)
-		if pending.status in PENDING_STATUSES:
-			frappe.throw(_("Masih ada QRIS dinamis yang berjalan untuk tagihan ini. Tunggu atau batalkan dulu."))
+		return _reuse_dynamic_intent(pending, amount)
 
 	settled = _settled_dynamic(invoice_doc.name)
 	if settled:
@@ -666,6 +647,10 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 	canonical = cluster_canonical_invoice(invoice_doc)
 	assert_invoice_access(canonical)
 	order_id = _stable_order_id(canonical, amount)
+	existing_name = frappe.db.get_value("URY QRIS Payment", {"order_id": order_id}, "name")
+	if existing_name:
+		return _reuse_dynamic_intent(frappe.get_doc("URY QRIS Payment", existing_name), amount)
+
 	doc = frappe.get_doc(
 		{
 			"doctype": "URY QRIS Payment",
@@ -677,9 +662,43 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 			"channel": "Dynamic",
 		}
 	)
-	_save_qris_payment(doc)
+	frappe.db.savepoint("savor_qris_intent")
+	try:
+		_save_qris_payment(doc)
+	except (frappe.UniqueValidationError, frappe.DuplicateEntryError):
+		frappe.db.rollback(save_point="savor_qris_intent")
+		existing = frappe.get_doc("URY QRIS Payment", {"order_id": order_id})
+		return _reuse_dynamic_intent(existing, amount)
+	persist_qris_intent_boundary(cluster_invoice_names(invoice) or [invoice])
+	if not _claim_charge(doc):
+		return _wait_for_claimed_charge(doc)
 	persist_qris_intent_boundary(cluster_invoice_names(invoice) or [invoice])
 	return _charge_provider(doc)
+
+
+def _reuse_dynamic_intent(pending, amount):
+	if not amounts_match(pending.amount, amount):
+		frappe.throw(_("Nominal QRIS tidak sesuai intent cluster yang masih berjalan."))
+	if pending.order_id:
+		pending, _applied, lookup = _refresh_from_midtrans(pending)
+		if lookup == "transient":
+			frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
+		if lookup == "not_found":
+			return _charge_provider(pending)
+	if pending.status in FUNDED_STATUSES:
+		net = flt(getattr(pending, "net_amount", None) or pending.amount)
+		if pending.status == "Chargeback":
+			net = flt(getattr(pending, "net_amount", 0))
+		if amounts_match(net, amount):
+			return _charge_payload(pending)
+		frappe.throw(_("QRIS cluster ini sudah lunas. Rekonsiliasi dulu sebelum membuat charge baru."))
+	if pending.status in PENDING_STATUSES and amounts_match(pending.amount, amount):
+		if pending.qr_url or pending.qr_string:
+			return _charge_payload(pending)
+		return _charge_provider(pending)
+	if pending.status in PENDING_STATUSES:
+		frappe.throw(_("Masih ada QRIS dinamis yang berjalan untuk tagihan ini. Tunggu atau batalkan dulu."))
+	return _charge_payload(pending)
 
 
 def _claim_charge(doc):
@@ -719,13 +738,25 @@ def _post_charge(doc):
 	)
 
 
-def _charge_provider(doc):
-	if not _claim_charge(doc):
+def _wait_for_claimed_charge(doc):
+	for _ in range(12):
 		doc, _applied, lookup = _refresh_from_midtrans(doc)
+		if lookup == "ok" and (doc.qr_url or doc.qr_string or doc.status in FUNDED_STATUSES):
+			return _charge_payload(doc)
+		if lookup == "ok" and doc.status in PENDING_STATUSES and (doc.qr_url or doc.qr_string):
+			return _charge_payload(doc)
 		if lookup == "transient":
 			frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
-		return _charge_payload(doc)
+		time.sleep(0.25)
+		doc.reload()
+	frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
 
+
+def _charge_provider(doc):
+	if not _claim_charge(doc):
+		return _wait_for_claimed_charge(doc)
+
+	persist_qris_intent_boundary(cluster_invoice_names(doc.invoice) or [doc.invoice])
 	body = None
 	try:
 		body = _post_charge(doc)
