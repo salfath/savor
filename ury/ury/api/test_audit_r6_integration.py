@@ -176,6 +176,7 @@ class TestAuditR6Integration(FrappeTestCase):
 		charge = create_qris_charge(invoice.name, amount, expected_modified=cluster_revision(invoice))
 		frappe.db.commit()
 		set_qris_stub_payload(charge["order_id"], _provider_body(charge["order_id"], amount, status="settlement"))
+		frappe.db.commit()
 		from ury.ury.api.qris import get_payment_state, refresh_payment_state
 
 		snapshot = get_payment_state(invoice.name)
