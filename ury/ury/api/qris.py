@@ -373,6 +373,8 @@ def _set_lookup_health(doc, health):
 	if not frappe.db.has_column("URY QRIS Payment", "lookup_health"):
 		return
 	current = getattr(doc, "lookup_health", None)
+	if not isinstance(current, str):
+		current = None
 	if current == health or (health == "ok" and not current):
 		doc.lookup_health = health
 		return

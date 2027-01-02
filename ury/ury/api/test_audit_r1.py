@@ -78,6 +78,7 @@ class TestQrisIntegrity(unittest.TestCase):
 		doc.amount = 15000
 		doc.status = "Settlement"
 		doc.transaction_id = "trx-1"
+		doc.lookup_health = "ok"
 		_updated, applied = _apply_provider_update(
 			doc,
 			{
