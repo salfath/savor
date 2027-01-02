@@ -198,6 +198,7 @@ def get_bill_preview(invoice, additional_discount=None):
 	assert_invoice_access(invoice)
 
 	doc = frappe.get_doc("POS Invoice", invoice)
+	from ury.ury.api.payment_boundary import cluster_payable_total
 	from ury.ury.api.qris import cluster_revision
 	from ury.ury.doctype.ury_order.ury_order import _validate_additional_discount
 
@@ -206,6 +207,7 @@ def get_bill_preview(invoice, additional_discount=None):
 	doc.calculate_taxes_and_totals()
 	breakdown = charge_breakdown(doc)
 	discount_amount = flt(doc.discount_amount)
+	payable = cluster_payable_total(doc)
 	return {
 		"net_total": flt(doc.net_total),
 		"discount_amount": discount_amount,
@@ -216,5 +218,6 @@ def get_bill_preview(invoice, additional_discount=None):
 		"tax_label": breakdown["tax_label"],
 		"grand_total": flt(doc.grand_total),
 		"rounded_total": flt(doc.rounded_total or doc.grand_total),
+		"payable": payable,
 		"modified": cluster_revision(doc),
 	}

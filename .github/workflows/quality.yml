@@ -134,6 +134,21 @@ jobs:
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4_integration
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5_integration
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
+          bench --site ci.savor.test set-config savor_qris_stub 1
+          bench --site ci.savor.test set-config ignore_csrf 1
+          echo "127.0.0.1 ci.savor.test" | sudo tee -a /etc/hosts
+          bench serve --port 8000 --noreload > /tmp/bench-serve.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf -H "Host: ci.savor.test" http://127.0.0.1:8000/api/method/ping >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf -H "Host: ci.savor.test" http://127.0.0.1:8000/api/method/ping
+          SAVOR_HTTP_BASE=http://127.0.0.1:8000 SAVOR_HTTP_HOST=ci.savor.test \
+            bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
 
   android:
     runs-on: ubuntu-latest

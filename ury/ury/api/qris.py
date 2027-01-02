@@ -29,8 +29,12 @@ def _midtrans_server_key():
 	return (frappe.conf.get("midtrans_server_key") or "").strip()
 
 
+def qris_stub_enabled():
+	return bool(frappe.conf.get("savor_qris_stub"))
+
+
 def midtrans_enabled():
-	return bool(_midtrans_server_key())
+	return bool(_midtrans_server_key()) or qris_stub_enabled()
 
 
 def _midtrans_base_url():
@@ -134,7 +138,63 @@ def _normalize_status(payload):
 	return "Pending"
 
 
+def _stub_cache_key(order_id):
+	return f"savor_qris_stub:{order_id}"
+
+
+def _stub_payload(order_id):
+	return frappe.cache().get_value(_stub_cache_key(order_id)) or {}
+
+
+def set_qris_stub_payload(order_id, payload):
+	if not qris_stub_enabled():
+		frappe.throw(_("Stub QRIS tidak aktif."))
+	current = _stub_payload(order_id)
+	current.update(payload or {})
+	current["order_id"] = order_id
+	frappe.cache().set_value(_stub_cache_key(order_id), current)
+	return current
+
+
+def _stub_midtrans(method, path, payload=None):
+	if method == "POST" and path == "/v2/charge":
+		order_id = ((payload or {}).get("transaction_details") or {}).get("order_id")
+		amount = ((payload or {}).get("transaction_details") or {}).get("gross_amount")
+		posts = int(frappe.cache().get_value("savor_qris_stub_posts") or 0) + 1
+		frappe.cache().set_value("savor_qris_stub_posts", posts)
+		body = {
+			"order_id": order_id,
+			"gross_amount": str(amount),
+			"transaction_id": f"stub-{order_id}",
+			"payment_type": "qris",
+			"fraud_status": "accept",
+			"transaction_status": "pending",
+			"status_code": "201",
+			"actions": [{"name": "generate-qr-code", "url": "https://example.test/qr"}],
+		}
+		set_qris_stub_payload(order_id, body)
+		return body
+	order_id = path.split("/")[2] if path.count("/") >= 2 else ""
+	stored = _stub_payload(order_id)
+	if method == "POST" and path.endswith("/cancel"):
+		if not stored:
+			raise MidtransNotFound("not found")
+		stored["transaction_status"] = "cancel"
+		stored["status_code"] = "200"
+		set_qris_stub_payload(order_id, stored)
+		return stored
+	if method == "GET":
+		if not stored:
+			raise MidtransNotFound("not found")
+		if stored.get("force_transient"):
+			raise MidtransTransient("stub timeout")
+		return stored
+	raise MidtransTransient("stub unsupported")
+
+
 def _request_midtrans(method, path, payload=None):
+	if qris_stub_enabled():
+		return _stub_midtrans(method, path, payload)
 	url = f"{_midtrans_base_url()}{path}"
 	try:
 		response = requests.request(
@@ -258,25 +318,46 @@ def _charge_payload(doc):
 def _lock_invoice(invoice):
 	if not invoice:
 		return
-	frappe.db.sql("select name from `tabPOS Invoice` where name=%s for update", invoice)
 	lock_name = f"savor-qris-{invoice}"
 	held = set(getattr(frappe.local, "savor_qris_locks", set()) or set())
-	if lock_name in held:
-		return
-	acquired = frappe.db.sql("select get_lock(%s, 10)", lock_name)
-	if not acquired or not acquired[0] or not acquired[0][0]:
-		frappe.throw(_("Transaksi QRIS sedang diproses. Coba lagi."))
-	held.add(lock_name)
-	frappe.local.savor_qris_locks = held
+	if lock_name not in held:
+		# Advisory lock first so a mid-request commit cannot invert lock order.
+		acquired = frappe.db.sql("select get_lock(%s, 10)", lock_name)
+		if not acquired or not acquired[0] or not acquired[0][0]:
+			frappe.throw(_("Transaksi QRIS sedang diproses. Coba lagi."))
+		held.add(lock_name)
+		frappe.local.savor_qris_locks = held
+		_bind_qris_lock_hooks(lock_name)
+	frappe.db.sql("select name from `tabPOS Invoice` where name=%s for update", invoice)
+
+
+def _bind_qris_lock_hooks(lock_name):
 	frappe.db.after_commit.add(lambda name=lock_name: _release_qris_lock_after_commit(name))
 	frappe.db.after_rollback.add(lambda name=lock_name: _release_qris_lock(name))
 
 
 def _release_qris_lock_after_commit(lock_name):
+	# Never re-enqueue onto the after_commit queue that is currently draining.
 	if getattr(frappe.flags, "savor_qris_keep_lock", False):
-		frappe.db.after_commit.add(lambda name=lock_name: _release_qris_lock_after_commit(name))
 		return
 	_release_qris_lock(lock_name)
+
+
+def _rebind_held_qris_locks():
+	held = set(getattr(frappe.local, "savor_qris_locks", set()) or set())
+	for lock_name in held:
+		_bind_qris_lock_hooks(lock_name)
+
+
+def persist_qris_intent_boundary(invoices):
+	"""Commit a durable intent, keep advisory locks, then restore row locks and hooks."""
+	frappe.flags.savor_qris_keep_lock = True
+	try:
+		frappe.db.commit()
+	finally:
+		frappe.flags.savor_qris_keep_lock = False
+	lock_invoice_cluster(invoices)
+	_rebind_held_qris_locks()
 
 
 def _release_qris_lock(lock_name):
@@ -575,11 +656,7 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 		}
 	)
 	_save_qris_payment(doc)
-	if not getattr(frappe.flags, "in_test", False):
-		frappe.flags.savor_qris_keep_lock = True
-		frappe.db.commit()
-		frappe.flags.savor_qris_keep_lock = False
-		lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
+	persist_qris_intent_boundary(cluster_invoice_names(invoice) or [invoice])
 	return _charge_provider(doc)
 
 
@@ -682,7 +759,7 @@ def _refresh_from_midtrans(doc):
 	return updated, applied, "ok"
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def get_qris_status(order_id):
 	_require_cashier()
 	if not order_id:
@@ -814,7 +891,7 @@ def reconcile_qris_invoice(invoice):
 	names = cluster_invoice_names(invoice) or [invoice]
 	lock_invoice_cluster(names)
 	if not frappe.db.table_exists("URY QRIS Payment"):
-		return get_payment_state(invoice)
+		return refresh_payment_state(invoice)
 
 	rows = frappe.get_all(
 		"URY QRIS Payment",
@@ -856,27 +933,31 @@ def reconcile_qris_invoice(invoice):
 	return get_payment_state(invoice)
 
 
-@frappe.whitelist()
-def get_payment_state(invoice, additional_discount=None):
-	_require_cashier()
-	assert_invoice_access(invoice)
+def refresh_cluster_from_provider(invoice, fail_closed=True):
+	lookup_ok = True
+	if not midtrans_enabled() or not frappe.db.table_exists("URY QRIS Payment"):
+		return True
 	names = cluster_invoice_names(invoice) or [invoice]
-	lock_invoice_cluster(names)
+	rows = frappe.get_all(
+		"URY QRIS Payment",
+		filters={"invoice": ["in", names], "channel": "Dynamic", "status": ["in", list(OPEN_INTENT_STATUSES)]},
+		fields=["name"],
+	)
+	for row in rows:
+		doc = frappe.get_doc("URY QRIS Payment", row.name)
+		if doc.order_id:
+			_doc, _applied, lookup = _refresh_from_midtrans(doc)
+			if lookup == "transient":
+				lookup_ok = False
+	if fail_closed and not lookup_ok:
+		frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
+	return lookup_ok
+
+
+def _payment_state_payload(invoice, additional_discount=None, lookup_ok=True):
 	invoice_doc = frappe.get_doc("POS Invoice", invoice)
 	invoice_doc.reload()
-	lookup_ok = True
-	if midtrans_enabled() and frappe.db.table_exists("URY QRIS Payment"):
-		rows = frappe.get_all(
-			"URY QRIS Payment",
-			filters={"invoice": ["in", names], "channel": "Dynamic", "status": ["in", list(OPEN_INTENT_STATUSES)]},
-			fields=["name"],
-		)
-		for row in rows:
-			doc = frappe.get_doc("URY QRIS Payment", row.name)
-			if doc.order_id:
-				_doc, _applied, lookup = _refresh_from_midtrans(doc)
-				if lookup == "transient":
-					lookup_ok = False
+	names = cluster_invoice_names(invoice_doc) or [invoice]
 	payable = _preview_payable(invoice_doc, additional_discount)
 	intent = active_dynamic_intent(invoice)
 	settled = 0.0
@@ -904,3 +985,22 @@ def get_payment_state(invoice, additional_discount=None):
 		"lookup_ok": lookup_ok,
 		"qr_url": intent and frappe.db.get_value("URY QRIS Payment", {"order_id": intent.order_id}, "qr_url"),
 	}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_payment_state(invoice, additional_discount=None):
+	"""Read-only durable ledger snapshot. Does not call the provider."""
+	_require_cashier()
+	assert_invoice_access(invoice)
+	return _payment_state_payload(invoice, additional_discount, lookup_ok=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def refresh_payment_state(invoice, additional_discount=None):
+	"""Refresh provider state and persist the ledger. Safe to poll over POST."""
+	_require_cashier()
+	assert_invoice_access(invoice)
+	names = cluster_invoice_names(invoice) or [invoice]
+	lock_invoice_cluster(names)
+	lookup_ok = refresh_cluster_from_provider(invoice, fail_closed=False)
+	return _payment_state_payload(invoice, additional_discount, lookup_ok=lookup_ok)

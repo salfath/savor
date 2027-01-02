@@ -22,6 +22,7 @@ interface BillPreview {
   tax_label?: string;
   grand_total: number;
   rounded_total: number;
+  payable?: number;
   modified?: string;
 }
 
@@ -108,7 +109,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           invoice,
           additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
         }),
-        call.get<{ message: PaymentState }>('ury.ury.api.qris.get_payment_state', {
+        call.post<{ message: PaymentState }>('ury.ury.api.qris.refresh_payment_state', {
           invoice,
           additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
         }),
@@ -119,7 +120,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
       const ready = paymentStateReady({
         state: nextState,
         previewModified: previewMessage?.modified,
-        previewPayable: previewMessage?.rounded_total,
+        previewPayable: previewMessage?.payable ?? previewMessage?.rounded_total,
       });
       setPreview(previewMessage);
       setPaymentState(nextState);

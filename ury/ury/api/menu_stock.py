@@ -180,10 +180,15 @@ def reserved_component_demand(warehouse, exclude_invoice=None):
 	for name in invoices:
 		if exclude_invoice and name == exclude_invoice:
 			continue
-		rows = frappe.get_all(
-			"POS Invoice Item",
-			filters={"parent": name},
-			fields=["item_code", "qty", "stock_qty", "conversion_factor"],
+		rows = frappe.db.sql(
+			"""
+			select item_code, qty, stock_qty, conversion_factor
+			from `tabPOS Invoice Item`
+			where parent=%s
+			for update
+			""",
+			name,
+			as_dict=True,
 		)
 		qty_by_item, _names = _requested_qty_by_item(rows)
 		for code, qty in component_demand(qty_by_item).items():

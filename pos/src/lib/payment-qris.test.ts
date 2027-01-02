@@ -184,6 +184,26 @@ const cases = [
         previewPayable: 15000,
       }),
   },
+  {
+    label: 'preview cluster yang lebih kecil dari state ditolak',
+    run: () =>
+      !paymentStateReady({
+        state: {
+          invoice: 'INV-1',
+          modified: 'rev-1',
+          payable: 30000,
+          dynamic_enabled: true,
+          static_fallback: false,
+          settled_amount: 0,
+          intent_status: null,
+          intent_amount: 0,
+          order_id: null,
+          lookup_ok: true,
+        },
+        previewModified: 'rev-1',
+        previewPayable: 15000,
+      }),
+  },
 ];
 
 let failures = 0;

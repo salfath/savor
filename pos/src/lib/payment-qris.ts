@@ -61,7 +61,7 @@ export function paymentStateReady(options: {
   if (previewModified && previewModified !== state.modified) {
     return false;
   }
-  if (previewPayable != null && previewPayable - state.payable > 0.5) {
+  if (previewPayable != null && !qrisAmountsMatch(previewPayable, state.payable)) {
     return false;
   }
   return true;

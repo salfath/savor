@@ -15,8 +15,8 @@ from ury.ury.api.qris import (
 	_claim_charge,
 	cluster_revision,
 	create_qris_charge,
-	get_payment_state,
 	reconcile_qris_invoice,
+	refresh_payment_state,
 )
 from ury.ury.api.ury_kot_generate import kot_execute
 from ury.ury.doctype.ury_order.ury_order import make_invoice
@@ -198,7 +198,7 @@ class TestAuditR5Integration(FrappeTestCase):
 		with patch("ury.ury.api.qris.midtrans_enabled", return_value=True), patch(
 			"ury.ury.api.qris._request_midtrans", side_effect=MidtransTransient("timeout")
 		):
-			state = get_payment_state(invoice.name)
+			state = refresh_payment_state(invoice.name)
 		payment.reload()
 		self.assertEqual(payment.status, "Settlement")
 		self.assertFalse(state["lookup_ok"])
@@ -231,7 +231,7 @@ class TestAuditR5Integration(FrappeTestCase):
 		with patch("ury.ury.api.qris.midtrans_enabled", return_value=True), patch(
 			"ury.ury.api.qris._request_midtrans", side_effect=fake_request
 		):
-			state = get_payment_state(invoice.name)
+			state = refresh_payment_state(invoice.name)
 		payment.reload()
 		self.assertEqual(payment.status, "PartialRefund")
 		self.assertAlmostEqual(flt(payment.net_amount), flt(amount) - 3000, places=2)
@@ -317,6 +317,9 @@ class TestAuditR5Integration(FrappeTestCase):
 			other.close()
 
 	def test_two_sessions_compete_for_shared_stock(self):
+		site = getattr(frappe.local, "site", "") or ""
+		if site != "ci.savor.test" and not frappe.conf.get("savor_disposable_test"):
+			self.skipTest("Tes commit stok hanya dijalankan pada DB uji disposable")
 		ensure_stock(self.fx.stock_item, self.fx.profile.warehouse, 1)
 		first = make_pos_invoice(self.fx, qty=1, item=self.fx.stock_item)
 		# The second reservation must observe the first draft after this request commits.
@@ -446,15 +449,17 @@ class TestAuditR5Integration(FrappeTestCase):
 		primary.save(ignore_permissions=True)
 		original_submit = frappe.model.document.Document.submit
 
-		def fail_partner(doc, *args, **kwargs):
-			if doc.doctype == "POS Invoice" and doc.name == partner.name:
+		def fail_partner(self, *args, **kwargs):
+			if self.doctype == "POS Invoice" and self.name == partner.name:
 				raise frappe.ValidationError("partner gagal")
-			return original_submit(doc, *args, **kwargs)
+			return original_submit(self, *args, **kwargs)
 
-		with patch("frappe.model.document.Document.submit", side_effect=fail_partner):
-			with self.assertRaises(Exception):
+		with patch("frappe.model.document.Document.submit", autospec=True, side_effect=fail_partner):
+			with self.assertRaises(frappe.ValidationError):
 				primary.submit()
 		primary.reload()
 		partner.reload()
 		self.assertEqual(primary.docstatus, 0)
 		self.assertEqual(partner.docstatus, 0)
+		self.assertEqual(frappe.db.get_value("POS Invoice", primary.name, "docstatus"), 0)
+		self.assertEqual(frappe.db.get_value("POS Invoice", partner.name, "docstatus"), 0)

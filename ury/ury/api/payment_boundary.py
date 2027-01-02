@@ -172,6 +172,9 @@ def assert_pos_invoice_submit_payments(doc, qris_static_confirmed=0, qris_refere
 		return
 
 	lock_invoice_cluster(cluster_invoice_names(doc) or [doc.name])
+	from ury.ury.api.qris import refresh_cluster_from_provider
+
+	refresh_cluster_from_provider(doc.name, fail_closed=True)
 	assert_invoice_profile_consistency(doc)
 	names = cluster_invoice_names(doc) or [doc.name]
 	if len(names) > 1:
