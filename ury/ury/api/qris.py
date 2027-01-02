@@ -143,7 +143,22 @@ def _stub_cache_key(order_id):
 
 
 def _stub_payload(order_id):
-	return frappe.cache().get_value(_stub_cache_key(order_id)) or {}
+	raw = frappe.db.get_global(_stub_cache_key(order_id))
+	if isinstance(raw, list):
+		raw = raw[0] if raw else None
+	if isinstance(raw, dict) and raw:
+		return dict(raw)
+	if isinstance(raw, str) and raw:
+		try:
+			parsed = json.loads(raw)
+			if isinstance(parsed, dict) and parsed:
+				return parsed
+		except ValueError:
+			pass
+	cached = frappe.cache().get_value(_stub_cache_key(order_id))
+	if isinstance(cached, dict) and cached:
+		return dict(cached)
+	return {}
 
 
 def set_qris_stub_payload(order_id, payload):
@@ -151,7 +166,10 @@ def set_qris_stub_payload(order_id, payload):
 		frappe.throw(_("Stub QRIS tidak aktif."))
 	current = _stub_payload(order_id)
 	current.update(payload or {})
+	if "force_transient" not in (payload or {}):
+		current.pop("force_transient", None)
 	current["order_id"] = order_id
+	frappe.db.set_global(_stub_cache_key(order_id), json.dumps(current))
 	frappe.cache().set_value(_stub_cache_key(order_id), current)
 	return current
 
@@ -160,7 +178,11 @@ def _stub_midtrans(method, path, payload=None):
 	if method == "POST" and path == "/v2/charge":
 		order_id = ((payload or {}).get("transaction_details") or {}).get("order_id")
 		amount = ((payload or {}).get("transaction_details") or {}).get("gross_amount")
-		posts = int(frappe.cache().get_value("savor_qris_stub_posts") or 0) + 1
+		raw_posts = frappe.db.get_global("savor_qris_stub_posts")
+		if isinstance(raw_posts, list):
+			raw_posts = raw_posts[0] if raw_posts else 0
+		posts = int(raw_posts or frappe.cache().get_value("savor_qris_stub_posts") or 0) + 1
+		frappe.db.set_global("savor_qris_stub_posts", posts)
 		frappe.cache().set_value("savor_qris_stub_posts", posts)
 		body = {
 			"order_id": order_id,

@@ -68,6 +68,7 @@ class TestAuditR6Integration(FrappeTestCase):
 		self._orig_stub = frappe.conf.get("savor_qris_stub")
 		frappe.conf["savor_qris_stub"] = 1
 		frappe.cache().set_value("savor_qris_stub_posts", 0)
+		frappe.db.set_global("savor_qris_stub_posts", 0)
 		self._created = []
 
 	def tearDown(self):
@@ -135,7 +136,10 @@ class TestAuditR6Integration(FrappeTestCase):
 		self.assertIn(row.status, {"Pending", "Initiated", "Unknown"})
 		if frappe.db.has_column("URY QRIS Payment", "claim_owner"):
 			self.assertTrue(row.claim_owner)
-		self.assertEqual(int(frappe.cache().get_value("savor_qris_stub_posts") or 0), 1)
+		raw_posts = frappe.db.get_global("savor_qris_stub_posts")
+		if isinstance(raw_posts, list):
+			raw_posts = raw_posts[0] if raw_posts else 0
+		self.assertEqual(int(raw_posts or 0), 1)
 		self.assertEqual(
 			frappe.db.count("URY QRIS Payment", {"invoice": invoice.name, "channel": "Dynamic"}),
 			1,
@@ -149,7 +153,10 @@ class TestAuditR6Integration(FrappeTestCase):
 		second = create_qris_charge(invoice.name, amount, expected_modified=cluster_revision(invoice))
 		frappe.db.commit()
 		self.assertEqual(first["order_id"], second["order_id"])
-		self.assertEqual(int(frappe.cache().get_value("savor_qris_stub_posts") or 0), 1)
+		raw_posts = frappe.db.get_global("savor_qris_stub_posts")
+		if isinstance(raw_posts, list):
+			raw_posts = raw_posts[0] if raw_posts else 0
+		self.assertEqual(int(raw_posts or 0), 1)
 
 	def test_rollback_releases_qris_lock(self):
 		invoice = self._invoice()
@@ -405,6 +412,7 @@ class TestAuditR6Http(FrappeTestCase):
 		self.assertEqual(charge_response.status_code, 200, charge_response.text)
 		order_id = charge_response.json()["message"]["order_id"]
 		set_qris_stub_payload(order_id, _provider_body(order_id, amount, status="settlement"))
+		frappe.db.commit()
 
 		get_response = self._get("ury.ury.api.qris.get_payment_state", {"invoice": invoice.name})
 		self.assertEqual(get_response.status_code, 200, get_response.text)
@@ -461,6 +469,7 @@ class TestAuditR6Http(FrappeTestCase):
 		self.assertEqual(charge_response.status_code, 200, charge_response.text)
 		order_id = charge_response.json()["message"]["order_id"]
 		set_qris_stub_payload(order_id, {"force_transient": 1})
+		frappe.db.commit()
 		refresh = self._post("ury.ury.api.qris.refresh_payment_state", {"invoice": invoice.name})
 		self.assertEqual(refresh.status_code, 200, refresh.text)
 		self.assertFalse(refresh.json()["message"]["lookup_ok"])

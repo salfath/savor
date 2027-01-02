@@ -135,6 +135,8 @@ jobs:
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5_integration
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6
+          bench --site ci.savor.test set-config savor_qris_stub 1
+          bench --site ci.savor.test set-config savor_disposable_test 1
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
           bench --site ci.savor.test set-config savor_qris_stub 1
           bench --site ci.savor.test set-config ignore_csrf 1
