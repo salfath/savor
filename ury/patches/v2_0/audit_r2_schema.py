@@ -1,0 +1,33 @@
+import frappe
+
+
+def execute():
+	frappe.reload_doc("ury", "doctype", "ury_qris_payment")
+	frappe.reload_doc("ury", "doctype", "ury_pending_kitchen_ticket")
+	if frappe.db.table_exists("URY QRIS Payment"):
+		frappe.db.sql("update `tabURY QRIS Payment` set transaction_id=NULL where transaction_id=''")
+		duplicates = frappe.db.sql(
+			"""
+			select transaction_id, count(*) as total
+			from `tabURY QRIS Payment`
+			where transaction_id is not null
+			group by transaction_id
+			having count(*) > 1
+			""",
+			as_dict=True,
+		)
+		if duplicates:
+			frappe.throw("Tidak dapat membuat indeks unik transaction_id karena masih ada duplikat.")
+		indexes = frappe.db.sql(
+			"show index from `tabURY QRIS Payment` where Column_name='transaction_id'",
+			as_dict=True,
+		)
+		unique = any(row.get("Non_unique") is not None and int(row.get("Non_unique")) == 0 for row in indexes)
+		if not unique:
+			if indexes:
+				index_name = indexes[0].get("Key_name")
+				if index_name and index_name != "PRIMARY":
+					frappe.db.sql(f"alter table `tabURY QRIS Payment` drop index `{index_name}`")
+			frappe.db.sql(
+				"alter table `tabURY QRIS Payment` add unique index uniq_qris_transaction_id (transaction_id)"
+			)

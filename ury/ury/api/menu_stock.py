@@ -14,7 +14,17 @@ def _warehouse_for_profile(pos_profile):
 def _bin_qty(item_code, warehouse):
 	if not item_code or not warehouse:
 		return 0
-	return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+	if not isinstance(warehouse, str):
+		return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+	rows = frappe.db.sql(
+		"""
+		select actual_qty from `tabBin`
+		where item_code=%s and warehouse=%s
+		for update
+		""",
+		(item_code, warehouse),
+	)
+	return flt(rows[0][0]) if rows else 0
 
 
 def _default_bom(item_code):
@@ -92,6 +102,15 @@ def describe_item_stock(item_code, warehouse, reserved=None):
 	}
 
 
+def _line_stock_qty(item):
+	stock_qty = item.get("stock_qty") if hasattr(item, "get") else getattr(item, "stock_qty", None)
+	if stock_qty not in (None, ""):
+		return flt(stock_qty)
+	qty = item.get("qty") if hasattr(item, "get") else getattr(item, "qty", 0)
+	factor = item.get("conversion_factor") if hasattr(item, "get") else getattr(item, "conversion_factor", 1)
+	return flt(qty) * flt(factor or 1)
+
+
 def _requested_qty_by_item(items):
 	qty_by_item = {}
 	name_by_item = {}
@@ -99,7 +118,7 @@ def _requested_qty_by_item(items):
 		code = item.get("item") or item.get("item_code")
 		if not code:
 			continue
-		qty_by_item[code] = qty_by_item.get(code, 0) + flt(item.get("qty"))
+		qty_by_item[code] = qty_by_item.get(code, 0) + _line_stock_qty(item)
 		name_by_item[code] = item.get("item_name") or code
 	return qty_by_item, name_by_item
 
@@ -115,6 +134,27 @@ def component_demand(qty_by_item):
 	return demand
 
 
+def lock_warehouse_stock(warehouse):
+	if not warehouse:
+		return None
+	lock_name = f"savor-stock-{warehouse}"
+	held = set(getattr(frappe.local, "savor_stock_locks", set()) or set())
+	if lock_name in held:
+		return lock_name
+	acquired = frappe.db.sql("select get_lock(%s, 10)", lock_name)
+	if not acquired or not acquired[0] or not acquired[0][0]:
+		frappe.throw(_("Stok sedang diperiksa transaksi lain. Coba lagi."))
+	return lock_name
+
+
+def unlock_warehouse_stock(lock_name):
+	if lock_name:
+		frappe.db.sql("select release_lock(%s)", lock_name)
+		held = set(getattr(frappe.local, "savor_stock_locks", set()) or set())
+		held.discard(lock_name)
+		frappe.local.savor_stock_locks = held
+
+
 def reserved_component_demand(warehouse, exclude_invoice=None):
 	"""Hold ingredients already claimed by other open draft invoices."""
 	if not warehouse:
@@ -124,16 +164,31 @@ def reserved_component_demand(warehouse, exclude_invoice=None):
 	if not profiles:
 		return {}
 
-	filters = {"docstatus": 0, "pos_profile": ["in", profiles]}
-	invoices = frappe.get_all("POS Invoice", filters=filters, pluck="name")
+	placeholders = ", ".join(["%s"] * len(profiles))
+	invoices = [
+		row[0]
+		for row in frappe.db.sql(
+			f"""
+			select name from `tabPOS Invoice`
+			where docstatus=0 and pos_profile in ({placeholders})
+			for update
+			""",
+			tuple(profiles),
+		)
+	]
 	reserved = {}
 	for name in invoices:
 		if exclude_invoice and name == exclude_invoice:
 			continue
-		rows = frappe.get_all(
-			"POS Invoice Item",
-			filters={"parent": name},
-			fields=["item_code", "qty"],
+		rows = frappe.db.sql(
+			"""
+			select item_code, qty, stock_qty, conversion_factor
+			from `tabPOS Invoice Item`
+			where parent=%s
+			for update
+			""",
+			name,
+			as_dict=True,
 		)
 		qty_by_item, _names = _requested_qty_by_item(rows)
 		for code, qty in component_demand(qty_by_item).items():
@@ -141,20 +196,39 @@ def reserved_component_demand(warehouse, exclude_invoice=None):
 	return reserved
 
 
+def combined_order_items(existing_items, added_items):
+	qty_by_item, names = _requested_qty_by_item(existing_items)
+	added_qty, added_names = _requested_qty_by_item(added_items)
+	for code, qty in added_qty.items():
+		qty_by_item[code] = qty_by_item.get(code, 0) + qty
+		names[code] = added_names.get(code) or names.get(code) or code
+	return [
+		{"item": code, "item_code": code, "item_name": names.get(code) or code, "qty": qty}
+		for code, qty in qty_by_item.items()
+	]
+
+
+def hold_warehouse_stock(warehouse):
+	"""Keep the warehouse lock until this request commits or rolls back."""
+	lock_name = lock_warehouse_stock(warehouse)
+	if not lock_name:
+		return None
+	held = set(getattr(frappe.local, "savor_stock_locks", set()) or set())
+	if lock_name not in held:
+		held.add(lock_name)
+		frappe.local.savor_stock_locks = held
+		frappe.db.after_commit.add(lambda name=lock_name: unlock_warehouse_stock(name))
+		frappe.db.after_rollback.add(lambda name=lock_name: unlock_warehouse_stock(name))
+	return lock_name
+
+
 def assert_menu_stock_available(items, pos_profile, previous_items=None, invoice=None):
-	"""Reject an order when shared ingredients cannot cover the requested quantity."""
+	"""Reject an order when the final invoice demand exceeds free shared stock."""
 	warehouse = _warehouse_for_profile(pos_profile)
+	hold_warehouse_stock(warehouse)
 	requested, names = _requested_qty_by_item(items)
-	previous, _previous_names = _requested_qty_by_item(previous_items)
 	reserved = reserved_component_demand(warehouse, exclude_invoice=invoice)
-
-	needed_by_item = {}
-	for item_code, qty in requested.items():
-		needed = qty - previous.get(item_code, 0)
-		if needed > 0:
-			needed_by_item[item_code] = needed
-
-	demand = component_demand(needed_by_item)
+	demand = component_demand(requested)
 	for code, needed in demand.items():
 		available = max(_bin_qty(code, warehouse) - flt(reserved.get(code)), 0)
 		if needed - available > 0.0001:
@@ -170,13 +244,16 @@ def get_menu_stock(pos_profile, items=None):
 	from ury.ury.api.access import STAFF_ROLES, require_roles
 
 	require_roles(STAFF_ROLES)
-	warehouse = _warehouse_for_profile(pos_profile)
-	if isinstance(pos_profile, str):
-		branch = frappe.db.get_value("POS Profile", pos_profile, "branch")
-		if branch:
-			from ury.ury.api.access import assert_branch_access
+	profile_name = pos_profile if isinstance(pos_profile, str) else getattr(pos_profile, "name", None) or (pos_profile.get("name") if isinstance(pos_profile, dict) else None)
+	if not profile_name:
+		frappe.throw(_("Pengaturan kasir wajib diisi"))
+	branch = frappe.db.get_value("POS Profile", profile_name, "branch")
+	if not branch:
+		frappe.throw(_("Pengaturan kasir belum terhubung ke cabang."))
+	from ury.ury.api.access import assert_branch_access
 
-			assert_branch_access(branch)
+	assert_branch_access(branch)
+	warehouse = _warehouse_for_profile(profile_name)
 	if isinstance(items, str):
 		items = frappe.parse_json(items)
 

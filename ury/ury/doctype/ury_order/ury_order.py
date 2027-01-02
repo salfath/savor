@@ -44,6 +44,29 @@ def merge_tables_batch(anchor_table, tables):
             _("Select at least one table to merge.")
         )
 
+    from ury.ury.api.payment_boundary import assert_cluster_mutable, cluster_invoice_names
+    from ury.ury.api.qris import lock_invoice_cluster
+
+    locked = []
+    for table_name in [anchor_table, *targets]:
+        invoice_name = frappe.db.get_value(
+            "POS Invoice",
+            {"restaurant_table": table_name, "docstatus": 0},
+            "name",
+        )
+        if invoice_name:
+            locked.extend(cluster_invoice_names(frappe.get_doc("POS Invoice", invoice_name)))
+    lock_invoice_cluster(locked)
+
+    for table_name in [anchor_table, *targets]:
+        invoice_name = frappe.db.get_value(
+            "POS Invoice",
+            {"restaurant_table": table_name, "docstatus": 0},
+            "name",
+        )
+        if invoice_name:
+            assert_cluster_mutable(frappe.get_doc("POS Invoice", invoice_name), _("menggabungkan tagihan"))
+
     room = frappe.db.get_value(
         "URY Table",
         anchor_table,
@@ -567,6 +590,13 @@ def split_bill(source_invoice, items_to_move, customer=None):
 
     if source.docstatus != 0:
         frappe.throw(_("Only draft invoices can be split."))
+
+    from ury.ury.api.payment_boundary import assert_cluster_mutable, cluster_invoice_names
+    from ury.ury.api.qris import lock_invoice_cluster
+
+    lock_invoice_cluster(cluster_invoice_names(source))
+    source.reload()
+    assert_cluster_mutable(source, _("memecah tagihan"))
 
     move_map = {
         row["name"]: float(row["qty"])
@@ -1619,9 +1649,9 @@ def sync_order(
             kot_execute(invoice.name, customer, table, items, past_item, comments)
 
         except Exception as e:
-            # If an exception occurs (e.g., "kot" app not found), it will be caught here without affect the code execution.
-            error_msg = f"KOT Creation Failes {str(e)}"            
-            frappe.log_error(error_msg, "KOT Error")
+            from ury.ury.api.bill_mode import persist_kitchen_failure
+
+            persist_kitchen_failure(invoice, e)
 
     # table status
     if invoice.invoice_printed == 0:
@@ -1965,6 +1995,10 @@ def cancel_order(invoice_id, reason):
                 frappe.PermissionError,
             )
 
+    from ury.ury.api.payment_boundary import assert_pos_invoice_cancel_safe
+
+    assert_pos_invoice_cancel_safe(pos_invoice)
+
     # Release the full merge cluster, not only the primary table and CSV partners.
     if pos_invoice.restaurant_table:
         release_merge_cluster_tables(pos_invoice.restaurant_table)
@@ -2053,13 +2087,29 @@ def _validate_additional_discount(additional_discount, pos_profile):
 
 # Method for URY POS
 @frappe.whitelist()
-def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, qris_static_confirmed=0, qris_reference=None):
+def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, qris_static_confirmed=0, qris_reference=None, expected_modified=None):
     additionalDiscount = _validate_additional_discount(additionalDiscount, pos_profile)
 
     order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
     invoice = get_order_invoice(table, invoice, order_type, "Payments")
     from ury.ury.api.access import assert_invoice_access
+    from ury.ury.api.payment_boundary import assert_invoice_profile_consistency
+
     assert_invoice_access(invoice.name)
+    assert_invoice_profile_consistency(invoice, pos_profile)
+    from ury.ury.api.qris import cluster_revision, lock_invoice_cluster
+    from ury.ury.api.payment_boundary import cluster_invoice_names
+
+    lock_invoice_cluster(cluster_invoice_names(invoice))
+    invoice.reload()
+    if not expected_modified:
+        frappe.throw(_("Revisi tagihan wajib dikirim sebelum menutup tagihan."))
+    current_revision = cluster_revision(invoice)
+    names = cluster_invoice_names(invoice) or [invoice.name]
+    if str(expected_modified) != current_revision and not (
+        len(names) == 1 and str(invoice.modified) == str(expected_modified)
+    ):
+        frappe.throw(_("Tagihan berubah. Muat ulang pembayaran sebelum menutup."))
 
     if table:
         restaurant = get_restaurant_and_menu_name(table)
@@ -2108,25 +2158,10 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
             qris_static_confirmed,
             qris_reference,
         )
-        
-        target.set("payments", [])
-        
-        for d in payments:
-            amt = float(d["amount"])
-            mode = d["mode_of_payment"]
-            reference_no = d.get("reference_no")
-            
-            if doc_req > 0:
-                give = min(amt, doc_req)
-                invoice.append("payments", dict(mode_of_payment=mode, amount=give, reference_no=reference_no))
-                amt -= give
-                doc_req -= give
-                
-            if target_req > 0 and amt > 0:
-                give = min(amt, target_req)
-                target.append("payments", dict(mode_of_payment=mode, amount=give, reference_no=reference_no))
-                amt -= give
-                target_req -= give
+        from ury.ury.api.payment_boundary import allocate_cluster_payments, assert_provider_ledger_consistency
+
+        allocate_cluster_payments(invoice, target, payments)
+        assert_provider_ledger_consistency([invoice.name, target.name], payments)
                 
         target.flags.ignore_payment_sync = True
         
@@ -2156,13 +2191,13 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
             )
 
     # invoice.owner = owner
+    invoice.flags.qris_static_confirmed = qris_static_confirmed
+    invoice.flags.qris_reference = qris_reference
     invoice.save()
     try:
         invoice.submit()
     except Exception as e:
         frappe.throw(f"Error while settling order: {e}")
-
-    fire_pending_kot_after_payment(invoice)
         
     # Free the table when no other open drafts remain on this table group
 

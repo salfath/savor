@@ -58,6 +58,7 @@ class TestQrisIntegrity(unittest.TestCase):
 		updated, applied = _apply_provider_update(
 			doc,
 			{
+				"order_id": "SVR-1",
 				"payment_type": "qris",
 				"gross_amount": "9000.00",
 				"status_code": "200",
@@ -77,9 +78,11 @@ class TestQrisIntegrity(unittest.TestCase):
 		doc.amount = 15000
 		doc.status = "Settlement"
 		doc.transaction_id = "trx-1"
+		doc.lookup_health = "ok"
 		_updated, applied = _apply_provider_update(
 			doc,
 			{
+				"order_id": "SVR-1",
 				"payment_type": "qris",
 				"gross_amount": "15000.00",
 				"status_code": "200",
@@ -101,10 +104,12 @@ class TestQrisIntegrity(unittest.TestCase):
 		updated, applied = _apply_provider_update(
 			doc,
 			{
+				"order_id": "SVR-1",
 				"payment_type": "qris",
 				"gross_amount": "15000.00",
 				"status_code": "201",
 				"transaction_status": "pending",
+				"transaction_id": "trx-1",
 			},
 		)
 		self.assertFalse(applied)
@@ -121,6 +126,7 @@ class TestQrisIntegrity(unittest.TestCase):
 		updated, applied = _apply_provider_update(
 			doc,
 			{
+				"order_id": "SVR-1",
 				"payment_type": "qris",
 				"gross_amount": "15000.00",
 				"status_code": "200",

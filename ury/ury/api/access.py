@@ -14,9 +14,11 @@ def _roles():
 	return set(frappe.get_roles())
 
 
-def is_central_user():
-	user = frappe.session.user
-	return user == "Administrator" or bool(CENTRAL_ROLES.intersection(_roles()))
+def is_central_user(user=None):
+	user = user or frappe.session.user
+	if user == "Administrator":
+		return True
+	return bool(CENTRAL_ROLES.intersection(frappe.get_roles(user)))
 
 
 def require_login():
@@ -32,8 +34,9 @@ def require_roles(allowed, message=None):
 		frappe.throw(message or _("Not permitted"), frappe.PermissionError)
 
 
-def user_branches():
-	if is_central_user():
+def user_branches(user=None):
+	user = user or frappe.session.user
+	if is_central_user(user):
 		return frappe.get_all("Branch", pluck="name")
 	rows = frappe.db.sql(
 		"""
@@ -42,7 +45,7 @@ def user_branches():
 		INNER JOIN `tabBranch` AS b ON a.parent = b.name
 		WHERE a.user = %s
 		""",
-		frappe.session.user,
+		user,
 		as_dict=True,
 	)
 	return [row.branch for row in rows if row and row.get("branch")]

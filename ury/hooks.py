@@ -157,13 +157,15 @@ before_uninstall = "ury.uninstall.uninstall"
 # -----------
 # Permissions evaluated in scripted ways
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+permission_query_conditions = {
+	"POS Invoice": "ury.ury.api.permissions.pos_invoice_query",
+	"URY QRIS Payment": "ury.ury.api.permissions.qris_payment_query",
+}
+
+has_permission = {
+	"POS Invoice": "ury.ury.api.permissions.pos_invoice_has_permission",
+	"URY QRIS Payment": "ury.ury.api.permissions.qris_payment_has_permission",
+}
 
 # DocType Class
 # ---------------
@@ -185,6 +187,7 @@ doc_events = {
         "before_submit": "ury.ury.hooks.ury_pos_invoice.before_submit",
         "on_submit": "ury.ury.hooks.ury_pos_invoice.on_submit",
         "on_update": "ury.ury.hooks.ury_pos_invoice.on_update",
+        "before_cancel": "ury.ury.hooks.ury_pos_invoice.before_cancel",
         "on_cancel": "ury.ury.hooks.ury_pos_invoice.on_trash",
         "on_trash": "ury.ury.hooks.ury_pos_invoice.on_trash",
     },

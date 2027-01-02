@@ -1,0 +1,10 @@
+{
+  "appId": "id.web.gcg.savor",
+  "appName": "Savor",
+  "webDir": "www",
+  "server": {
+    "url": "https://savor.gcg.web.id/kerja",
+    "cleartext": false,
+    "androidScheme": "https"
+  }
+}

@@ -59,23 +59,28 @@ def savor_charges_enabled(settings):
 	return flt(settings.get("service_charge_percent")) > 0 or flt(settings.get("pbjt_percent")) > 0
 
 
-def _fallback_tax_account(company):
-	if not company:
-		return None
-	return frappe.db.get_value(
-		"Account",
-		{"company": company, "account_type": "Tax", "is_group": 0},
-		"name",
-	)
-
-
 def _charge_account(settings, fieldname):
 	account = settings.get(fieldname)
-	if account:
-		return account
-	account = _fallback_tax_account(settings.get("company"))
 	if not account:
 		frappe.throw(_("Akun pajak resto belum diatur. Isi akun service atau PBJT di pengaturan cabang."))
+	row = frappe.db.get_value("Account", account, ["company", "is_group", "root_type", "account_type"], as_dict=True)
+	if not row:
+		frappe.throw(_("Akun pajak resto tidak ditemukan."))
+	if int(row.is_group or 0):
+		frappe.throw(_("Akun pajak resto tidak boleh berupa akun grup."))
+	if fieldname == "pbjt_account":
+		if row.root_type != "Liability":
+			frappe.throw(_("Akun PBJT harus berupa akun kewajiban."))
+		if row.account_type and row.account_type not in {"Tax", "Chargeable"}:
+			frappe.throw(_("Akun PBJT harus bertipe pajak."))
+	elif fieldname == "service_charge_account":
+		if row.root_type not in {"Liability", "Income"}:
+			frappe.throw(_("Akun service charge harus kewajiban atau pendapatan."))
+	elif row.root_type and row.root_type not in {"Liability", "Income", "Expense"}:
+		frappe.throw(_("Akun pajak resto harus liability, income, atau expense."))
+	company = settings.get("company")
+	if company and row.company and row.company != company:
+		frappe.throw(_("Akun pajak resto harus milik perusahaan cabang yang sama."))
 	return account
 
 
@@ -123,15 +128,15 @@ def apply_restaurant_charges(doc):
 		)
 
 	if pbjt_percent:
-		doc.append(
-			"taxes",
-			{
-				"charge_type": "On Previous Row Total" if service_percent else "On Net Total",
-				"account_head": _charge_account(settings, "pbjt_account"),
-				"description": PBJT_DESCRIPTION,
-				"rate": pbjt_percent,
-			},
-		)
+		row = {
+			"charge_type": "On Previous Row Total" if service_percent else "On Net Total",
+			"account_head": _charge_account(settings, "pbjt_account"),
+			"description": PBJT_DESCRIPTION,
+			"rate": pbjt_percent,
+		}
+		if service_percent:
+			row["row_id"] = 1
+		doc.append("taxes", row)
 
 
 def _tax_row_kind(row):
@@ -193,12 +198,16 @@ def get_bill_preview(invoice, additional_discount=None):
 	assert_invoice_access(invoice)
 
 	doc = frappe.get_doc("POS Invoice", invoice)
-	if additional_discount not in (None, ""):
-		doc.additional_discount_percentage = flt(additional_discount)
+	from ury.ury.api.payment_boundary import cluster_payable_total
+	from ury.ury.api.qris import cluster_revision
+	from ury.ury.doctype.ury_order.ury_order import _validate_additional_discount
+
+	doc.additional_discount_percentage = _validate_additional_discount(additional_discount, doc.pos_profile)
 	apply_restaurant_charges(doc)
 	doc.calculate_taxes_and_totals()
 	breakdown = charge_breakdown(doc)
 	discount_amount = flt(doc.discount_amount)
+	payable = cluster_payable_total(doc)
 	return {
 		"net_total": flt(doc.net_total),
 		"discount_amount": discount_amount,
@@ -209,4 +218,6 @@ def get_bill_preview(invoice, additional_discount=None):
 		"tax_label": breakdown["tax_label"],
 		"grand_total": flt(doc.grand_total),
 		"rounded_total": flt(doc.rounded_total or doc.grand_total),
+		"payable": payable,
+		"modified": cluster_revision(doc),
 	}

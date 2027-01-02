@@ -27,7 +27,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Pending\nDone\nFailed"
+   "options": "Pending\nClaiming\nDone\nFailed"
   },
   {
    "default": "0",

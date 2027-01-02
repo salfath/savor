@@ -19,7 +19,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "20.19.4"
           cache: yarn
 
       - name: Install workspace dependencies
@@ -33,30 +33,159 @@ jobs:
           yarn workspace @ury/ui typecheck
           yarn workspace self-order typecheck
 
-      - name: POS unit tests
+      - name: Lint
         run: |
-          for test in pos/src/lib/*.test.ts; do
-            ./node_modules/.bin/esbuild "$test" --bundle --platform=node --outfile="/tmp/$(basename "$test" .ts).js"
-            node "/tmp/$(basename "$test" .ts).js"
-          done
+          yarn workspace self-order lint
+          yarn workspace pos exec eslint src/components/PaymentDialog.tsx src/lib/payment-qris.ts src/lib/payment-qris.test.ts
 
-      - name: Build Mosaic
+      - name: Frontend unit tests
         run: |
-          cd mosaic
-          yarn install --frozen-lockfile
-          yarn build
+          run_ts_test() {
+            ./node_modules/.bin/esbuild "$1" --bundle --platform=node --outfile="/tmp/$(basename "$1" .ts).js"
+            node "/tmp/$(basename "$1" .ts).js"
+          }
+          for test in pos/src/lib/*.test.ts; do
+            run_ts_test "$test"
+          done
+          run_ts_test packages/core/src/frappe/roles.test.ts
+          run_ts_test self-order/src/lib/qr.test.ts
 
       - name: Build workspace apps
         run: yarn build
 
-  python-unit:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.19.4"
+          cache: yarn
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server mariadb-client libmariadb-dev pkg-config
+
+      - name: Allow MariaDB client without TLS
+        run: |
+          printf '[client]\nssl=0\nskip-ssl\n' > ~/.my.cnf
+
+      - name: Start Redis
+        run: |
+          redis-server --port 13000 --daemonize yes
+          redis-server --port 11000 --daemonize yes
+          redis-server --port 12000 --daemonize yes
+          redis-cli -p 13000 ping
+          redis-cli -p 11000 ping
+          redis-cli -p 12000 ping
+
+      - name: Install Frappe bench
+        run: |
+          pip install frappe-bench
+          bench init --frappe-branch version-15 --skip-redis-config-generation --python "$(which python)" frappe-bench
+          cd frappe-bench
+          bench set-config -g db_host 127.0.0.1
+          bench set-config -g redis_cache redis://127.0.0.1:13000
+          bench set-config -g redis_queue redis://127.0.0.1:11000
+          bench set-config -g redis_socketio redis://127.0.0.1:12000
+          bench get-app --branch version-15 erpnext
+          bench get-app ury "$GITHUB_WORKSPACE"
+          bench new-site ci.savor.test --db-root-password root --admin-password admin --mariadb-user-host-login-scope='%'
+          bench --site ci.savor.test install-app erpnext
+          bench --site ci.savor.test install-app ury
+          bench --site ci.savor.test migrate
+          bench --site ci.savor.test migrate
+
+      - name: Backend tests
+        working-directory: frappe-bench
+        run: |
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r1
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r2
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r2_integration
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_menu_stock
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_bill_mode
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_bill_charges
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_dashboard
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_ury_dashboard
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_self_ordering
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4_integration
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r5_integration
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r7
+          bench --site ci.savor.test set-config savor_qris_stub 1
+          bench --site ci.savor.test set-config savor_disposable_test 1
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
+          bench --site ci.savor.test set-config savor_qris_stub 1
+          bench --site ci.savor.test set-config ignore_csrf 1
+          echo "127.0.0.1 ci.savor.test" | sudo tee -a /etc/hosts
+          bench serve --port 8000 --noreload > /tmp/bench-serve.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf -H "Host: ci.savor.test" http://127.0.0.1:8000/api/method/ping >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf -H "Host: ci.savor.test" http://127.0.0.1:8000/api/method/ping
+          SAVOR_HTTP_BASE=http://127.0.0.1:8000 SAVOR_HTTP_HOST=ci.savor.test \
+            bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r6_integration
+          SAVOR_HTTP_BASE=http://127.0.0.1:8000 SAVOR_HTTP_HOST=ci.savor.test \
+            bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r7_integration
+
+  android:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Note
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.19.4"
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Prepare Android SDK
         run: |
-          echo "Tes Python Savor membutuhkan bench Frappe. Job ini menjaga gerbang CI;"
-          echo "jalankan unittest di bench yang sama sebelum merilis kandidat."
-          python3 -m py_compile ury/ury/api/qris.py ury/ury/api/access.py ury/ury/api/bill_mode.py ury/ury/api/menu_stock.py ury/ury/api/bill_charges.py
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon

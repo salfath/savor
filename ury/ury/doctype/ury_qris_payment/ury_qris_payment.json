@@ -12,6 +12,10 @@
   "channel",
   "column_break_main",
   "transaction_id",
+  "refunded_amount",
+  "net_amount",
+  "claim_owner",
+  "lookup_health",
   "reference_no",
   "qr_url",
   "qr_string"
@@ -46,7 +50,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Pending\nSettlement\nExpire\nCancel\nDeny"
+   "options": "Initiated\nUnknown\nPending\nSettlement\nPartialRefund\nChargeback\nExpire\nCancel\nDeny\nReconciled"
   },
   {
    "default": "Dynamic",
@@ -63,6 +67,30 @@
    "fieldname": "transaction_id",
    "fieldtype": "Data",
    "label": "Transaction ID"
+  },
+  {
+   "default": "0",
+   "fieldname": "refunded_amount",
+   "fieldtype": "Currency",
+   "label": "Refunded Amount"
+  },
+  {
+   "default": "0",
+   "fieldname": "net_amount",
+   "fieldtype": "Currency",
+   "label": "Net Amount"
+  },
+  {
+   "fieldname": "claim_owner",
+   "fieldtype": "Data",
+   "label": "Claim Owner"
+  },
+  {
+   "default": "ok",
+   "fieldname": "lookup_health",
+   "fieldtype": "Select",
+   "label": "Lookup Health",
+   "options": "ok\ntransient\nnot_found\ninvalid"
   },
   {
    "fieldname": "reference_no",

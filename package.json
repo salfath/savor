@@ -7,7 +7,7 @@
     "self-order"
   ],
   "scripts": {
-    "ury-mosaic-install": "cd mosaic && yarn install --check-files",
+    "ury-mosaic-install": "cd mosaic && yarn install --frozen-lockfile",
     "ury-mosaic-build": "cd mosaic && yarn build",
     "ury-posv2-install": "cd pos && yarn install --check-files",
     "ury-posv2-build": "cd pos && yarn build",

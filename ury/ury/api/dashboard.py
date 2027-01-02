@@ -210,28 +210,82 @@ def get_recent_transactions(branch=None, limit=10):
 		return []
 
 
+MODULE_RECORD_FIELDS = {
+	"URY Menu": ["name", "menu_name", "branch", "enabled"],
+	"URY Room": ["name", "branch", "room_name", "room_type", "kot_printing", "print_format", "block_takeaway"],
+	"URY Menu Course": ["name"],
+	"Branch": ["name"],
+	"Item": ["name", "item_name", "standard_rate", "image"],
+	"User": ["name", "email", "first_name", "last_name", "full_name", "user_type", "enabled"],
+	"URY Table": [
+		"name",
+		"no_of_seats",
+		"minimum_seating",
+		"restaurant",
+		"restaurant_room",
+		"branch",
+		"table_shape",
+		"is_take_away",
+		"occupied",
+	],
+	"Item Group": ["name", "item_group_name"],
+	"URY Production Unit": ["name", "production", "branch"],
+}
+UNSCOPED_CATALOG = {"Item", "Item Group", "URY Menu Course"}
+
+
 @frappe.whitelist()
 def get_module_records(doctype, branch=None):
-	from ury.ury.api.access import MANAGER_ROLES, require_roles
+	from ury.ury.api.access import MANAGER_ROLES, is_central_user, require_roles, user_branches
 
 	require_roles(MANAGER_ROLES)
-	branch = _normalize_branch(branch)
+	if doctype not in MODULE_RECORD_FIELDS:
+		frappe.throw(_("Jenis data ini tidak boleh dibuka dari dasbor."), frappe.PermissionError)
 	if not frappe.db.exists("DocType", doctype):
 		return []
 
+	branch = _normalize_branch(branch)
+	fields = MODULE_RECORD_FIELDS[doctype]
 	filters = {}
-	if branch:
-		meta = frappe.get_meta(doctype)
-		if meta.has_field("branch"):
-			filters["branch"] = branch
-		elif meta.has_field("custom_branch"):
-			filters["custom_branch"] = branch
 
-	try:
-		records = frappe.get_all(doctype, filters=filters, fields=["*"])
-		if doctype == "User":
-			for r in records:
-				r["roles"] = frappe.get_all("Has Role", filters={"parent": r.name}, fields=["role"])
-		return records
-	except Exception:
-		return []
+	if doctype == "User":
+		allowed_branches = [branch] if branch else user_branches()
+		if not is_central_user() and not allowed_branches:
+			frappe.throw(_("Akun ini belum terhubung ke cabang."), frappe.PermissionError)
+		if not (is_central_user() and not branch):
+			user_names = frappe.db.sql(
+				"""
+				select distinct a.user
+				from `tabURY User` a
+				inner join `tabBranch` b on a.parent = b.name
+				where b.branch in %(branches)s
+				""",
+				{"branches": allowed_branches or [""]},
+			)
+			names = [row[0] for row in user_names if row and row[0]]
+			if not is_central_user():
+				filters["name"] = ["in", names or [""]]
+	elif doctype == "Branch":
+		if branch:
+			filters["name"] = branch
+		elif not is_central_user():
+			filters["name"] = ["in", user_branches() or [""]]
+	elif doctype in UNSCOPED_CATALOG:
+		pass
+	else:
+		if not branch and not is_central_user():
+			frappe.throw(_("Data ini harus dibatasi per cabang."), frappe.PermissionError)
+		if branch:
+			meta = frappe.get_meta(doctype)
+			if meta.has_field("branch"):
+				filters["branch"] = branch
+			elif meta.has_field("custom_branch"):
+				filters["custom_branch"] = branch
+			else:
+				frappe.throw(_("Data ini tidak dapat dibatasi per cabang."), frappe.PermissionError)
+
+	records = frappe.get_all(doctype, filters=filters, fields=fields)
+	if doctype == "User":
+		for record in records:
+			record["roles"] = frappe.get_all("Has Role", filters={"parent": record.name}, fields=["role"])
+	return records

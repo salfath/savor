@@ -45,9 +45,9 @@ class TestPendingKitchenTicket(unittest.TestCase):
 		mock_upsert.assert_called_once()
 		self.assertEqual(mock_upsert.call_args.args[0], "INV-1")
 
-	@patch("ury.ury.api.bill_mode._invoice_has_kot", return_value=True)
+	@patch("ury.ury.api.bill_mode.invoice_kitchen_complete", return_value=True)
 	@patch("ury.ury.api.bill_mode._upsert_pending_ticket")
-	def test_existing_kot_is_not_created_twice(self, mock_upsert, _has_kot):
+	def test_existing_kot_is_not_created_twice(self, mock_upsert, _complete):
 		from ury.ury.api.bill_mode import create_paid_invoice_kot
 
 		invoice = MagicMock()
@@ -56,9 +56,10 @@ class TestPendingKitchenTicket(unittest.TestCase):
 		self.assertTrue(create_paid_invoice_kot(invoice))
 		mock_upsert.assert_called_with("INV-1", done=True)
 
+	@patch("ury.ury.api.bill_mode._claim_pending_ticket", return_value=True)
 	@patch("ury.ury.api.bill_mode.frappe")
-	@patch("ury.ury.api.bill_mode.create_paid_invoice_kot")
-	def test_retry_recovers_pending_ticket(self, mock_create, mock_frappe):
+	@patch("ury.ury.api.bill_mode.create_missing_production_kots")
+	def test_retry_recovers_pending_ticket(self, mock_create, mock_frappe, _claim):
 		mock_frappe.db.exists.side_effect = lambda doctype, name=None: True
 		mock_frappe.get_all.return_value = [frappe._dict({"name": "PKT-1", "invoice": "INV-1", "attempts": 1})]
 		invoice = MagicMock()
@@ -67,3 +68,19 @@ class TestPendingKitchenTicket(unittest.TestCase):
 		mock_frappe.get_doc.return_value = invoice
 		retry_pending_kitchen_tickets()
 		mock_create.assert_called_once_with(invoice)
+
+	@patch("ury.ury.api.bill_mode.invoice_kitchen_complete", side_effect=[False, False])
+	@patch("ury.ury.api.bill_mode._upsert_pending_ticket")
+	def test_one_production_kot_is_not_complete(self, mock_upsert, _complete):
+		from ury.ury.api.bill_mode import create_missing_production_kots
+
+		invoice = MagicMock()
+		invoice.name = "INV-1"
+		invoice.customer = "Tamu"
+		invoice.restaurant_table = "T1"
+		invoice.items = [MagicMock(item_code="NASI", item_name="Nasi", qty=1, comment="")]
+		invoice.get.return_value = None
+		with patch("ury.ury.api.ury_kot_generate.kot_execute"):
+			with self.assertRaises(frappe.ValidationError):
+				create_missing_production_kots(invoice)
+		mock_upsert.assert_not_called()

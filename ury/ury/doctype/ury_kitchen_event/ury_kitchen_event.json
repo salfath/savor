@@ -1,0 +1,108 @@
+{
+ "actions": [],
+ "autoname": "KEV-.#####",
+ "creation": "2027-01-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "invoice",
+  "production",
+  "event_type",
+  "event_key",
+  "revision",
+  "payload",
+  "status",
+  "claim_owner",
+  "kot"
+ ],
+ "fields": [
+  {
+   "fieldname": "invoice",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "POS Invoice",
+   "options": "POS Invoice",
+   "reqd": 1
+  },
+  {
+   "fieldname": "production",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Production Unit",
+   "options": "URY Production Unit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "event_type",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Event Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "event_key",
+   "fieldtype": "Data",
+   "label": "Event Key",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "revision",
+   "fieldtype": "Data",
+   "label": "Invoice Revision"
+  },
+  {
+   "fieldname": "payload",
+   "fieldtype": "Long Text",
+   "label": "Immutable Delta"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Pending\nClaiming\nDone\nFailed"
+  },
+  {
+   "fieldname": "claim_owner",
+   "fieldtype": "Data",
+   "label": "Claim Owner"
+  },
+  {
+   "fieldname": "kot",
+   "fieldtype": "Link",
+   "label": "KOT",
+   "options": "URY KOT"
+  }
+ ],
+ "links": [],
+ "modified": "2027-01-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "URY",
+ "name": "URY Kitchen Event",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "URY Admin"
+  },
+  {
+   "read": 1,
+   "role": "URY Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}

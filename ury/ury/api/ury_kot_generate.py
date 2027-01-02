@@ -1,7 +1,251 @@
+import hashlib
 import json
 
 import frappe
+from frappe.utils import flt
 from ury.ury_pos.api import getBranch
+
+EVENT_MARK_PREFIX = "[savor-event:"
+
+
+def _kot_comments(comments, event_key, revision=None, signature=None):
+	base = comments or ""
+	parts = [base] if base else []
+	if event_key:
+		parts.append(f"{EVENT_MARK_PREFIX}{event_key}]")
+	if revision and signature:
+		parts.append(f"[savor-rev:{revision}:{signature}]")
+	return "\n".join(parts).strip()
+
+
+def invoice_item_signature(invoice_id):
+	rows = frappe.get_all(
+		"POS Invoice Item",
+		filters={"parent": invoice_id},
+		fields=["item_code", "qty"],
+		order_by="item_code",
+	)
+	qty_by_item = {}
+	for row in rows:
+		qty_by_item[row.item_code] = qty_by_item.get(row.item_code, 0) + flt(row.qty)
+	raw = "|".join(f"{code}:{qty_by_item[code]}" for code in sorted(qty_by_item))
+	return hashlib.sha1(f"{invoice_id}|{raw}".encode("utf-8")).hexdigest()[:20]
+
+
+def invoice_kitchen_revision(invoice_id):
+	return resolve_kitchen_revision(invoice_id)
+
+
+def _payload_signature(payload):
+	if not payload:
+		return None
+	try:
+		data = json.loads(payload)
+	except (TypeError, ValueError):
+		return None
+	if isinstance(data, dict):
+		return data.get("signature")
+	return None
+
+
+def _revision_from_kot_comments(invoice_id, signature):
+	latest = 0
+	latest_signature = None
+	rows = frappe.get_all(
+		"URY KOT",
+		filters={"invoice": invoice_id, "docstatus": 1},
+		fields=["comments", "creation"],
+		order_by="creation asc",
+	)
+	for row in rows:
+		blob = row.comments or ""
+		marker = "[savor-rev:"
+		if marker not in blob:
+			continue
+		try:
+			token = blob.split(marker, 1)[1].split("]", 1)[0]
+			rev_text, stored_signature = token.split(":", 1)
+			rev = int(rev_text)
+		except (TypeError, ValueError, IndexError):
+			continue
+		if rev >= latest:
+			latest = rev
+			latest_signature = stored_signature
+	if latest and latest_signature == signature:
+		return str(latest)
+	if latest:
+		return str(latest + 1)
+	return "1"
+
+
+def resolve_kitchen_revision(invoice_id):
+	signature = invoice_item_signature(invoice_id)
+	if not frappe.db.table_exists("URY Kitchen Event"):
+		return _revision_from_kot_comments(invoice_id, signature)
+	fields = ["payload", "status"]
+	if frappe.db.has_column("URY Kitchen Event", "revision"):
+		fields.append("revision")
+	rows = frappe.get_all(
+		"URY Kitchen Event",
+		filters={"invoice": invoice_id},
+		fields=fields,
+		order_by="creation asc",
+	)
+	latest = 0
+	latest_signature = None
+	has_revision = frappe.db.has_column("URY Kitchen Event", "revision")
+	sequence = 0
+	for row in rows:
+		payload_signature = _payload_signature(row.payload)
+		if has_revision:
+			try:
+				rev = int(row.get("revision") or 0)
+			except (TypeError, ValueError):
+				rev = 0
+			if rev >= latest:
+				latest = rev
+				latest_signature = payload_signature or latest_signature
+		elif payload_signature and payload_signature != latest_signature:
+			sequence += 1
+			latest = sequence
+			latest_signature = payload_signature
+	if latest and latest_signature == signature:
+		return str(latest)
+	if latest:
+		return str(latest + 1)
+	return "1"
+
+
+def kitchen_event_key(invoice_id, production, kot_type, items, revision=None):
+	revision = revision or resolve_kitchen_revision(invoice_id)
+	return hashlib.sha1(
+		f"{invoice_id}|{revision}|{production}|{kot_type}".encode("utf-8")
+	).hexdigest()
+
+
+def existing_kitchen_event_kot(invoice_id, production, event_key):
+	if not event_key:
+		return None
+	if frappe.db.table_exists("URY Kitchen Event"):
+		done = frappe.db.get_value(
+			"URY Kitchen Event",
+			{"event_key": event_key, "status": "Done"},
+			"kot",
+		)
+		if done:
+			return done
+	mark = f"{EVENT_MARK_PREFIX}{event_key}]"
+	rows = frappe.get_all(
+		"URY KOT",
+		filters={"invoice": invoice_id, "production": production, "docstatus": 1},
+		fields=["name", "comments", "original_kot"],
+	)
+	for row in rows:
+		blob = f"{row.comments or ''} {row.original_kot or ''}"
+		if mark in blob:
+			return row.name
+	return None
+
+
+def stored_event_type(invoice_id, production, revision, default_type):
+	if not frappe.db.table_exists("URY Kitchen Event"):
+		return default_type
+	filters = {"invoice": invoice_id, "production": production}
+	if frappe.db.has_column("URY Kitchen Event", "revision"):
+		filters["revision"] = str(revision)
+	rows = frappe.get_all("URY Kitchen Event", filters=filters, pluck="event_type")
+	if default_type in {"Partially cancelled", "Cancelled"}:
+		for event_type in rows:
+			if event_type in {"Partially cancelled", "Cancelled"}:
+				return event_type
+		return default_type
+	for event_type in rows:
+		if event_type in {"New Order", "Order Modified"}:
+			return event_type
+	return default_type
+
+
+def _claim_kitchen_event(invoice_id, production, kot_type, items, event_key, revision=None):
+	if not event_key or not frappe.db.table_exists("URY Kitchen Event"):
+		return True
+	existing = frappe.db.get_value(
+		"URY Kitchen Event",
+		{"event_key": event_key},
+		["name", "status", "kot", "claim_owner"],
+		as_dict=True,
+	)
+	if existing and existing.status == "Done":
+		return False
+	stale_before = frappe.utils.add_to_date(frappe.utils.now_datetime(), minutes=-5)
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Failed', modified=%s
+		where status='Claiming' and ifnull(modified, '2000-01-01') < %s
+		""",
+		(frappe.utils.now_datetime(), stale_before),
+	)
+	if not existing:
+		payload = {
+			"signature": invoice_item_signature(invoice_id),
+			"items": [{"item_code": item["item_code"], "qty": item["qty"]} for item in items],
+		}
+		doc_data = {
+			"doctype": "URY Kitchen Event",
+			"invoice": invoice_id,
+			"production": production,
+			"event_type": kot_type,
+			"event_key": event_key,
+			"payload": json.dumps(payload, sort_keys=True),
+			"status": "Pending",
+		}
+		if frappe.db.has_column("URY Kitchen Event", "revision"):
+			doc_data["revision"] = str(revision or resolve_kitchen_revision(invoice_id))
+		doc = frappe.get_doc(doc_data)
+		doc.insert(ignore_permissions=True)
+		existing = frappe._dict(name=doc.name, status="Pending")
+	owner = frappe.generate_hash(length=10)
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Claiming', claim_owner=%s, modified=%s
+		where name=%s and status in ('Pending', 'Failed')
+		""",
+		(owner, frappe.utils.now_datetime(), existing.name),
+	)
+	claimed = frappe.db.get_value(
+		"URY Kitchen Event",
+		existing.name,
+		["status", "claim_owner"],
+		as_dict=True,
+	)
+	return bool(claimed and claimed.status == "Claiming" and claimed.claim_owner == owner)
+
+
+def _mark_kitchen_event_done(invoice_id, production, event_key, kot_name):
+	if not event_key or not frappe.db.table_exists("URY Kitchen Event"):
+		return
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Done', kot=%s
+		where event_key=%s
+		""",
+		(kot_name, event_key),
+	)
+
+
+def _mark_kitchen_event_failed(event_key):
+	if not event_key or not frappe.db.table_exists("URY Kitchen Event"):
+		return
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Failed'
+		where event_key=%s and status='Claiming'
+		""",
+		event_key,
+	)
 
 
 # Load JSON data or return as is if it's already a Python dictionary
@@ -36,6 +280,8 @@ def create_kot_doc(
     pos_profile_id,
     kot_naming_series,
     production,
+    event_key=None,
+    revision=None,
 ):
     pos_invoice = frappe.get_doc("POS Invoice", invoice_id)
     order_number = pos_invoice.custom_ury_order_number
@@ -50,7 +296,7 @@ def create_kot_doc(
             "custom_merged_tables": pos_invoice.get("custom_merged_tables"),
             "customer_name": customer,
             "pos_profile": pos_profile_id,
-            "comments": comments,
+            "comments": _kot_comments(comments, event_key, revision or resolve_kitchen_revision(invoice_id), invoice_item_signature(invoice_id)),
             "type": kot_type,
             "naming_series": kot_naming_series,
             "production": production,
@@ -59,7 +305,9 @@ def create_kot_doc(
             "order_no":order_number
         }
     )
-    branch = getBranch()
+    branch = pos_invoice.branch or frappe.db.get_value("POS Profile", pos_profile_id, "branch")
+    if not branch:
+        frappe.throw("Invoice branch is required to create a kitchen ticket.")
     if restaurant_table:
         room = frappe.db.get_value("URY Table", restaurant_table, "restaurant_room")
         restaurant = frappe.db.get_value("URY Table", restaurant_table, "restaurant")
@@ -83,6 +331,7 @@ def create_kot_doc(
         )
     kot_doc.insert()
     kot_doc.submit()
+    _mark_kitchen_event_done(invoice_id, production, event_key, kot_doc.name)
     return kot_doc.name
 
 # Function to get all production item groups for a given branch
@@ -119,12 +368,14 @@ def process_items_for_kot(
     pos_profile_id,
     kot_naming_series,
     kot_type,
+    revision=None,
 ):
     kot_items = create_order_items(items)
     pos_profile = frappe.get_doc("POS Profile", pos_profile_id)
     productions = frappe.db.get_all(
         "URY Production Unit", filters={"branch": pos_profile.branch}, fields=["name"]
     )
+    revision = revision or resolve_kitchen_revision(invoice_id)
 
     created_kot_names = []
 
@@ -168,20 +419,42 @@ def process_items_for_kot(
                         "production": production.name,
                     },
                 )
-                if invoice_exist:
-                    kot_type = "Order Modified"
-
-                kot_name = create_kot_doc(
-                    invoice_id,
-                    customer,
-                    restaurant_table,
-                    production_items,
-                    kot_type,
-                    comments,
-                    pos_profile_id,
-                    kot_naming_series,
-                    production.name,
+                production_type = "Order Modified" if invoice_exist else "New Order"
+                production_type = stored_event_type(
+                    invoice_id, production.name, revision, production_type
                 )
+
+                event_key = kitchen_event_key(
+                    invoice_id, production.name, production_type, production_items, revision=revision
+                )
+                existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+                if existing_event:
+                    created_kot_names.append(existing_event)
+                    continue
+                if not _claim_kitchen_event(
+                    invoice_id, production.name, production_type, production_items, event_key, revision=revision
+                ):
+                    existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+                    if existing_event:
+                        created_kot_names.append(existing_event)
+                    continue
+
+                try:
+                    kot_name = create_kot_doc(
+                        invoice_id,
+                        customer,
+                        restaurant_table,
+                        production_items,
+                        production_type,
+                        comments,
+                        pos_profile_id,
+                        kot_naming_series,
+                        production.name,
+                        event_key=event_key,
+                    )
+                except Exception:
+                    _mark_kitchen_event_failed(event_key)
+                    raise
                 created_kot_names.append(kot_name)
     else:
         frappe.throw(
@@ -202,6 +475,7 @@ def process_items_for_cancel_kot(
     cancel_kot_naming_series,
     kot_type,
     invoiceItems,
+    revision=None,
 ):
 
     kot_items = create_order_items(items)
@@ -209,6 +483,7 @@ def process_items_for_cancel_kot(
     productions = frappe.db.get_all(
         "URY Production Unit", filters={"branch": pos_profile.branch}, fields=["name"]
     )
+    revision = revision or resolve_kitchen_revision(invoice_id)
 
     created_kot_names = []
 
@@ -225,18 +500,38 @@ def process_items_for_cancel_kot(
         ]
 
         if production_items:
-            kot_name = create_cancel_kot_doc(
-                invoice_id,
-                restaurant_table,
-                production_items,
-                kot_type,
-                customer,
-                comments,
-                pos_profile_id,
-                cancel_kot_naming_series,
-                invoiceItems,
-                production.name,
+            production_type = stored_event_type(invoice_id, production.name, revision, kot_type)
+            event_key = kitchen_event_key(
+                invoice_id, production.name, production_type, production_items, revision=revision
             )
+            existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+            if existing_event:
+                created_kot_names.append(existing_event)
+                continue
+            if not _claim_kitchen_event(
+                invoice_id, production.name, production_type, production_items, event_key, revision=revision
+            ):
+                existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+                if existing_event:
+                    created_kot_names.append(existing_event)
+                continue
+            try:
+                kot_name = create_cancel_kot_doc(
+                    invoice_id,
+                    restaurant_table,
+                    production_items,
+                    kot_type,
+                    customer,
+                    comments,
+                    pos_profile_id,
+                    cancel_kot_naming_series,
+                    invoiceItems,
+                    production.name,
+                    event_key=event_key,
+                )
+            except Exception:
+                _mark_kitchen_event_failed(event_key)
+                raise
             created_kot_names.append(kot_name)
 
     return created_kot_names
@@ -254,6 +549,8 @@ def create_cancel_kot_doc(
     cancel_kot_naming_series,
     invoiceItems,
     production,
+    event_key=None,
+    revision=None,
 ):
     pos_invoice = frappe.get_doc("POS Invoice", invoice_id)
     order_number = pos_invoice.custom_ury_order_number  
@@ -296,14 +593,16 @@ def create_cancel_kot_doc(
             "type": kot_type,
             "invoice": invoice_id,
             "pos_profile": pos_profile_id,
-            "comments": comments,
+            "comments": _kot_comments(comments, event_key, revision or resolve_kitchen_revision(invoice_id), invoice_item_signature(invoice_id)),
             "production": production,
             "is_aggregator":is_aggregator,
             "order_no":order_number
         }
     )
 
-    branch = getBranch()
+    branch = pos_invoice.branch or frappe.db.get_value("POS Profile", pos_profile_id, "branch")
+    if not branch:
+        frappe.throw("Invoice branch is required to create a kitchen ticket.")
     if restaurant_table:
         room = frappe.db.get_value("URY Table", restaurant_table, "restaurant_room")
         restaurant = frappe.db.get_value("URY Table", restaurant_table, "restaurant")
@@ -330,6 +629,7 @@ def create_cancel_kot_doc(
 
     kot_cancel_doc.insert()
     kot_cancel_doc.submit()
+    _mark_kitchen_event_done(invoice_id, production, event_key, kot_cancel_doc.name)
     return kot_cancel_doc.name
 
 
@@ -349,13 +649,13 @@ def kot_execute(
     if not frappe.has_permission("POS Invoice", "write", doc=pos_invoice):
         frappe.throw(_("Not permitted to execute KOT for this invoice"), frappe.PermissionError)
 
-    current_items = load_json(current_items)
-    previous_items = load_json(previous_items)
-    new_invoice_items_array = create_order_items(previous_items)
-    new_Order_items_array = create_order_items(current_items)
+    from ury.ury.api.bill_mode import invoice_requires_payment_before_kitchen
 
-    final_array = compare_two_array(new_Order_items_array, new_invoice_items_array)
-    removed_item = get_removed_items(new_invoice_items_array, new_Order_items_array)
+    if invoice_requires_payment_before_kitchen(pos_invoice) and int(pos_invoice.docstatus or 0) != 1:
+        frappe.throw(_("Tagihan Pay Now belum lunas. Tiket dapur ditahan sampai pembayaran."))
+
+    current_items = _canonical_invoice_items(pos_invoice, current_items)
+    revision = resolve_kitchen_revision(invoice_id)
 
     pos_profile_id = pos_invoice.pos_profile
     pos_profile = frappe.get_doc("POS Profile", pos_profile_id)
@@ -370,41 +670,177 @@ def kot_execute(
 
     from ury.ury.api.ury_waiter_print import print_combined_waiter_order_slip
 
-    positive_qty_items = [item for item in final_array if int(item["qty"]) > 0]
-    negative_qty_items = [item for item in final_array if int(item["qty"]) <= 0]
-    total_cancel_items = negative_qty_items + removed_item
     created_kot_names = []
+    productions = frappe.db.get_all(
+        "URY Production Unit",
+        filters={"branch": pos_profile.branch},
+        fields=["name"],
+    )
+    covered = _kot_net_by_production(invoice_id)
+    current_by_item = {
+        item["item_code"]: item for item in create_order_items(current_items)
+    }
 
-    if positive_qty_items:
-        created_kot_names.extend(
-            process_items_for_kot(
-                invoice_id,
-                customer,
-                restaurant_table,
-                positive_qty_items,
-                comments,
-                pos_profile_id,
-                kot_naming_series,
-                "New Order",
+    for production in productions:
+        groups = {
+            row.item_group
+            for row in frappe.get_all(
+                "URY Production Item Groups",
+                fields=["item_group"],
+                filters={"parent": production.name, "parenttype": "URY Production Unit"},
             )
-        )
-    if total_cancel_items:
-        created_kot_names.extend(
-            process_items_for_cancel_kot(
+        }
+        needed = {}
+        needed_rows = []
+        for code, item in current_by_item.items():
+            if frappe.db.get_value("Item", code, "item_group") in groups:
+                needed[code] = flt(item["qty"])
+                needed_rows.append(item)
+        sent = covered.get(production.name, {})
+        add_items = []
+        cancel_items = []
+        for code, qty in needed.items():
+            delta = qty - flt(sent.get(code))
+            row = dict(current_by_item[code])
+            if delta > 0:
+                row["qty"] = delta
+                add_items.append(row)
+            elif delta < 0:
+                row["qty"] = abs(delta)
+                cancel_items.append(row)
+        for code, qty in sent.items():
+            if code not in needed and flt(qty) > 0:
+                cancel_items.append(
+                    {
+                        "item_code": code,
+                        "item_name": code,
+                        "qty": abs(flt(qty)),
+                        "comments": "",
+                    }
+                )
+        previous_rows = [
+            {"item_code": code, "item_name": code, "qty": qty, "comments": ""}
+            for code, qty in sent.items()
+            if flt(qty) > 0
+        ]
+        if add_items:
+            production_type = stored_event_type(
                 invoice_id,
-                customer,
-                restaurant_table,
-                total_cancel_items,
-                comments,
-                pos_profile_id,
-                cancel_kot_naming_series,
-                "Partially cancelled",
-                new_invoice_items_array,
+                production.name,
+                revision,
+                "Order Modified" if sent else "New Order",
             )
-        )
+            event_key = kitchen_event_key(
+                invoice_id, production.name, production_type, add_items, revision=revision
+            )
+            existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+            if existing_event:
+                created_kot_names.append(existing_event)
+            elif _claim_kitchen_event(
+                invoice_id, production.name, production_type, add_items, event_key, revision=revision
+            ):
+                try:
+                    created_kot_names.append(
+                        create_kot_doc(
+                            invoice_id,
+                            customer,
+                            restaurant_table,
+                            add_items,
+                            production_type,
+                            comments,
+                            pos_profile_id,
+                            kot_naming_series,
+                            production.name,
+                            event_key=event_key,
+                            revision=revision,
+                        )
+                    )
+                except Exception:
+                    _mark_kitchen_event_failed(event_key)
+                    raise
+        if cancel_items:
+            production_type = stored_event_type(
+                invoice_id, production.name, revision, "Partially cancelled"
+            )
+            event_key = kitchen_event_key(
+                invoice_id, production.name, production_type, cancel_items, revision=revision
+            )
+            existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+            if existing_event:
+                created_kot_names.append(existing_event)
+            elif _claim_kitchen_event(
+                invoice_id, production.name, production_type, cancel_items, event_key, revision=revision
+            ):
+                try:
+                    created_kot_names.append(
+                        create_cancel_kot_doc(
+                            invoice_id,
+                            restaurant_table,
+                            cancel_items,
+                            production_type,
+                            customer,
+                            comments,
+                            pos_profile_id,
+                            cancel_kot_naming_series,
+                            previous_rows or needed_rows,
+                            production.name,
+                            event_key=event_key,
+                            revision=revision,
+                        )
+                    )
+                except Exception:
+                    _mark_kitchen_event_failed(event_key)
+                    raise
 
     if created_kot_names:
         print_combined_waiter_order_slip(invoice_id, created_kot_names, restaurant_table)
+
+
+def _canonical_invoice_items(pos_invoice, caller_items):
+	rows = list(getattr(pos_invoice, "items", None) or [])
+	if rows:
+		qty_by_item = {}
+		name_by_item = {}
+		comment_by_item = {}
+		for row in rows:
+			code = row.item_code
+			qty_by_item[code] = qty_by_item.get(code, 0) + flt(row.qty)
+			name_by_item[code] = row.item_name or code
+			comment_by_item[code] = getattr(row, "comment", None) or getattr(row, "comments", None) or ""
+		return [
+			{
+				"item": code,
+				"item_code": code,
+				"item_name": name_by_item[code],
+				"qty": qty_by_item[code],
+				"comments": comment_by_item[code],
+			}
+			for code in qty_by_item
+		]
+	return load_json(caller_items) or []
+
+
+def _kot_net_by_production(invoice_name):
+	covered = {}
+	kots = frappe.get_all(
+		"URY KOT",
+		filters={"invoice": invoice_name, "docstatus": 1},
+		fields=["name", "production", "type"],
+	)
+	for kot in kots:
+		rows = frappe.get_all(
+			"URY KOT Items",
+			filters={"parent": kot.name},
+			fields=["item", "quantity", "cancelled_qty"],
+		)
+		bucket = covered.setdefault(kot.production, {})
+		for row in rows:
+			if kot.type in {"Cancelled", "Partially cancelled"}:
+				qty = -abs(flt(row.cancelled_qty or row.quantity))
+			else:
+				qty = flt(row.quantity)
+			bucket[row.item] = bucket.get(row.item, 0) + qty
+	return covered
 
 
 # Compare two arrays and return the items that are different

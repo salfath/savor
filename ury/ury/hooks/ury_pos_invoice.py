@@ -17,12 +17,45 @@ def validate(doc, method):
     validate_price_list(doc, method)
     validate_table_reservation_lock(doc, method)
     apply_restaurant_charges(doc)
+    if doc.taxes:
+        doc.calculate_taxes_and_totals()
+    if not getattr(frappe.flags, "ury_bill_split", False) and doc.pos_profile and doc.items:
+        from ury.ury.api.menu_stock import assert_menu_stock_available
+
+        assert_menu_stock_available(
+            [
+                {
+                    "item": row.item_code,
+                    "item_code": row.item_code,
+                    "item_name": row.item_name,
+                    "qty": row.qty,
+                    "stock_qty": getattr(row, "stock_qty", None),
+                    "conversion_factor": getattr(row, "conversion_factor", 1),
+                }
+                for row in doc.items
+            ],
+            doc.pos_profile,
+            invoice=doc.name if not doc.is_new() else None,
+        )
 
 
 def before_submit(doc, method):
+    from ury.ury.api.payment_boundary import assert_pos_invoice_submit_payments
+
     calculate_and_set_times(doc, method)
     validate_invoice_print(doc, method)
+    assert_pos_invoice_submit_payments(
+        doc,
+        qris_static_confirmed=getattr(doc.flags, "qris_static_confirmed", 0),
+        qris_reference=getattr(doc.flags, "qris_reference", None),
+    )
     ro_reload_submit(doc, method)
+
+
+def before_cancel(doc, method):
+    from ury.ury.api.payment_boundary import assert_pos_invoice_cancel_safe
+
+    assert_pos_invoice_cancel_safe(doc)
 
 
 def on_trash(doc, method):
@@ -294,20 +327,22 @@ def sync_merged_invoice(doc):
         # sync invoice printed
         target.invoice_printed = doc.invoice_printed
 
-        # sync payment
-        if doc.paid_amount > 0 and not getattr(doc.flags, "ignore_payment_sync", False):
+        # Keep canonical mixed-tender allocation already written by make_invoice.
+        if doc.paid_amount > 0 and not getattr(doc.flags, "ignore_payment_sync", False) and not target.payments:
+            from ury.ury.api.payment_boundary import allocate_cluster_payments
 
-            target.set("payments", [])
-
-            for p in doc.payments:
-                target.append("payments", {
-                    "mode_of_payment": p.mode_of_payment,
-                    "amount": target.rounded_total,
-                    "base_amount": target.rounded_total,
-                    "account": getattr(p, "account", None)
-                })
-
-            target.paid_amount = target.rounded_total
+            allocate_cluster_payments(
+                doc,
+                target,
+                [
+                    {
+                        "mode_of_payment": p.mode_of_payment,
+                        "amount": p.amount,
+                        "reference_no": getattr(p, "reference_no", None),
+                    }
+                    for p in doc.payments
+                ],
+            )
 
         # sync submit/payment status
         if doc.docstatus == 1 and target.docstatus == 0:
@@ -336,6 +371,7 @@ def sync_merged_invoice(doc):
             frappe.get_traceback(),
             "Merged Invoice Sync Failed"
         )
+        raise
 
     finally:
         frappe.flags.in_bill_merge_sync = False
@@ -346,7 +382,10 @@ def on_update(doc, method):
 
 
 def on_submit(doc, method):
+    from ury.ury.api.bill_mode import fire_pending_kot_after_payment
+
     sync_merged_invoice(doc)
+    fire_pending_kot_after_payment(doc)
     release_merged_tables(doc)
 
 def release_merged_tables(doc):
