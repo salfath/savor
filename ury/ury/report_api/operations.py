@@ -24,18 +24,28 @@ def get_completed_work_orders(start_date, end_date):
 	from ury.ury.api.access import is_central_user, user_branches
 
 	params = {"start_date": start_date, "end_date": end_date}
-	company_filter = ""
+	warehouse_filter = ""
 	if not is_central_user():
-		companies = frappe.get_all(
+		branches = [branch for branch in user_branches() if branch]
+		if not branches:
+			frappe.throw("Akun ini belum terhubung ke cabang.", frappe.PermissionError)
+		warehouses = frappe.get_all(
 			"POS Profile",
-			filters={"branch": ["in", user_branches() or [""]]},
-			pluck="company",
+			filters={"branch": ["in", branches]},
+			pluck="warehouse",
 		)
-		companies = [company for company in companies if company]
-		if not companies:
-			frappe.throw("Tidak ada perusahaan cabang yang dapat dibuka.", frappe.PermissionError)
-		company_filter = "AND `company` IN %(companies)s"
-		params["companies"] = companies
+		warehouses = [warehouse for warehouse in warehouses if warehouse]
+		if not warehouses:
+			frappe.throw(
+				"Laporan Work Order hanya dapat dibuka admin pusat jika gudang cabang belum dipetakan.",
+				frappe.PermissionError,
+			)
+		warehouse_filter = (
+			"AND (`fg_warehouse` IN %(warehouses)s"
+			" OR `wip_warehouse` IN %(warehouses)s"
+			" OR `source_warehouse` IN %(warehouses)s)"
+		)
+		params["warehouses"] = warehouses
 
 	rows = frappe.db.sql(
 		f"""
@@ -51,7 +61,7 @@ def get_completed_work_orders(start_date, end_date):
 		WHERE `status` = "Completed"
 			AND `docstatus` = 1
 			AND COALESCE(`actual_end_date`, `planned_end_date`) BETWEEN %(start_date)s AND %(end_date)s
-			{company_filter}
+			{warehouse_filter}
 		ORDER BY COALESCE(`actual_end_date`, `planned_end_date`) DESC
 		""",
 		params,

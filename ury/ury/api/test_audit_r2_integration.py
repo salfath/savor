@@ -17,7 +17,9 @@ class TestAuditR2Integration(FrappeTestCase):
 			as_dict=True,
 		)
 		if not self.profile:
-			self.skipTest("POS Profile belum tersedia di situs uji")
+			from ury.ury.api.audit_r4_fixtures import ensure_audit_fixtures
+
+			self.profile = ensure_audit_fixtures().profile
 
 	def _memory_invoice(self, payments=None):
 		invoice = frappe.new_doc("POS Invoice")
@@ -53,15 +55,18 @@ class TestAuditR2Integration(FrappeTestCase):
 
 	def test_edit_qty_beyond_stock_is_rejected_when_tracked(self):
 		if not self.profile.warehouse:
-			self.skipTest("Gudang POS Profile belum diatur")
+			self.fail("Gudang POS Profile wajib diisi")
+		from ury.ury.api.audit_r4_fixtures import AUDIT_STOCK_ITEM, ensure_audit_fixtures
+
+		ensure_audit_fixtures()
 		stock_item = frappe.db.get_value(
 			"Item",
-			{"disabled": 0, "is_stock_item": 1},
+			AUDIT_STOCK_ITEM,
 			["name", "item_name"],
 			as_dict=True,
 		)
 		if not stock_item:
-			self.skipTest("Item stok belum tersedia")
+			self.fail("Item stok fixture wajib tersedia")
 		bin_qty = frappe.db.get_value(
 			"Bin",
 			{"item_code": stock_item.name, "warehouse": self.profile.warehouse},

@@ -92,6 +92,15 @@ def describe_item_stock(item_code, warehouse, reserved=None):
 	}
 
 
+def _line_stock_qty(item):
+	stock_qty = item.get("stock_qty") if hasattr(item, "get") else getattr(item, "stock_qty", None)
+	if stock_qty not in (None, ""):
+		return flt(stock_qty)
+	qty = item.get("qty") if hasattr(item, "get") else getattr(item, "qty", 0)
+	factor = item.get("conversion_factor") if hasattr(item, "get") else getattr(item, "conversion_factor", 1)
+	return flt(qty) * flt(factor or 1)
+
+
 def _requested_qty_by_item(items):
 	qty_by_item = {}
 	name_by_item = {}
@@ -99,7 +108,7 @@ def _requested_qty_by_item(items):
 		code = item.get("item") or item.get("item_code")
 		if not code:
 			continue
-		qty_by_item[code] = qty_by_item.get(code, 0) + flt(item.get("qty"))
+		qty_by_item[code] = qty_by_item.get(code, 0) + _line_stock_qty(item)
 		name_by_item[code] = item.get("item_name") or code
 	return qty_by_item, name_by_item
 
@@ -148,7 +157,7 @@ def reserved_component_demand(warehouse, exclude_invoice=None):
 		rows = frappe.get_all(
 			"POS Invoice Item",
 			filters={"parent": name},
-			fields=["item_code", "qty"],
+			fields=["item_code", "qty", "stock_qty", "conversion_factor"],
 		)
 		qty_by_item, _names = _requested_qty_by_item(rows)
 		for code, qty in component_demand(qty_by_item).items():
@@ -168,24 +177,35 @@ def combined_order_items(existing_items, added_items):
 	]
 
 
+def hold_warehouse_stock(warehouse):
+	"""Keep the warehouse lock until this request commits or rolls back."""
+	lock_name = lock_warehouse_stock(warehouse)
+	if not lock_name:
+		return None
+	held = set(getattr(frappe.local, "savor_stock_locks", set()) or set())
+	if lock_name not in held:
+		held.add(lock_name)
+		frappe.local.savor_stock_locks = held
+		frappe.db.after_commit.add(lambda name=lock_name: unlock_warehouse_stock(name))
+		frappe.db.after_rollback.add(lambda name=lock_name: unlock_warehouse_stock(name))
+	return lock_name
+
+
 def assert_menu_stock_available(items, pos_profile, previous_items=None, invoice=None):
 	"""Reject an order when the final invoice demand exceeds free shared stock."""
 	warehouse = _warehouse_for_profile(pos_profile)
-	lock_name = lock_warehouse_stock(warehouse)
-	try:
-		requested, names = _requested_qty_by_item(items)
-		reserved = reserved_component_demand(warehouse, exclude_invoice=invoice)
-		demand = component_demand(requested)
-		for code, needed in demand.items():
-			available = max(_bin_qty(code, warehouse) - flt(reserved.get(code)), 0)
-			if needed - available > 0.0001:
-				item_name = names.get(code) or code
-				frappe.throw(
-					_("{0} stok tersisa {1}").format(item_name, flt(available)),
-					frappe.ValidationError,
-				)
-	finally:
-		unlock_warehouse_stock(lock_name)
+	hold_warehouse_stock(warehouse)
+	requested, names = _requested_qty_by_item(items)
+	reserved = reserved_component_demand(warehouse, exclude_invoice=invoice)
+	demand = component_demand(requested)
+	for code, needed in demand.items():
+		available = max(_bin_qty(code, warehouse) - flt(reserved.get(code)), 0)
+		if needed - available > 0.0001:
+			item_name = names.get(code) or code
+			frappe.throw(
+				_("{0} stok tersisa {1}").format(item_name, flt(available)),
+				frappe.ValidationError,
+			)
 
 
 @frappe.whitelist()

@@ -6,46 +6,62 @@ import frappe
 from ury.ury.api.access import is_central_user, user_branches
 
 
-def _branch_list_sql():
-	branches = user_branches()
+def _deny():
+	return "1=0"
+
+
+def _branch_in_sql(user, column):
+	branches = [branch for branch in user_branches(user) if branch]
 	if not branches:
-		return "1=0"
+		return _deny()
 	escaped = ", ".join(frappe.db.escape(branch) for branch in branches)
-	return escaped
+	return f"{column} in ({escaped})"
 
 
 def pos_invoice_query(user):
 	if not user or user == "Guest":
-		return "1=0"
-	if user == "Administrator" or is_central_user():
+		return _deny()
+	if user == "Administrator" or is_central_user(user):
 		return ""
-	return f"`tabPOS Invoice`.`branch` in ({_branch_list_sql()})"
+	return _branch_in_sql(user, "`tabPOS Invoice`.`branch`")
 
 
 def pos_invoice_has_permission(doc, ptype=None, user=None):
-	if is_central_user():
+	user = user or frappe.session.user
+	if not user or user == "Guest":
+		return False
+	if user == "Administrator" or is_central_user(user):
 		return True
 	branch = doc.get("branch") if hasattr(doc, "get") else getattr(doc, "branch", None)
 	if not branch:
 		return False
-	return branch in user_branches()
+	allowed = user_branches(user)
+	if not allowed:
+		return False
+	return branch in allowed
 
 
 def qris_payment_query(user):
 	if not user or user == "Guest":
-		return "1=0"
-	if user == "Administrator" or is_central_user():
+		return _deny()
+	if user == "Administrator" or is_central_user(user):
 		return ""
+	branch_sql = _branch_in_sql(user, "`branch`")
+	if branch_sql == _deny():
+		return _deny()
 	return (
 		"`tabURY QRIS Payment`.`invoice` in ("
 		"select `name` from `tabPOS Invoice` "
-		f"where `branch` in ({_branch_list_sql()})"
+		f"where {branch_sql}"
 		")"
 	)
 
 
 def qris_payment_has_permission(doc, ptype=None, user=None):
-	if is_central_user():
+	user = user or frappe.session.user
+	if not user or user == "Guest":
+		return False
+	if user == "Administrator" or is_central_user(user):
 		return True
 	invoice = doc.get("invoice") if hasattr(doc, "get") else getattr(doc, "invoice", None)
 	if not invoice:
@@ -53,4 +69,7 @@ def qris_payment_has_permission(doc, ptype=None, user=None):
 	branch = frappe.db.get_value("POS Invoice", invoice, "branch")
 	if not branch:
 		return False
-	return branch in user_branches()
+	allowed = user_branches(user)
+	if not allowed:
+		return False
+	return branch in allowed

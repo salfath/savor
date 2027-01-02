@@ -80,14 +80,30 @@ def provider_is_qris(payload):
 	return payment_type in {"qris", "gopay"}
 
 
-TERMINAL_STATUSES = {"Expire", "Cancel", "Deny"}
+OPEN_INTENT_STATUSES = {"Initiated", "Unknown", "Pending", "Settlement", "PartialRefund", "Chargeback"}
+PENDING_STATUSES = {"Initiated", "Unknown", "Pending"}
+FUNDED_STATUSES = {"Settlement", "PartialRefund", "Chargeback"}
+TERMINAL_STATUSES = {"Expire", "Cancel", "Deny", "Reconciled"}
 ALLOWED_TRANSITIONS = {
+	"Initiated": {"Initiated", "Unknown", "Pending", "Settlement", "Expire", "Cancel", "Deny"},
+	"Unknown": {"Unknown", "Pending", "Settlement", "Expire", "Cancel", "Deny"},
 	"Pending": {"Pending", "Settlement", "Expire", "Cancel", "Deny"},
-	"Settlement": {"Settlement", "Cancel"},
-	"Expire": {"Expire"},
-	"Cancel": {"Cancel"},
-	"Deny": {"Deny"},
+	"Settlement": {"Settlement", "PartialRefund", "Chargeback", "Cancel"},
+	"PartialRefund": {"PartialRefund", "Chargeback", "Cancel", "Reconciled"},
+	"Chargeback": {"Chargeback", "Reconciled"},
+	"Expire": {"Expire", "Reconciled"},
+	"Cancel": {"Cancel", "Reconciled"},
+	"Deny": {"Deny", "Reconciled"},
+	"Reconciled": {"Reconciled"},
 }
+
+
+class MidtransNotFound(Exception):
+	pass
+
+
+class MidtransTransient(Exception):
+	pass
 
 
 def payload_is_complete(payload):
@@ -107,7 +123,11 @@ def _normalize_status(payload):
 		return "Pending"
 	if status == "expire":
 		return "Expire"
-	if status in {"cancel", "refund", "partial_refund", "chargeback"}:
+	if status == "partial_refund":
+		return "PartialRefund"
+	if status == "chargeback":
+		return "Chargeback"
+	if status in {"cancel", "refund"}:
 		return "Cancel"
 	if status == "deny":
 		return "Deny"
@@ -116,17 +136,25 @@ def _normalize_status(payload):
 
 def _request_midtrans(method, path, payload=None):
 	url = f"{_midtrans_base_url()}{path}"
-	response = requests.request(
-		method,
-		url,
-		headers=_auth_header(),
-		data=json.dumps(payload) if payload is not None else None,
-		timeout=20,
-	)
+	try:
+		response = requests.request(
+			method,
+			url,
+			headers=_auth_header(),
+			data=json.dumps(payload) if payload is not None else None,
+			timeout=20,
+		)
+	except requests.RequestException as exc:
+		raise MidtransTransient(str(exc)) from exc
 	try:
 		body = response.json()
 	except ValueError:
 		body = {"status_message": response.text}
+	provider_code = str(body.get("status_code") or response.status_code)
+	if response.status_code == 404 or provider_code == "404":
+		raise MidtransNotFound(body.get("status_message") or "not found")
+	if response.status_code >= 500 or provider_code.startswith("5"):
+		raise MidtransTransient(body.get("status_message") or "provider error")
 	if response.status_code >= 400:
 		frappe.log_error(f"Midtrans {method} {path} failed: {body}", "Savor QRIS")
 		frappe.throw(_("QRIS dinamis gagal diproses. Coba lagi sebelum menutup tagihan."))
@@ -156,17 +184,40 @@ def _save_qris_payment(doc):
 	return doc
 
 
+def cluster_invoice_names(invoice_doc):
+	name = invoice_doc if isinstance(invoice_doc, str) else getattr(invoice_doc, "name", None)
+	names = [name] if name else []
+	if not name or not frappe.db.exists("POS Invoice", name):
+		return names
+	merged = frappe.db.get_value("POS Invoice", name, "custom_merged_pos_invoice")
+	if merged and merged not in names:
+		names.append(merged)
+	for partner in frappe.get_all(
+		"POS Invoice",
+		filters={"custom_merged_pos_invoice": name, "docstatus": ["<", 2]},
+		pluck="name",
+	):
+		if partner not in names:
+			names.append(partner)
+	return names
+
+
 def _invoice_payable_total(invoice_doc):
-	payable = flt(invoice_doc.rounded_total or invoice_doc.grand_total)
-	merged = invoice_doc.get("custom_merged_pos_invoice")
-	if merged and frappe.db.exists("POS Invoice", merged):
+	payable = 0.0
+	for name in cluster_invoice_names(invoice_doc) or [invoice_doc.name]:
+		if name == invoice_doc.name:
+			payable += flt(invoice_doc.rounded_total or invoice_doc.grand_total)
+			continue
+		if not frappe.db.exists("POS Invoice", name):
+			continue
 		target = frappe.db.get_value(
 			"POS Invoice",
-			merged,
-			["rounded_total", "grand_total"],
+			name,
+			["rounded_total", "grand_total", "docstatus"],
 			as_dict=True,
 		)
-		payable += flt((target or {}).get("rounded_total") or (target or {}).get("grand_total"))
+		if target and int(target.docstatus or 0) == 0:
+			payable += flt(target.rounded_total or target.grand_total)
 	return payable
 
 
@@ -205,7 +256,37 @@ def _charge_payload(doc):
 
 
 def _lock_invoice(invoice):
-	frappe.db.sql("select name from `tabPOS Invoice` where name=%s for update", invoice)
+	if invoice:
+		frappe.db.sql("select name from `tabPOS Invoice` where name=%s for update", invoice)
+		lock_name = f"savor-qris-{invoice}"
+		acquired = frappe.db.sql("select get_lock(%s, 10)", lock_name)
+		if not acquired or not acquired[0] or not acquired[0][0]:
+			frappe.throw(_("Transaksi QRIS sedang diproses. Coba lagi."))
+		held = set(getattr(frappe.local, "savor_qris_locks", set()) or set())
+		if lock_name not in held:
+			held.add(lock_name)
+			frappe.local.savor_qris_locks = held
+			frappe.db.after_commit.add(lambda name=lock_name: _release_qris_lock_after_commit(name))
+			frappe.db.after_rollback.add(lambda name=lock_name: _release_qris_lock(name))
+
+
+def _release_qris_lock_after_commit(lock_name):
+	if getattr(frappe.flags, "savor_qris_keep_lock", False):
+		frappe.db.after_commit.add(lambda name=lock_name: _release_qris_lock_after_commit(name))
+		return
+	_release_qris_lock(lock_name)
+
+
+def _release_qris_lock(lock_name):
+	frappe.db.sql("select release_lock(%s)", lock_name)
+	held = set(getattr(frappe.local, "savor_qris_locks", set()) or set())
+	held.discard(lock_name)
+	frappe.local.savor_qris_locks = held
+
+
+def lock_invoice_cluster(invoices):
+	for invoice in sorted({name for name in invoices or [] if name}):
+		_lock_invoice(invoice)
 
 
 def _pending_dynamic(invoice):
@@ -213,7 +294,7 @@ def _pending_dynamic(invoice):
 		return None
 	rows = frappe.get_all(
 		"URY QRIS Payment",
-		filters={"invoice": invoice, "channel": "Dynamic", "status": "Pending"},
+		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", list(PENDING_STATUSES)]},
 		fields=["name"],
 		order_by="creation desc",
 		limit=1,
@@ -226,10 +307,13 @@ def _pending_dynamic(invoice):
 def active_dynamic_intent(invoice):
 	if not frappe.db.table_exists("URY QRIS Payment"):
 		return None
+	fields = ["name", "status", "amount", "order_id", "transaction_id"]
+	if frappe.db.has_column("URY QRIS Payment", "refunded_amount"):
+		fields.extend(["refunded_amount", "net_amount"])
 	rows = frappe.get_all(
 		"URY QRIS Payment",
-		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", ["Pending", "Settlement"]]},
-		fields=["name", "status", "amount", "order_id", "transaction_id"],
+		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", list(OPEN_INTENT_STATUSES)]},
+		fields=fields,
 		order_by="creation desc",
 		limit=1,
 	)
@@ -241,7 +325,7 @@ def _settled_dynamic(invoice):
 		return None
 	rows = frappe.get_all(
 		"URY QRIS Payment",
-		filters={"invoice": invoice, "channel": "Dynamic", "status": "Settlement"},
+		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", list(FUNDED_STATUSES)]},
 		fields=["name"],
 		order_by="creation desc",
 		limit=1,
@@ -283,7 +367,9 @@ def _apply_provider_update(doc, payload):
 		return doc, False
 
 	next_status = _normalize_status(payload)
-	if not can_transition(doc.status, next_status):
+	if doc.status in {None, "", "Pending"} and next_status == "Pending" and not doc.qr_url:
+		next_status = "Pending"
+	if not can_transition(doc.status or "Initiated", next_status):
 		frappe.log_error(
 			f"QRIS stale transition {doc.status} -> {next_status} for {doc.order_id}",
 			"Savor QRIS",
@@ -296,6 +382,19 @@ def _apply_provider_update(doc, payload):
 	_assert_unique_transaction(doc, payload.get("transaction_id"))
 	doc.status = next_status
 	doc.transaction_id = payload.get("transaction_id")
+	refunded = flt(payload.get("refund_amount") or 0)
+	if next_status == "PartialRefund":
+		doc.refunded_amount = refunded or flt(doc.refunded_amount)
+		doc.net_amount = max(flt(doc.amount) - flt(doc.refunded_amount), 0)
+	elif next_status == "Cancel":
+		doc.refunded_amount = flt(doc.amount)
+		doc.net_amount = 0
+	elif next_status == "Chargeback":
+		doc.refunded_amount = refunded or flt(doc.refunded_amount) or flt(doc.amount)
+		doc.net_amount = max(flt(doc.amount) - flt(doc.refunded_amount), 0)
+	elif next_status == "Settlement":
+		doc.refunded_amount = 0
+		doc.net_amount = flt(doc.amount)
 	_save_qris_payment(doc)
 	if next_status == "Cancel" and doc.status == "Cancel":
 		frappe.log_error(
@@ -317,12 +416,20 @@ def get_qris_capability():
 
 def _preview_payable(invoice_doc, additional_discount=None):
 	from ury.ury.api.bill_charges import apply_restaurant_charges
+	from ury.ury.doctype.ury_order.ury_order import _validate_additional_discount
 
-	if additional_discount not in (None, ""):
-		invoice_doc.additional_discount_percentage = flt(additional_discount)
+	discount = _validate_additional_discount(additional_discount, invoice_doc.pos_profile)
+	invoice_doc.additional_discount_percentage = discount
 	apply_restaurant_charges(invoice_doc)
 	invoice_doc.calculate_taxes_and_totals()
 	return _invoice_payable_total(invoice_doc)
+
+
+def _assert_invoice_revision(invoice_doc, expected_modified=None):
+	if not expected_modified:
+		frappe.throw(_("Revisi tagihan wajib dikirim sebelum memproses pembayaran."))
+	if str(invoice_doc.modified) != str(expected_modified):
+		frappe.throw(_("Tagihan berubah. Muat ulang pembayaran sebelum melanjutkan."))
 
 
 def _stable_order_id(invoice, amount):
@@ -335,7 +442,7 @@ def _stable_order_id(invoice, amount):
 
 
 @frappe.whitelist()
-def create_qris_charge(invoice, amount, additional_discount=None):
+def create_qris_charge(invoice, amount, additional_discount=None, expected_modified=None):
 	_require_cashier()
 	assert_invoice_access(invoice)
 	if not midtrans_enabled():
@@ -343,6 +450,7 @@ def create_qris_charge(invoice, amount, additional_discount=None):
 
 	_lock_invoice(invoice)
 	invoice_doc = frappe.get_doc("POS Invoice", invoice)
+	_assert_invoice_revision(invoice_doc, expected_modified)
 	if invoice_doc.docstatus != 0:
 		frappe.throw(_("Tagihan ini sudah ditutup"))
 
@@ -355,61 +463,115 @@ def create_qris_charge(invoice, amount, additional_discount=None):
 
 	settled = _settled_dynamic(invoice_doc.name)
 	if settled:
-		if amounts_match(settled.amount, amount):
+		if amounts_match(flt(getattr(settled, "net_amount", None) or settled.amount), amount):
 			return _charge_payload(settled)
 		frappe.throw(_("QRIS tagihan ini sudah lunas. Rekonsiliasi dulu sebelum membuat charge baru."))
 
 	pending = _pending_dynamic(invoice_doc.name)
 	if pending:
 		if pending.order_id:
-			pending, _applied = _refresh_from_midtrans(pending)
+			pending, applied, lookup = _refresh_from_midtrans(pending)
+			if lookup == "transient":
+				frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
+			if lookup == "not_found":
+				return _charge_provider(pending)
 		if pending.status == "Settlement" and amounts_match(pending.amount, amount):
 			return _charge_payload(pending)
-		if pending.status == "Pending" and amounts_match(pending.amount, amount):
+		if pending.status in PENDING_STATUSES and amounts_match(pending.amount, amount):
 			if pending.qr_url or pending.qr_string:
 				return _charge_payload(pending)
 			return _charge_provider(pending)
-		if pending.status == "Pending":
+		if pending.status in PENDING_STATUSES:
 			frappe.throw(_("Masih ada QRIS dinamis yang berjalan untuk tagihan ini. Tunggu atau batalkan dulu."))
 
 	order_id = _stable_order_id(invoice_doc.name, amount)
+	claim_owner = frappe.generate_hash(length=12)
 	doc = frappe.get_doc(
 		{
 			"doctype": "URY QRIS Payment",
 			"invoice": invoice_doc.name,
 			"order_id": order_id,
 			"amount": amount,
-			"status": "Pending",
+			"net_amount": amount,
+			"status": "Initiated",
 			"channel": "Dynamic",
+			"claim_owner": claim_owner,
 		}
 	)
 	_save_qris_payment(doc)
 	if not getattr(frappe.flags, "in_test", False):
+		frappe.flags.savor_qris_keep_lock = True
 		frappe.db.commit()
+		frappe.flags.savor_qris_keep_lock = False
+		_lock_invoice(invoice)
 	return _charge_provider(doc)
 
 
-def _charge_provider(doc):
-	try:
-		body = _request_midtrans(
-			"POST",
-			"/v2/charge",
-			{
-				"payment_type": "qris",
-				"transaction_details": {
-					"order_id": doc.order_id,
-					"gross_amount": int(round(flt(doc.amount))),
-				},
-				"qris": {"acquirer": "gopay"},
+def _claim_charge(doc):
+	if not frappe.db.has_column("URY QRIS Payment", "claim_owner"):
+		return True
+	owner = doc.claim_owner or frappe.generate_hash(length=12)
+	frappe.db.sql(
+		"""
+		update `tabURY QRIS Payment`
+		set claim_owner=%s
+		where name=%s and (ifnull(claim_owner, '')='' or claim_owner=%s or ifnull(qr_url, '')='')
+		""",
+		(owner, doc.name, owner),
+	)
+	count = frappe.db.sql("select row_count()")[0][0]
+	if int(count or 0) != 1:
+		return False
+	doc.claim_owner = owner
+	return True
+
+
+def _post_charge(doc):
+	return _request_midtrans(
+		"POST",
+		"/v2/charge",
+		{
+			"payment_type": "qris",
+			"transaction_details": {
+				"order_id": doc.order_id,
+				"gross_amount": int(round(flt(doc.amount))),
 			},
-		)
-	except Exception:
-		# Intent already persisted. A lost response is recovered by status lookup.
+			"qris": {"acquirer": "gopay"},
+		},
+	)
+
+
+def _charge_provider(doc):
+	if not _claim_charge(doc):
+		doc, _applied, lookup = _refresh_from_midtrans(doc)
+		if lookup == "transient":
+			frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
+		return _charge_payload(doc)
+
+	body = None
+	try:
+		body = _post_charge(doc)
+	except (MidtransTransient, MidtransNotFound, frappe.ValidationError):
+		# Intent already persisted. Recover with the same order ID.
 		try:
-			doc, _applied = _refresh_from_midtrans(doc)
-			return _charge_payload(doc)
-		except Exception:
-			raise
+			doc, _applied, lookup = _refresh_from_midtrans(doc)
+			if lookup == "not_found":
+				body = _post_charge(doc)
+			elif lookup == "transient":
+				doc.status = "Unknown"
+				_save_qris_payment(doc)
+				frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
+			else:
+				return _charge_payload(doc)
+		except MidtransNotFound:
+			body = _post_charge(doc)
+		except MidtransTransient:
+			doc.status = "Unknown"
+			_save_qris_payment(doc)
+			frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
+
+	if not body:
+		frappe.throw(_("QRIS dinamis gagal diproses. Coba lagi sebelum menutup tagihan."))
 
 	if body.get("order_id") and body.get("order_id") != doc.order_id:
 		frappe.throw(_("Order QRIS dari penyedia tidak sesuai intent."))
@@ -424,15 +586,23 @@ def _charge_provider(doc):
 	else:
 		_save_qris_payment(doc)
 		try:
-			doc, _applied = _refresh_from_midtrans(doc)
+			doc, _applied, _lookup = _refresh_from_midtrans(doc)
 		except Exception:
 			pass
 	return _charge_payload(doc)
 
 
 def _refresh_from_midtrans(doc):
-	body = _request_midtrans("GET", f"/v2/{doc.order_id}/status")
-	return _apply_provider_update(doc, body)
+	try:
+		body = _request_midtrans("GET", f"/v2/{doc.order_id}/status")
+	except MidtransNotFound:
+		return doc, False, "not_found"
+	except MidtransTransient:
+		doc.status = "Unknown"
+		_save_qris_payment(doc)
+		return doc, False, "transient"
+	updated, applied = _apply_provider_update(doc, body)
+	return updated, applied, "ok"
 
 
 @frappe.whitelist()
@@ -443,10 +613,12 @@ def get_qris_status(order_id):
 	if not frappe.db.exists("URY QRIS Payment", {"order_id": order_id}):
 		frappe.throw(_("Transaksi QRIS tidak ditemukan"))
 
+	invoice = frappe.db.get_value("URY QRIS Payment", {"order_id": order_id}, "invoice")
+	assert_invoice_access(invoice)
+	_lock_invoice(invoice)
 	doc = frappe.get_doc("URY QRIS Payment", {"order_id": order_id})
-	assert_invoice_access(doc.invoice)
 	if midtrans_enabled() and doc.channel == "Dynamic":
-		doc, _applied = _refresh_from_midtrans(doc)
+		doc, _applied, _lookup = _refresh_from_midtrans(doc)
 	return {
 		"order_id": doc.order_id,
 		"amount": doc.amount,
@@ -458,26 +630,58 @@ def get_qris_status(order_id):
 def settled_dynamic_amount(invoice):
 	if not frappe.db.table_exists("URY QRIS Payment"):
 		return 0.0
+	fields = ["amount", "transaction_id", "status"]
+	if frappe.db.has_column("URY QRIS Payment", "net_amount"):
+		fields.extend(["net_amount", "refunded_amount"])
 	rows = frappe.get_all(
 		"URY QRIS Payment",
-		filters={"invoice": invoice, "channel": "Dynamic", "status": "Settlement"},
-		fields=["amount", "transaction_id"],
+		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", list(FUNDED_STATUSES)]},
+		fields=fields,
 	)
-	return sum(flt(row.amount) for row in rows if row.transaction_id)
+	total = 0.0
+	for row in rows:
+		if not row.transaction_id:
+			continue
+		if row.status == "PartialRefund":
+			net = getattr(row, "net_amount", None)
+			total += flt(net if net not in (None, "") else flt(row.amount) - flt(getattr(row, "refunded_amount", 0)))
+		elif row.status == "Chargeback":
+			total += flt(getattr(row, "net_amount", 0))
+		else:
+			total += flt(row.amount)
+	return total
+
+
+def cluster_open_ledger(invoices):
+	pending = False
+	open_amount = 0.0
+	blocked = False
+	for invoice in invoices or []:
+		intent = active_dynamic_intent(invoice)
+		if intent:
+			blocked = True
+			if intent.status in PENDING_STATUSES:
+				pending = True
+		open_amount += settled_dynamic_amount(invoice)
+	if open_amount > 0:
+		blocked = True
+	return {"pending": pending, "open_amount": open_amount, "blocked": blocked}
 
 
 def assert_qris_ready(invoice, payments, qris_static_confirmed=0, qris_reference=None):
 	qris_amount = sum(flt(row.get("amount")) for row in payments if is_qris_mode(row.get("mode_of_payment")))
-	intent = active_dynamic_intent(invoice)
-	settled = settled_dynamic_amount(invoice)
+	invoices = cluster_invoice_names(invoice) or [invoice]
+	ledger = cluster_open_ledger(invoices)
+	intent = ledger["blocked"]
+	settled = ledger["open_amount"]
 
-	if midtrans_enabled() and (intent or settled > 0) and qris_amount <= 0:
+	if (intent or settled > 0) and qris_amount <= 0:
 		frappe.throw(_("Masih ada dana atau intent QRIS. Jangan menutup tagihan dengan metode lain."))
 
 	if qris_amount <= 0:
 		return
 
-	if midtrans_enabled():
+	if intent or settled > 0 or midtrans_enabled():
 		if settlement_covers_qris(settled, qris_amount):
 			return
 		frappe.throw(_("QRIS dinamis belum lunas. Tunggu konfirmasi settlement sebelum menutup tagihan."))
@@ -504,10 +708,11 @@ def midtrans_notification():
 	if not order_id or not frappe.db.exists("URY QRIS Payment", {"order_id": order_id}):
 		return {"ok": True, "ignored": True}
 
+	invoice = frappe.db.get_value("URY QRIS Payment", {"order_id": order_id}, "invoice")
+	_lock_invoice(invoice)
 	doc = frappe.get_doc("URY QRIS Payment", {"order_id": order_id})
-	_lock_invoice(doc.invoice)
 	# Notification is only a trigger. Status comes from the provider API.
-	doc, applied = _refresh_from_midtrans(doc)
+	doc, applied, _lookup = _refresh_from_midtrans(doc)
 	if applied:
 		frappe.db.commit()
 	return {"ok": True, "status": doc.status, "applied": applied}
@@ -524,21 +729,28 @@ def reconcile_qris_invoice(invoice):
 
 	rows = frappe.get_all(
 		"URY QRIS Payment",
-		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", ["Pending", "Settlement"]]},
+		filters={"invoice": invoice, "channel": "Dynamic", "status": ["in", list(OPEN_INTENT_STATUSES)]},
 		fields=["name"],
 	)
 	for row in rows:
 		doc = frappe.get_doc("URY QRIS Payment", row.name)
 		if midtrans_enabled() and doc.order_id:
-			doc, _applied = _refresh_from_midtrans(doc)
-		if doc.status == "Pending" and midtrans_enabled():
+			doc, _applied, _lookup = _refresh_from_midtrans(doc)
+		if doc.status in PENDING_STATUSES and midtrans_enabled():
 			try:
 				_request_midtrans("POST", f"/v2/{doc.order_id}/cancel")
-			except Exception:
+			except MidtransNotFound:
 				pass
-			doc, _applied = _refresh_from_midtrans(doc)
-		if doc.status == "Settlement":
+			except MidtransTransient:
+				frappe.throw(_("Pembatalan QRIS belum pasti. Coba rekonsiliasi lagi."))
+			doc, _applied, lookup = _refresh_from_midtrans(doc)
+			if lookup == "transient":
+				frappe.throw(_("Status QRIS belum pasti. Coba rekonsiliasi lagi."))
+		if doc.status in FUNDED_STATUSES and settled_dynamic_amount(invoice) > 0:
 			frappe.throw(_("Dana QRIS sudah masuk. Refund di penyedia dulu sebelum membatalkan tagihan."))
+		if doc.status in TERMINAL_STATUSES and doc.status != "Reconciled":
+			doc.status = "Reconciled"
+			_save_qris_payment(doc)
 	return get_payment_state(invoice)
 
 
@@ -546,6 +758,7 @@ def reconcile_qris_invoice(invoice):
 def get_payment_state(invoice, additional_discount=None):
 	_require_cashier()
 	assert_invoice_access(invoice)
+	_lock_invoice(invoice)
 	invoice_doc = frappe.get_doc("POS Invoice", invoice)
 	payable = _preview_payable(invoice_doc, additional_discount)
 	intent = active_dynamic_intent(invoice)
@@ -560,4 +773,6 @@ def get_payment_state(invoice, additional_discount=None):
 		"intent_status": intent.status if intent else None,
 		"intent_amount": flt(intent.amount) if intent else 0,
 		"order_id": intent.order_id if intent else None,
+		"open_ledger": cluster_open_ledger(cluster_invoice_names(invoice)),
+		"qr_url": intent and frappe.db.get_value("URY QRIS Payment", {"order_id": intent.order_id}, "qr_url"),
 	}

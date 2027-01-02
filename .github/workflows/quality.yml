@@ -103,6 +103,7 @@ jobs:
           bench --site ci.savor.test install-app erpnext
           bench --site ci.savor.test install-app ury
           bench --site ci.savor.test migrate
+          bench --site ci.savor.test migrate
 
       - name: Backend tests
         working-directory: frappe-bench
@@ -116,6 +117,8 @@ jobs:
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_dashboard
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_ury_dashboard
           bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_self_ordering
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4
+          bench --site ci.savor.test run-tests --app ury --module ury.ury.api.test_audit_r4_integration
 
   android:
     runs-on: ubuntu-latest

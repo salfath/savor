@@ -12,3 +12,4 @@ ury.patches.v2_0.fase6_payment_fields
 ury.patches.v2_0.residual_indonesia_accounts
 ury.patches.v2_0.audit_r1_qris_permissions
 ury.patches.v2_0.audit_r2_schema
+ury.patches.v2_0.audit_r4_schema

@@ -1,7 +1,116 @@
+import hashlib
 import json
 
 import frappe
+from frappe.utils import flt
 from ury.ury_pos.api import getBranch
+
+EVENT_MARK_PREFIX = "[savor-event:"
+
+
+def _kot_comments(comments, event_key):
+	base = comments or ""
+	if not event_key:
+		return base
+	mark = f"{EVENT_MARK_PREFIX}{event_key}]"
+	return f"{base}\n{mark}".strip()
+
+
+def invoice_kitchen_revision(invoice_id):
+	rows = frappe.get_all(
+		"POS Invoice Item",
+		filters={"parent": invoice_id},
+		fields=["item_code", "qty"],
+		order_by="idx",
+	)
+	raw = "|".join(f"{row.item_code}:{flt(row.qty)}" for row in rows)
+	return hashlib.sha1(f"{invoice_id}|{raw}".encode("utf-8")).hexdigest()[:20]
+
+
+def kitchen_event_key(invoice_id, production, kot_type, items):
+	revision = invoice_kitchen_revision(invoice_id)
+	payload = ",".join(sorted(f"{item['item_code']}:{flt(item['qty'])}" for item in items))
+	return hashlib.sha1(
+		f"{invoice_id}|{revision}|{production}|{kot_type}|{payload}".encode("utf-8")
+	).hexdigest()
+
+
+def existing_kitchen_event_kot(invoice_id, production, event_key):
+	if not event_key:
+		return None
+	if frappe.db.table_exists("URY Kitchen Event"):
+		done = frappe.db.get_value(
+			"URY Kitchen Event",
+			{"event_key": event_key, "status": "Done"},
+			"kot",
+		)
+		if done:
+			return done
+	mark = f"{EVENT_MARK_PREFIX}{event_key}]"
+	rows = frappe.get_all(
+		"URY KOT",
+		filters={"invoice": invoice_id, "production": production, "docstatus": 1},
+		fields=["name", "comments", "original_kot"],
+	)
+	for row in rows:
+		blob = f"{row.comments or ''} {row.original_kot or ''}"
+		if mark in blob:
+			return row.name
+	return None
+
+
+def _claim_kitchen_event(invoice_id, production, kot_type, items, event_key):
+	if not event_key or not frappe.db.table_exists("URY Kitchen Event"):
+		return True
+	existing = frappe.db.get_value(
+		"URY Kitchen Event",
+		{"event_key": event_key},
+		["name", "status", "kot"],
+		as_dict=True,
+	)
+	if existing and existing.status == "Done":
+		return False
+	if not existing:
+		doc = frappe.get_doc(
+			{
+				"doctype": "URY Kitchen Event",
+				"invoice": invoice_id,
+				"production": production,
+				"event_type": kot_type,
+				"event_key": event_key,
+				"payload": json.dumps(
+					[{"item_code": item["item_code"], "qty": item["qty"]} for item in items],
+					sort_keys=True,
+				),
+				"status": "Pending",
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		existing = frappe._dict(name=doc.name, status="Pending")
+	owner = frappe.generate_hash(length=10)
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Claiming', claim_owner=%s
+		where name=%s and status in ('Pending', 'Failed')
+		""",
+		(owner, existing.name),
+	)
+	count = frappe.db.sql("select row_count()")[0][0]
+	return int(count or 0) == 1
+
+
+def _mark_kitchen_event_done(invoice_id, production, event_key, kot_name):
+	if not event_key or not frappe.db.table_exists("URY Kitchen Event"):
+		return
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Done', kot=%s
+		where event_key=%s
+		""",
+		(kot_name, event_key),
+	)
 
 
 # Load JSON data or return as is if it's already a Python dictionary
@@ -36,6 +145,7 @@ def create_kot_doc(
     pos_profile_id,
     kot_naming_series,
     production,
+    event_key=None,
 ):
     pos_invoice = frappe.get_doc("POS Invoice", invoice_id)
     order_number = pos_invoice.custom_ury_order_number
@@ -50,7 +160,7 @@ def create_kot_doc(
             "custom_merged_tables": pos_invoice.get("custom_merged_tables"),
             "customer_name": customer,
             "pos_profile": pos_profile_id,
-            "comments": comments,
+            "comments": _kot_comments(comments, event_key),
             "type": kot_type,
             "naming_series": kot_naming_series,
             "production": production,
@@ -85,6 +195,7 @@ def create_kot_doc(
         )
     kot_doc.insert()
     kot_doc.submit()
+    _mark_kitchen_event_done(invoice_id, production, event_key, kot_doc.name)
     return kot_doc.name
 
 # Function to get all production item groups for a given branch
@@ -170,11 +281,21 @@ def process_items_for_kot(
                         "production": production.name,
                     },
                 )
-                if invoice_exist and kot_type == "New Order":
-                    created_kot_names.append(invoice_exist)
-                    continue
                 if invoice_exist:
                     kot_type = "Order Modified"
+
+                event_key = kitchen_event_key(invoice_id, production.name, kot_type, production_items)
+                existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+                if existing_event:
+                    created_kot_names.append(existing_event)
+                    continue
+                if not _claim_kitchen_event(
+                    invoice_id, production.name, kot_type, production_items, event_key
+                ):
+                    existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+                    if existing_event:
+                        created_kot_names.append(existing_event)
+                    continue
 
                 kot_name = create_kot_doc(
                     invoice_id,
@@ -186,6 +307,7 @@ def process_items_for_kot(
                     pos_profile_id,
                     kot_naming_series,
                     production.name,
+                    event_key=event_key,
                 )
                 created_kot_names.append(kot_name)
     else:
@@ -230,6 +352,18 @@ def process_items_for_cancel_kot(
         ]
 
         if production_items:
+            event_key = kitchen_event_key(invoice_id, production.name, kot_type, production_items)
+            existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+            if existing_event:
+                created_kot_names.append(existing_event)
+                continue
+            if not _claim_kitchen_event(
+                invoice_id, production.name, kot_type, production_items, event_key
+            ):
+                existing_event = existing_kitchen_event_kot(invoice_id, production.name, event_key)
+                if existing_event:
+                    created_kot_names.append(existing_event)
+                continue
             kot_name = create_cancel_kot_doc(
                 invoice_id,
                 restaurant_table,
@@ -241,6 +375,7 @@ def process_items_for_cancel_kot(
                 cancel_kot_naming_series,
                 invoiceItems,
                 production.name,
+                event_key=event_key,
             )
             created_kot_names.append(kot_name)
 
@@ -259,6 +394,7 @@ def create_cancel_kot_doc(
     cancel_kot_naming_series,
     invoiceItems,
     production,
+    event_key=None,
 ):
     pos_invoice = frappe.get_doc("POS Invoice", invoice_id)
     order_number = pos_invoice.custom_ury_order_number  
@@ -301,7 +437,7 @@ def create_cancel_kot_doc(
             "type": kot_type,
             "invoice": invoice_id,
             "pos_profile": pos_profile_id,
-            "comments": comments,
+            "comments": _kot_comments(comments, event_key),
             "production": production,
             "is_aggregator":is_aggregator,
             "order_no":order_number
@@ -337,6 +473,7 @@ def create_cancel_kot_doc(
 
     kot_cancel_doc.insert()
     kot_cancel_doc.submit()
+    _mark_kitchen_event_done(invoice_id, production, event_key, kot_cancel_doc.name)
     return kot_cancel_doc.name
 
 
@@ -383,6 +520,7 @@ def kot_execute(
     created_kot_names = []
 
     if positive_qty_items:
+        existing_kot = frappe.db.exists("URY KOT", {"invoice": invoice_id, "docstatus": 1})
         created_kot_names.extend(
             process_items_for_kot(
                 invoice_id,
@@ -392,7 +530,7 @@ def kot_execute(
                 comments,
                 pos_profile_id,
                 kot_naming_series,
-                "New Order",
+                "Order Modified" if existing_kot else "New Order",
             )
         )
     if total_cancel_items:

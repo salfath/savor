@@ -94,20 +94,22 @@ class TestQrisLifecycleContract(unittest.TestCase):
 
 
 class TestPaymentBoundary(unittest.TestCase):
+	@patch("ury.ury.api.payment_boundary.lock_invoice_cluster")
 	@patch("ury.ury.api.payment_boundary.assert_invoice_profile_consistency")
 	@patch("ury.ury.api.payment_boundary.validate_cashier_payments")
 	@patch("ury.ury.api.payment_boundary.assert_provider_ledger_consistency")
-	def test_standard_submit_requires_payments(self, _ledger, _validate, _profile):
+	def test_standard_submit_requires_payments(self, _ledger, _validate, _profile, _lock):
 		doc = _invoice(payments=[])
 		doc.get.side_effect = lambda key, default=None: {"payments": [], "custom_merged_pos_invoice": None}.get(key, default)
 		with self.assertRaises(frappe.ValidationError):
 			assert_pos_invoice_submit_payments(doc)
 
+	@patch("ury.ury.api.payment_boundary.lock_invoice_cluster")
 	@patch("ury.ury.api.payment_boundary.frappe.db.exists", return_value=False)
 	@patch("ury.ury.api.payment_boundary.assert_invoice_profile_consistency")
 	@patch("ury.ury.api.payment_boundary.validate_cashier_payments", return_value=[{"mode_of_payment": "Cash", "amount": 25000}])
 	@patch("ury.ury.api.payment_boundary.assert_provider_ledger_consistency")
-	def test_mixed_tender_submit_uses_invoice_payments(self, mock_ledger, mock_validate, _profile, _exists):
+	def test_mixed_tender_submit_uses_invoice_payments(self, mock_ledger, mock_validate, _profile, _exists, _lock):
 		doc = _invoice(
 			payments=[
 				frappe._dict({"mode_of_payment": "Cash", "amount": 10000}),
@@ -122,9 +124,9 @@ class TestPaymentBoundary(unittest.TestCase):
 		mock_validate.assert_called_once()
 		mock_ledger.assert_called_once()
 
-	@patch("ury.ury.api.payment_boundary.settled_dynamic_amount", return_value=15000)
-	@patch("ury.ury.api.payment_boundary.active_dynamic_intent", return_value=None)
-	def test_cancel_is_blocked_when_qris_is_settled(self, _intent, _settled):
+	@patch("ury.ury.api.payment_boundary.lock_invoice_cluster")
+	@patch("ury.ury.api.payment_boundary.cluster_open_ledger", return_value={"blocked": True, "pending": False, "open_amount": 15000})
+	def test_cancel_is_blocked_when_qris_is_settled(self, _ledger, _lock):
 		with self.assertRaises(frappe.ValidationError):
 			assert_pos_invoice_cancel_safe(_invoice())
 
@@ -144,9 +146,9 @@ class TestAuthorizationMatrix(unittest.TestCase):
 	@patch("ury.ury.api.permissions.is_central_user", return_value=False)
 	@patch("ury.ury.api.permissions.user_branches", return_value=["Cabang A"])
 	def test_outlet_cannot_open_other_branch_invoice(self, _branches, _central):
-		self.assertTrue(pos_invoice_has_permission(frappe._dict(branch="Cabang A")))
-		self.assertFalse(pos_invoice_has_permission(frappe._dict(branch="Cabang B")))
-		self.assertFalse(pos_invoice_has_permission(frappe._dict(branch=None)))
+		self.assertTrue(pos_invoice_has_permission(frappe._dict(branch="Cabang A"), user="kasir-a"))
+		self.assertFalse(pos_invoice_has_permission(frappe._dict(branch="Cabang B"), user="kasir-a"))
+		self.assertFalse(pos_invoice_has_permission(frappe._dict(branch=None), user="kasir-a"))
 
 	@patch("ury.ury.api.dashboard.frappe.db.exists", return_value=True)
 	@patch("ury.ury.api.access.require_roles")
@@ -189,7 +191,7 @@ class TestChargeAccountMapping(unittest.TestCase):
 		with self.assertRaises(frappe.ValidationError):
 			_charge_account({"company": "Savor"}, "service_charge_account")
 
-	@patch("ury.ury.api.bill_charges.frappe.db.get_value", return_value=frappe._dict(company="Savor", is_group=1))
+	@patch("ury.ury.api.bill_charges.frappe.db.get_value", return_value=frappe._dict(company="Savor", is_group=1, root_type="Liability"))
 	def test_group_account_is_rejected(self, _get):
 		from ury.ury.api.bill_charges import _charge_account
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Percent, Coins } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
@@ -10,7 +10,7 @@ import {
   additionalDiscountPercent,
   discountAmountFromPercent,
 } from '../lib/payment-discount';
-import { isQrisTenderReady } from '../lib/payment-qris';
+import { applyPaymentState, isQrisTenderReady, type PaymentState } from '../lib/payment-qris';
 
 interface BillPreview {
   net_total: number;
@@ -78,58 +78,74 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const [appliedPercent, setAppliedPercent] = useState<number>(effectivePercentage);
   const [paymentInputs, setPaymentInputs] = useState<{ [mode: string]: string }>({});
   const [preview, setPreview] = useState<BillPreview | null>(null);
-  const [dynamicQris, setDynamicQris] = useState(false);
+  const [paymentState, setPaymentState] = useState<PaymentState | null>(null);
+  const [stateReady, setStateReady] = useState(false);
   const [qrisCharge, setQrisCharge] = useState<QrisCharge | null>(null);
   const [qrisStaticConfirmed, setQrisStaticConfirmed] = useState(false);
   const [qrisReference, setQrisReference] = useState('');
   const [qrisBusy, setQrisBusy] = useState(false);
-  const [settledAmount, setSettledAmount] = useState(0);
-  const [intentStatus, setIntentStatus] = useState<string | null>(null);
+  const requestSeq = useRef(0);
+
+  const dynamicQris = Boolean(paymentState?.dynamic_enabled);
+  const settledAmount = paymentState?.settled_amount || 0;
+  const intentStatus = paymentState?.intent_status || null;
 
   useEffect(() => {
     fetchPaymentModes();
   }, [fetchPaymentModes]);
 
-  useEffect(() => {
-    call.get<{ message: { dynamic_enabled: boolean } }>('ury.ury.api.qris.get_qris_capability')
-      .then((response) => setDynamicQris(Boolean(response.message?.dynamic_enabled)))
-      .catch(() => setDynamicQris(false));
-  }, []);
-
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
   const baseTotal = grandTotal + (discountAmount || 0);
   const appliedDiscount = preview?.discount_amount ?? discountAmountFromPercent(appliedPercent, baseTotal);
 
-  useEffect(() => {
-    call.get<{ message: BillPreview }>('ury.ury.api.bill_charges.get_bill_preview', {
-      invoice,
-      additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
-    })
-      .then((response) => setPreview(response.message))
-      .catch(() => setPreview(null));
+  const loadAuthoritativeState = useCallback(async (silent = false) => {
+    const seq = ++requestSeq.current;
+    if (!silent) setStateReady(false);
+    try {
+      const [previewResponse, stateResponse] = await Promise.all([
+        call.get<{ message: BillPreview }>('ury.ury.api.bill_charges.get_bill_preview', {
+          invoice,
+          additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
+        }),
+        call.get<{ message: PaymentState }>('ury.ury.api.qris.get_payment_state', {
+          invoice,
+          additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
+        }),
+      ]);
+      const nextState = applyPaymentState(requestSeq.current, seq, stateResponse.message || null);
+      if (!nextState) return;
+      setPreview(previewResponse.message);
+      setPaymentState(nextState);
+      setStateReady(true);
+      if (nextState.order_id && nextState.intent_status) {
+        setQrisCharge({
+          order_id: nextState.order_id,
+          amount: nextState.intent_amount || 0,
+          status: nextState.intent_status,
+          qr_url: nextState.qr_url,
+        });
+      } else {
+        setQrisCharge(null);
+      }
+    } catch (err) {
+      if (seq !== requestSeq.current) return;
+      setPreview(null);
+      setPaymentState(null);
+      setQrisCharge(null);
+      setStateReady(false);
+      setError(parseFrappeError(err, 'Status pembayaran gagal dimuat. Muat ulang sebelum menutup tagihan.'));
+    }
   }, [invoice, appliedPercent]);
 
   useEffect(() => {
-    call.get<{ message: { settled_amount: number; intent_status: string | null; order_id?: string | null; intent_amount?: number } }>(
-      'ury.ury.api.qris.get_payment_state',
-      {
-        invoice,
-        additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
-      },
-    )
-      .then((response) => {
-        setSettledAmount(response.message?.settled_amount || 0);
-        setIntentStatus(response.message?.intent_status || null);
-        if (response.message?.order_id && response.message.intent_status) {
-          setQrisCharge((current) => current ?? {
-            order_id: response.message?.order_id || '',
-            amount: response.message?.intent_amount || 0,
-            status: response.message?.intent_status || '',
-          });
-        }
-      })
-      .catch(() => undefined);
-  }, [invoice, appliedPercent]);
+    setPreview(null);
+    setPaymentState(null);
+    setQrisCharge(null);
+    setQrisStaticConfirmed(false);
+    setQrisReference('');
+    setPaymentInputs({});
+    void loadAuthoritativeState();
+  }, [invoice, loadAuthoritativeState]);
 
   const handleApplyDiscount = () => {
     const value = parseFloat(discountValue);
@@ -150,7 +166,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const totalDiscount = appliedDiscount;
   const discountedTotal = Math.max(0, subtotal - totalDiscount);
   // Server preview is the source of truth once service and PBJT are applied.
-  const finalTotal = preview?.rounded_total
+  const finalTotal = paymentState?.payable
+    ?? preview?.rounded_total
     ?? (appliedPercent > 0 ? Math.ceil(discountedTotal) : Math.round(discountedTotal));
 
   // Calculate split payment total
@@ -176,6 +193,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     charge: qrisCharge,
     settledAmount,
     intentStatus,
+    stateReady,
   });
   const invalidChange = paymentsTotal - finalTotal > 0.005 && cashAmount <= 0;
 
@@ -199,20 +217,10 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   useEffect(() => {
     if (!qrisCharge || !dynamicQris) return;
     const timer = window.setInterval(() => {
-      call.get<{ message: QrisCharge }>('ury.ury.api.qris.get_qris_status', {
-        order_id: qrisCharge.order_id,
-      })
-        .then((response) => {
-          setQrisCharge(response.message);
-          setIntentStatus(response.message?.status || null);
-          if (response.message?.status === 'Settlement') {
-            setSettledAmount(response.message.amount);
-          }
-        })
-        .catch(() => undefined);
+      void loadAuthoritativeState(true);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [qrisCharge, dynamicQris]);
+  }, [qrisCharge, dynamicQris, loadAuthoritativeState]);
 
   const handleCreateQris = async () => {
     if (qrisAmount <= 0) return;
@@ -223,9 +231,10 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         invoice,
         amount: qrisAmount,
         additional_discount: additionalDiscountPercent(appliedPercent) ?? undefined,
+        expected_modified: paymentState?.modified,
       });
       setQrisCharge(response.message);
-      setIntentStatus(response.message?.status || null);
+      await loadAuthoritativeState();
     } catch (err) {
       setError(parseFrappeError(err, 'QRIS dinamis gagal dibuat.'));
     } finally {
@@ -268,6 +277,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         table,
         qris_static_confirmed: qrisStaticConfirmed ? 1 : 0,
         qris_reference: qrisReference || null,
+        expected_modified: paymentState?.modified,
       });
       showToast.success(t('payment.success', { amount: formatCurrency(paymentsTotal) }));
       onClose();
@@ -507,8 +517,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           {/* Payment Button */}
           <Button
             onClick={handlePayment}
-            disabled={isProcessing || payments.length === 0 || isShort || !qrisReady || invalidChange}
-            variant={isProcessing || payments.length === 0 || isShort || !qrisReady || invalidChange ? "secondary" : "default"}
+            disabled={isProcessing || !stateReady || payments.length === 0 || isShort || !qrisReady || invalidChange}
+            variant={isProcessing || !stateReady || payments.length === 0 || isShort || !qrisReady || invalidChange ? "secondary" : "default"}
             className="w-full"
           >
             {isProcessing ? t('payment.processing') : t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : finalTotal) })}

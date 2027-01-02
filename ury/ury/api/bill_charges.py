@@ -63,11 +63,13 @@ def _charge_account(settings, fieldname):
 	account = settings.get(fieldname)
 	if not account:
 		frappe.throw(_("Akun pajak resto belum diatur. Isi akun service atau PBJT di pengaturan cabang."))
-	row = frappe.db.get_value("Account", account, ["company", "is_group"], as_dict=True)
+	row = frappe.db.get_value("Account", account, ["company", "is_group", "root_type", "account_type"], as_dict=True)
 	if not row:
 		frappe.throw(_("Akun pajak resto tidak ditemukan."))
 	if int(row.is_group or 0):
 		frappe.throw(_("Akun pajak resto tidak boleh berupa akun grup."))
+	if row.root_type and row.root_type not in {"Liability", "Income", "Expense"}:
+		frappe.throw(_("Akun pajak resto harus liability, income, atau expense."))
 	company = settings.get("company")
 	if company and row.company and row.company != company:
 		frappe.throw(_("Akun pajak resto harus milik perusahaan cabang yang sama."))
@@ -118,15 +120,15 @@ def apply_restaurant_charges(doc):
 		)
 
 	if pbjt_percent:
-		doc.append(
-			"taxes",
-			{
-				"charge_type": "On Previous Row Total" if service_percent else "On Net Total",
-				"account_head": _charge_account(settings, "pbjt_account"),
-				"description": PBJT_DESCRIPTION,
-				"rate": pbjt_percent,
-			},
-		)
+		row = {
+			"charge_type": "On Previous Row Total" if service_percent else "On Net Total",
+			"account_head": _charge_account(settings, "pbjt_account"),
+			"description": PBJT_DESCRIPTION,
+			"rate": pbjt_percent,
+		}
+		if service_percent:
+			row["row_id"] = 1
+		doc.append("taxes", row)
 
 
 def _tax_row_kind(row):
