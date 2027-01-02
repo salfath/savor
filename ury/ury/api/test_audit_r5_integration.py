@@ -454,9 +454,14 @@ class TestAuditR5Integration(FrappeTestCase):
 				raise frappe.ValidationError("partner gagal")
 			return original_submit(self, *args, **kwargs)
 
-		with patch("frappe.model.document.Document.submit", autospec=True, side_effect=fail_partner):
-			with self.assertRaises(frappe.ValidationError):
-				primary.submit()
+		frappe.db.savepoint("r5_partner_submit")
+		try:
+			with patch("frappe.model.document.Document.submit", autospec=True, side_effect=fail_partner):
+				with self.assertRaises(frappe.ValidationError):
+					primary.submit()
+		finally:
+			# Mirror HTTP request rollback after a failed cluster submit.
+			frappe.db.rollback(save_point="r5_partner_submit")
 		primary.reload()
 		partner.reload()
 		self.assertEqual(primary.docstatus, 0)
