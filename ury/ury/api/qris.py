@@ -647,9 +647,9 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 	canonical = cluster_canonical_invoice(invoice_doc)
 	assert_invoice_access(canonical)
 	order_id = _stable_order_id(canonical, amount)
-	existing_name = frappe.db.get_value("URY QRIS Payment", {"order_id": order_id}, "name")
-	if existing_name:
-		return _reuse_dynamic_intent(frappe.get_doc("URY QRIS Payment", existing_name), amount)
+	existing = _locked_qris_intent(order_id)
+	if existing:
+		return _reuse_dynamic_intent(existing, amount)
 
 	doc = frappe.get_doc(
 		{
@@ -667,13 +667,34 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 		_save_qris_payment(doc)
 	except (frappe.UniqueValidationError, frappe.DuplicateEntryError):
 		frappe.db.rollback(save_point="savor_qris_intent")
-		existing = frappe.get_doc("URY QRIS Payment", {"order_id": order_id})
+		existing = _wait_for_locked_qris_intent(order_id)
 		return _reuse_dynamic_intent(existing, amount)
 	persist_qris_intent_boundary(cluster_invoice_names(invoice) or [invoice])
 	if not _claim_charge(doc):
 		return _wait_for_claimed_charge(doc)
 	persist_qris_intent_boundary(cluster_invoice_names(invoice) or [invoice])
 	return _charge_provider(doc)
+
+
+def _locked_qris_intent(order_id):
+	if not order_id:
+		return None
+	rows = frappe.db.sql(
+		"select name from `tabURY QRIS Payment` where order_id=%s for update",
+		order_id,
+	)
+	if not rows:
+		return None
+	return frappe.get_doc("URY QRIS Payment", rows[0][0])
+
+
+def _wait_for_locked_qris_intent(order_id):
+	for _ in range(20):
+		existing = _locked_qris_intent(order_id)
+		if existing:
+			return existing
+		time.sleep(0.1)
+	frappe.throw(_("Status QRIS belum pasti. Coba lagi sebelum menutup tagihan."))
 
 
 def _reuse_dynamic_intent(pending, amount):
