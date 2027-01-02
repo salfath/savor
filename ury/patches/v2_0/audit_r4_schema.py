@@ -36,7 +36,9 @@ def execute():
 	unique = any(int(row.get("Non_unique") or 1) == 0 for row in indexes)
 	if not unique:
 		if indexes:
-			frappe.db.sql("alter table `tabURY QRIS Payment` drop index transaction_id")
+			index_name = indexes[0].get("Key_name")
+			if index_name and index_name != "PRIMARY":
+				frappe.db.sql(f"alter table `tabURY QRIS Payment` drop index `{index_name}`")
 		frappe.db.sql(
 			"alter table `tabURY QRIS Payment` add unique index uniq_qris_transaction_id (transaction_id)"
 		)

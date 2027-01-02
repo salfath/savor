@@ -448,7 +448,7 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 	if not midtrans_enabled():
 		frappe.throw(_("QRIS dinamis belum diatur. Konfirmasi QRIS statis setelah tamu membayar."))
 
-	_lock_invoice(invoice)
+	lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
 	invoice_doc = frappe.get_doc("POS Invoice", invoice)
 	_assert_invoice_revision(invoice_doc, expected_modified)
 	if invoice_doc.docstatus != 0:
@@ -503,7 +503,7 @@ def create_qris_charge(invoice, amount, additional_discount=None, expected_modif
 		frappe.flags.savor_qris_keep_lock = True
 		frappe.db.commit()
 		frappe.flags.savor_qris_keep_lock = False
-		_lock_invoice(invoice)
+		lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
 	return _charge_provider(doc)
 
 
@@ -515,7 +515,7 @@ def _claim_charge(doc):
 		"""
 		update `tabURY QRIS Payment`
 		set claim_owner=%s
-		where name=%s and (ifnull(claim_owner, '')='' or claim_owner=%s or ifnull(qr_url, '')='')
+		where name=%s and (ifnull(claim_owner, '')='' or claim_owner=%s)
 		""",
 		(owner, doc.name, owner),
 	)
@@ -615,7 +615,7 @@ def get_qris_status(order_id):
 
 	invoice = frappe.db.get_value("URY QRIS Payment", {"order_id": order_id}, "invoice")
 	assert_invoice_access(invoice)
-	_lock_invoice(invoice)
+	lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
 	doc = frappe.get_doc("URY QRIS Payment", {"order_id": order_id})
 	if midtrans_enabled() and doc.channel == "Dynamic":
 		doc, _applied, _lookup = _refresh_from_midtrans(doc)
@@ -709,7 +709,7 @@ def midtrans_notification():
 		return {"ok": True, "ignored": True}
 
 	invoice = frappe.db.get_value("URY QRIS Payment", {"order_id": order_id}, "invoice")
-	_lock_invoice(invoice)
+	lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
 	doc = frappe.get_doc("URY QRIS Payment", {"order_id": order_id})
 	# Notification is only a trigger. Status comes from the provider API.
 	doc, applied, _lookup = _refresh_from_midtrans(doc)
@@ -723,7 +723,7 @@ def reconcile_qris_invoice(invoice):
 	"""Refresh provider state and cancel a still-pending charge before invoice cancel."""
 	_require_cashier()
 	assert_invoice_access(invoice)
-	_lock_invoice(invoice)
+	lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
 	if not frappe.db.table_exists("URY QRIS Payment"):
 		return get_payment_state(invoice)
 
@@ -758,7 +758,7 @@ def reconcile_qris_invoice(invoice):
 def get_payment_state(invoice, additional_discount=None):
 	_require_cashier()
 	assert_invoice_access(invoice)
-	_lock_invoice(invoice)
+	lock_invoice_cluster(cluster_invoice_names(invoice) or [invoice])
 	invoice_doc = frappe.get_doc("POS Invoice", invoice)
 	payable = _preview_payable(invoice_doc, additional_discount)
 	intent = active_dynamic_intent(invoice)

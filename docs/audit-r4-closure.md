@@ -16,7 +16,7 @@ Scope penutupan ini adalah source, kontrak FE/BE/ERPNext, integritas data, otori
 | R4-04 | Tertutup di source dan tes | Order Modified untuk dapur yang sama, coverage qty, event key idempoten, claim `row_count`, Pay Now dari `on_submit` |
 | R4-05 | Tertutup di source dan tes | Lock gudang sampai commit/rollback, guard POS Invoice, tes dua sesi DB |
 | R4-06 | Tertutup di source dan tes | Fixture deterministik, submit POS, konsolidasi Sales Invoice, GL debit/kredit, service/PBJT |
-| R4-07 | Menunggu CI SHA kandidat | Workflow Quality ditambah modul R4; PR tanpa merge |
+| R4-07 | Menunggu CI SHA kandidat | Workflow Quality: Node 20.19.4, Android SDK runner, modul R4; PR tanpa merge |
 | R4-08 | Tertutup di source dan tes | Satu payment state, sequence guard, fail-closed, revisi `expected_modified`, preview diskon memakai validator make_invoice |
 
 ## Tes lokal

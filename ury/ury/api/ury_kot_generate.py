@@ -70,6 +70,15 @@ def _claim_kitchen_event(invoice_id, production, kot_type, items, event_key):
 	)
 	if existing and existing.status == "Done":
 		return False
+	stale_before = frappe.utils.add_to_date(frappe.utils.now_datetime(), minutes=-5)
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Failed'
+		where status='Claiming' and ifnull(modified, '2000-01-01') < %s
+		""",
+		stale_before,
+	)
 	if not existing:
 		doc = frappe.get_doc(
 			{
@@ -110,6 +119,19 @@ def _mark_kitchen_event_done(invoice_id, production, event_key, kot_name):
 		where event_key=%s
 		""",
 		(kot_name, event_key),
+	)
+
+
+def _mark_kitchen_event_failed(event_key):
+	if not event_key or not frappe.db.table_exists("URY Kitchen Event"):
+		return
+	frappe.db.sql(
+		"""
+		update `tabURY Kitchen Event`
+		set status='Failed'
+		where event_key=%s and status='Claiming'
+		""",
+		event_key,
 	)
 
 
@@ -297,18 +319,22 @@ def process_items_for_kot(
                         created_kot_names.append(existing_event)
                     continue
 
-                kot_name = create_kot_doc(
-                    invoice_id,
-                    customer,
-                    restaurant_table,
-                    production_items,
-                    kot_type,
-                    comments,
-                    pos_profile_id,
-                    kot_naming_series,
-                    production.name,
-                    event_key=event_key,
-                )
+                try:
+                    kot_name = create_kot_doc(
+                        invoice_id,
+                        customer,
+                        restaurant_table,
+                        production_items,
+                        kot_type,
+                        comments,
+                        pos_profile_id,
+                        kot_naming_series,
+                        production.name,
+                        event_key=event_key,
+                    )
+                except Exception:
+                    _mark_kitchen_event_failed(event_key)
+                    raise
                 created_kot_names.append(kot_name)
     else:
         frappe.throw(
@@ -364,19 +390,23 @@ def process_items_for_cancel_kot(
                 if existing_event:
                     created_kot_names.append(existing_event)
                 continue
-            kot_name = create_cancel_kot_doc(
-                invoice_id,
-                restaurant_table,
-                production_items,
-                kot_type,
-                customer,
-                comments,
-                pos_profile_id,
-                cancel_kot_naming_series,
-                invoiceItems,
-                production.name,
-                event_key=event_key,
-            )
+            try:
+                kot_name = create_cancel_kot_doc(
+                    invoice_id,
+                    restaurant_table,
+                    production_items,
+                    kot_type,
+                    customer,
+                    comments,
+                    pos_profile_id,
+                    cancel_kot_naming_series,
+                    invoiceItems,
+                    production.name,
+                    event_key=event_key,
+                )
+            except Exception:
+                _mark_kitchen_event_failed(event_key)
+                raise
             created_kot_names.append(kot_name)
 
     return created_kot_names

@@ -7,12 +7,30 @@ from frappe.utils import add_days, nowdate
 
 AUDIT_ITEM = "Savor Audit R4 Tea"
 AUDIT_STOCK_ITEM = "Savor Audit R4 Rice"
+AUDIT_BRANCH_A = "Savor Audit R4 A"
 AUDIT_BRANCH_B = "Savor Audit R4 B"
+AUDIT_WAREHOUSE_A = "Savor Audit R4 WH A"
 AUDIT_WAREHOUSE_B = "Savor Audit R4 WH B"
+AUDIT_PROFILE_A = "Savor Audit R4 POS A"
 AUDIT_PROFILE_B = "Savor Audit R4 POS B"
+AUDIT_RESTAURANT = "Savor Audit R4"
+AUDIT_ROOM = "Savor Audit R4 Room"
 AUDIT_USER_A = "audit.r4.a@example.com"
 AUDIT_USER_B = "audit.r4.b@example.com"
 AUDIT_USER_UNMAPPED = "audit.r4.unmapped@example.com"
+AUDIT_SETUP_ARGS = {
+	"language": "english",
+	"country": "Indonesia",
+	"timezone": "Asia/Jakarta",
+	"currency": "IDR",
+	"full_name": "Administrator",
+	"email": "admin@example.com",
+	"company_name": "Savor",
+	"company_abbr": "SVR",
+	"chart_of_accounts": "Standard",
+	"fy_start_date": "2027-01-01",
+	"fy_end_date": "2027-12-31",
+}
 
 
 def _fail(message):
@@ -24,21 +42,13 @@ def ensure_company():
 	if companies:
 		return companies[0]
 	try:
-		from frappe.desk.page.setup_wizard.setup_wizard import setup_complete
+		from frappe.desk.page.setup_wizard.setup_wizard import setup_complete as frappe_setup
+		from erpnext.setup.setup_wizard.setup_wizard import setup_complete as erpnext_setup
 
-		setup_complete(
-			{
-				"language": "english",
-				"country": "Indonesia",
-				"timezone": "Asia/Jakarta",
-				"currency": "IDR",
-				"company_name": "Savor",
-				"company_abbr": "SVR",
-				"chart_of_accounts": "Standard",
-				"fy_start_date": "2027-01-01",
-				"fy_end_date": "2027-12-31",
-			}
-		)
+		if not frappe.is_setup_complete():
+			frappe_setup(AUDIT_SETUP_ARGS)
+		if not frappe.db.exists("Company", "Savor"):
+			erpnext_setup(frappe._dict(AUDIT_SETUP_ARGS))
 	except Exception as exc:
 		_fail(f"Gagal membuat company fixture: {exc}")
 	if not frappe.db.exists("Company", "Savor"):
@@ -197,6 +207,127 @@ def ensure_pos_opening(profile, user="Administrator"):
 	return doc.name
 
 
+def _company_account(company, candidates, extra_filters=None):
+	for account_name in candidates:
+		name = frappe.db.get_value("Account", {"company": company, "account_name": account_name, "is_group": 0}, "name")
+		if name:
+			return name
+	filters = {"company": company, "is_group": 0}
+	if extra_filters:
+		filters.update(extra_filters)
+	return frappe.db.get_value("Account", filters, "name")
+
+
+def ensure_mode_of_payment(mode, company, account):
+	if not frappe.db.exists("Mode of Payment", mode):
+		frappe.get_doc(
+			{
+				"doctype": "Mode of Payment",
+				"mode_of_payment": mode,
+				"type": "Cash" if mode == "Cash" else "General",
+				"enabled": 1,
+			}
+		).insert(ignore_permissions=True)
+	existing = frappe.db.get_value(
+		"Mode of Payment Account",
+		{"parent": mode, "company": company},
+		"name",
+	)
+	if not existing and account:
+		doc = frappe.get_doc("Mode of Payment", mode)
+		doc.append("accounts", {"company": company, "default_account": account})
+		doc.save(ignore_permissions=True)
+	return mode
+
+
+def ensure_primary_profile(company):
+	if not frappe.db.exists("Branch", AUDIT_BRANCH_A):
+		frappe.get_doc(
+			{"doctype": "Branch", "branch": AUDIT_BRANCH_A, "user": [{"user": "Administrator"}]}
+		).insert(ignore_permissions=True)
+	warehouse = (
+		frappe.db.get_value("Warehouse", {"warehouse_name": AUDIT_WAREHOUSE_A, "company": company}, "name")
+		or frappe.db.get_value("Warehouse", {"company": company, "is_group": 0}, "name")
+	)
+	if not warehouse:
+		frappe.get_doc({"doctype": "Warehouse", "warehouse_name": AUDIT_WAREHOUSE_A, "company": company}).insert(
+			ignore_permissions=True
+		)
+		warehouse = frappe.db.get_value("Warehouse", {"warehouse_name": AUDIT_WAREHOUSE_A, "company": company}, "name")
+	if not warehouse:
+		_fail("Gudang fixture outlet utama gagal dibuat.")
+	if not frappe.db.exists("Customer", "Walk In"):
+		frappe.get_doc(
+			{
+				"doctype": "Customer",
+				"customer_name": "Walk In",
+				"customer_type": "Individual",
+				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name") or "Individual",
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name") or "Indonesia",
+			}
+		).insert(ignore_permissions=True)
+	if not frappe.db.exists("URY Room", AUDIT_ROOM):
+		frappe.get_doc({"doctype": "URY Room", "name": AUDIT_ROOM, "branch": AUDIT_BRANCH_A}).insert(
+			ignore_permissions=True
+		)
+	if not frappe.db.exists("URY Restaurant", AUDIT_RESTAURANT):
+		frappe.get_doc(
+			{
+				"doctype": "URY Restaurant",
+				"name": AUDIT_RESTAURANT,
+				"company": company,
+				"branch": AUDIT_BRANCH_A,
+				"invoice_series_prefix": "R4-",
+				"aggregator_series_prefix": "R4A-",
+				"default_room": AUDIT_ROOM,
+			}
+		).insert(ignore_permissions=True)
+	income = _company_account(company, ["Sales", "Sales Account"], {"root_type": "Income"})
+	expense = _company_account(company, ["Cost of Goods Sold"], {"root_type": "Expense"})
+	write_off = _company_account(company, ["Write Off"], {"root_type": "Expense"}) or expense
+	cost_center = frappe.db.get_value("Cost Center", {"company": company, "is_group": 0}, "name")
+	cash_account = _company_account(company, ["Cash"], {"account_type": "Cash"}) or _company_account(
+		company, ["Cash"], {"root_type": "Asset"}
+	)
+	for mode in ("Cash", "Kartu", "QRIS"):
+		ensure_mode_of_payment(mode, company, cash_account)
+	price_list = frappe.db.get_value("Price List", {"selling": 1, "enabled": 1}, "name") or "Standard Selling"
+	if not frappe.db.exists("POS Profile", AUDIT_PROFILE_A):
+		doc = frappe.get_doc(
+			{
+				"doctype": "POS Profile",
+				"name": AUDIT_PROFILE_A,
+				"company": company,
+				"warehouse": warehouse,
+				"branch": AUDIT_BRANCH_A,
+				"restaurant": AUDIT_RESTAURANT,
+				"customer": "Walk In",
+				"currency": "IDR",
+				"selling_price_list": price_list,
+				"income_account": income,
+				"expense_account": expense,
+				"cost_center": cost_center,
+				"write_off_account": write_off,
+				"write_off_cost_center": cost_center,
+				"update_stock": 0,
+				"payments": [
+					{"mode_of_payment": "Cash", "default": 1},
+					{"mode_of_payment": "Kartu", "default": 0},
+					{"mode_of_payment": "QRIS", "default": 0},
+				],
+			}
+		)
+		if frappe.get_meta("POS Profile").has_field("custom_kot_naming_series"):
+			doc.custom_kot_naming_series = "KOT-R4-"
+		doc.insert(ignore_permissions=True)
+	frappe.db.set_value(
+		"POS Profile",
+		AUDIT_PROFILE_A,
+		{"branch": AUDIT_BRANCH_A, "warehouse": warehouse, "restaurant": AUDIT_RESTAURANT},
+	)
+	return AUDIT_PROFILE_A
+
+
 def ensure_branch_profile(company, branch, warehouse, profile):
 	if not frappe.db.exists("Branch", branch):
 		frappe.get_doc(
@@ -265,6 +396,8 @@ def ensure_audit_fixtures():
 	company = ensure_company()
 	ensure_fiscal_year()
 	profile_name = frappe.db.get_value("POS Profile", {"name": ["not like", "Savor Audit R4%"]}, "name")
+	if not profile_name:
+		profile_name = ensure_primary_profile(company)
 	profile = (
 		frappe.db.get_value(
 			"POS Profile",
@@ -277,6 +410,10 @@ def ensure_audit_fixtures():
 	)
 	if not profile:
 		_fail("POS Profile fixture wajib ada dan tidak boleh di-skip.")
+	if frappe.get_meta("POS Profile").has_field("custom_kot_naming_series") and not frappe.db.get_value(
+		"POS Profile", profile.name, "custom_kot_naming_series"
+	):
+		frappe.db.set_value("POS Profile", profile.name, "custom_kot_naming_series", "KOT-R4-")
 	if not profile.warehouse:
 		_fail("Gudang POS Profile wajib diisi.")
 	charges = ensure_restaurant_charges(company)
@@ -297,6 +434,7 @@ def ensure_audit_fixtures():
 		ensure_user(AUDIT_USER_A, "URY Cashier", profile.branch)
 	ensure_user(AUDIT_USER_B, "URY Cashier", AUDIT_BRANCH_B)
 	ensure_user(AUDIT_USER_UNMAPPED, "URY Cashier")
+	production = ensure_production(profile)
 	return frappe._dict(
 		company=company,
 		profile=profile,
@@ -305,7 +443,25 @@ def ensure_audit_fixtures():
 		price_list=price_list,
 		charges=charges,
 		profile_b=branch_b,
+		production=production,
 	)
+
+
+def ensure_production(profile):
+	item_group = frappe.db.get_value("Item", AUDIT_ITEM, "item_group") or "Consumable"
+	name = f"Savor Audit R4 Kitchen {profile.branch or 'A'}"
+	if frappe.db.exists("URY Production Unit", name):
+		return name
+	doc = frappe.get_doc(
+		{
+			"doctype": "URY Production Unit",
+			"production": name,
+			"pos_profile": profile.name,
+			"item_groups": [{"item_group": item_group}],
+		}
+	)
+	doc.insert(ignore_permissions=True)
+	return doc.name
 
 
 def make_pos_invoice(fixtures, qty=1, discount=0, payments=None, branch=None, profile=None, item=None):

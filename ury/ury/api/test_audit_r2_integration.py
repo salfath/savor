@@ -10,16 +10,9 @@ from ury.ury.hooks.ury_pos_invoice import before_submit
 class TestAuditR2Integration(FrappeTestCase):
 	def setUp(self):
 		super().setUp()
-		self.profile = frappe.db.get_value(
-			"POS Profile",
-			{},
-			["name", "company", "branch", "warehouse", "customer"],
-			as_dict=True,
-		)
-		if not self.profile:
-			from ury.ury.api.audit_r4_fixtures import ensure_audit_fixtures
+		from ury.ury.api.audit_r4_fixtures import ensure_audit_fixtures
 
-			self.profile = ensure_audit_fixtures().profile
+		self.profile = ensure_audit_fixtures().profile
 
 	def _memory_invoice(self, payments=None):
 		invoice = frappe.new_doc("POS Invoice")

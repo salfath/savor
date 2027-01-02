@@ -45,7 +45,7 @@ def get_completed_work_orders(start_date, end_date):
 			" OR `wip_warehouse` IN %(warehouses)s"
 			" OR `source_warehouse` IN %(warehouses)s)"
 		)
-		params["warehouses"] = warehouses
+		params["warehouses"] = tuple(warehouses)
 
 	rows = frappe.db.sql(
 		f"""

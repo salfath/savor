@@ -70,6 +70,15 @@ class TestQrisRecoveryContract(unittest.TestCase):
 		self.assertEqual(payload["order_id"], "SVR-STABLE")
 		self.assertEqual(mock_request.call_args_list[-1].args[0], "POST")
 
+	def test_charge_claim_requires_empty_or_same_owner(self):
+		import inspect
+
+		from ury.ury.api.qris import _claim_charge
+
+		source = inspect.getsource(_claim_charge)
+		self.assertNotIn("qr_url", source)
+		self.assertIn("claim_owner", source)
+
 
 class TestAuthorizationFailClosed(unittest.TestCase):
 	@patch("ury.ury.api.permissions.is_central_user", return_value=False)

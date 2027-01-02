@@ -190,8 +190,9 @@ def get_bill_preview(invoice, additional_discount=None):
 	assert_invoice_access(invoice)
 
 	doc = frappe.get_doc("POS Invoice", invoice)
-	if additional_discount not in (None, ""):
-		doc.additional_discount_percentage = flt(additional_discount)
+	from ury.ury.doctype.ury_order.ury_order import _validate_additional_discount
+
+	doc.additional_discount_percentage = _validate_additional_discount(additional_discount, doc.pos_profile)
 	apply_restaurant_charges(doc)
 	doc.calculate_taxes_and_totals()
 	breakdown = charge_breakdown(doc)

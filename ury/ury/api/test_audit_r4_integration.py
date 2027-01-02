@@ -165,6 +165,133 @@ class TestAuditR4Integration(FrappeTestCase):
 				self.fx.profile.name,
 			)
 
+	def test_second_draft_cannot_take_reserved_stock(self):
+		from ury.ury.api.audit_r4_fixtures import ensure_stock
+
+		ensure_stock(self.fx.stock_item, self.fx.profile.warehouse, 1)
+		make_pos_invoice(self.fx, qty=1, item=self.fx.stock_item)
+		with self.assertRaises(frappe.ValidationError):
+			make_pos_invoice(self.fx, qty=1, item=self.fx.stock_item)
+
+	def test_pending_qris_blocks_cash_submit_even_if_provider_disabled(self):
+		invoice = make_pos_invoice(self.fx, qty=1)
+		payment = frappe.get_doc(
+			{
+				"doctype": "URY QRIS Payment",
+				"invoice": invoice.name,
+				"order_id": f"SVR-R4-{invoice.name}",
+				"amount": invoice.rounded_total or invoice.grand_total,
+				"net_amount": invoice.rounded_total or invoice.grand_total,
+				"status": "Pending",
+				"channel": "Dynamic",
+			}
+		)
+		payment.flags.savor_qris_server = True
+		payment.insert(ignore_permissions=True)
+		with self.assertRaises(frappe.ValidationError):
+			invoice.submit()
+
+	def test_qris_on_secondary_invoice_blocks_primary_cash_close(self):
+		primary = make_pos_invoice(self.fx, qty=1)
+		partner = make_pos_invoice(self.fx, qty=1)
+		primary.custom_merged_pos_invoice = partner.name
+		primary.save(ignore_permissions=True)
+		payment = frappe.get_doc(
+			{
+				"doctype": "URY QRIS Payment",
+				"invoice": partner.name,
+				"order_id": f"SVR-R4-{partner.name}",
+				"amount": partner.rounded_total or partner.grand_total,
+				"net_amount": partner.rounded_total or partner.grand_total,
+				"status": "Settlement",
+				"channel": "Dynamic",
+				"transaction_id": f"trx-{partner.name}",
+			}
+		)
+		payment.flags.savor_qris_server = True
+		payment.insert(ignore_permissions=True)
+		ledger = cluster_open_ledger(cluster_invoice_names(primary))
+		self.assertTrue(ledger["blocked"])
+		self.assertGreater(ledger["open_amount"], 0)
+		with self.assertRaises(frappe.ValidationError):
+			primary.submit()
+
+	def test_split_after_qris_charge_is_rejected(self):
+		from ury.ury.doctype.ury_order.ury_order import split_bill
+
+		invoice = make_pos_invoice(self.fx, qty=2)
+		invoice.invoice_printed = 1
+		invoice.save(ignore_permissions=True)
+		payment = frappe.get_doc(
+			{
+				"doctype": "URY QRIS Payment",
+				"invoice": invoice.name,
+				"order_id": f"SVR-R4-SPLIT-{invoice.name}",
+				"amount": invoice.rounded_total or invoice.grand_total,
+				"status": "Pending",
+				"channel": "Dynamic",
+			}
+		)
+		payment.flags.savor_qris_server = True
+		payment.insert(ignore_permissions=True)
+		from unittest.mock import patch
+
+		with patch("ury.ury.doctype.ury_order.ury_order.getBranch", return_value=invoice.branch):
+			with self.assertRaises(frappe.ValidationError):
+				split_bill(invoice.name, [{"name": invoice.items[0].name, "qty": 1}])
+
+	def test_outlet_list_hides_other_branch_invoice(self):
+		invoice_b = make_pos_invoice(self.fx, qty=1, profile=self.fx.profile_b, branch=self.fx.profile_b.branch)
+		frappe.set_user(AUDIT_USER_A)
+		try:
+			names = frappe.get_list("POS Invoice", pluck="name")
+			self.assertNotIn(invoice_b.name, names)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_same_kitchen_add_creates_modified_ticket(self):
+		from ury.ury.api.ury_kot_generate import kot_execute
+
+		invoice = make_pos_invoice(self.fx, qty=1)
+		kot_execute(
+			invoice.name,
+			invoice.customer,
+			None,
+			[{"item": self.fx.item, "item_code": self.fx.item, "item_name": self.fx.item, "qty": 1}],
+			[],
+		)
+		invoice.append("items", {"item_code": self.fx.item, "qty": 1, "rate": 20000})
+		invoice.save(ignore_permissions=True)
+		kot_execute(
+			invoice.name,
+			invoice.customer,
+			None,
+			[{"item": self.fx.item, "item_code": self.fx.item, "item_name": self.fx.item, "qty": 2}],
+			[{"item": self.fx.item, "item_code": self.fx.item, "item_name": self.fx.item, "qty": 1}],
+		)
+		types = frappe.get_all(
+			"URY KOT",
+			filters={"invoice": invoice.name, "docstatus": 1},
+			pluck="type",
+		)
+		self.assertIn("New Order", types)
+		self.assertIn("Order Modified", types)
+		modified_before = frappe.db.count(
+			"URY KOT", {"invoice": invoice.name, "docstatus": 1, "type": "Order Modified"}
+		)
+		self.assertGreaterEqual(modified_before, 1)
+		kot_execute(
+			invoice.name,
+			invoice.customer,
+			None,
+			[{"item": self.fx.item, "item_code": self.fx.item, "item_name": self.fx.item, "qty": 2}],
+			[{"item": self.fx.item, "item_code": self.fx.item, "item_name": self.fx.item, "qty": 1}],
+		)
+		self.assertEqual(
+			frappe.db.count("URY KOT", {"invoice": invoice.name, "docstatus": 1, "type": "Order Modified"}),
+			modified_before,
+		)
+
 
 class patch_ledger_blocked:
 	def __enter__(self):
